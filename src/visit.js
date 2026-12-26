@@ -11,11 +11,11 @@ const nth = n => `${n}${n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND',
 
 /**
  * @param {number} seed
- * @param {{ books: Object<string, import('./sister.js').Book>, poses: Object<string, import('./hands.js').Pose>, films: Object<string, import('./film.js').Film>, cards?: Object, from?: number, hold?: boolean, turn?: number, enter?: function(Object): number }} table
+ * @param {{ books: Object<string, import('./sister.js').Book>, poses: Object<string, import('./hands.js').Pose>, films: Object<string, import('./film.js').Film>, cards?: Object, from?: number, hold?: boolean, turn?: number, calm?: boolean, enter?: function(Object): number }} table
  *   enter: writes the result down and says which place it has today
  */
-export function visit(seed, { books, poses, films, cards, from = 0, hold = false, turn = 0, enter = () => 0 }) {
-  const run = create(seed, { from, hold }), show = picture(books, poses, cards), direct = director(films, turn)
+export function visit(seed, { books, poses, films, cards, from = 0, hold = false, turn = 0, calm = false, enter = () => 0 }) {
+  const run = create(seed, { from, hold }), show = picture(books, poses, cards, { hold, calm }), direct = director(films, turn)
   let film = null, table = null, scene = null, seen = view(run), events = [], was = false, steps = 0, up = ''
   let last = -1, since = 0, sum = null, place = 0
 
@@ -46,7 +46,7 @@ export function visit(seed, { books, poses, films, cards, from = 0, hold = false
     run.step(i)
     events = run.events.splice(0); seen = view(run); scene = table = show.step(seen, i, events)
     const next = direct(events, seen)
-    if (next) { film = reel(next); scene = show.cut(table, film, up) }
+    if (next) { film = reel(next, calm); scene = show.cut(table, film, up) }
   }
 
   return {

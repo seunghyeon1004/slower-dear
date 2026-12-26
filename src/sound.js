@@ -169,7 +169,7 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     who = v.name
     const now = clock(); voices = voices.filter(o => o.end > now)
     if (film) { cut(film, list); duck(); return }
-    if (playing) { playing = null; bed('steam', true); if (v.phase !== 'play') pot(false); list = [...owed, ...list] }
+    if (playing) { playing = null; bed('steam', v.end !== 'all'); if (v.phase !== 'play') pot(false); list = [...owed, ...list] }
     if (!lit) { lit = true; bed('steam', true) }
     for (const e of list) event(e, v, list)
     if (v.blink && !before.blink) { if (v.held && v.card > TUNE.visible) hush(); else { organ(false); pot(false) } }
@@ -177,11 +177,12 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     if (quiet > 0 && (quiet -= DT) <= 0 && v.phase === 'play' && v.state === 'watch') pot(true)
     if (v.stare && !covered && /freeze.-0/.test(p.right.pose)) { covered = true; all(values['your hand comes to rest during a stare'], { gain: who === 'tiny' || who === 'laugh' ? -7 : 0 }) }
     if (p.draw !== before.draw) drawn(v, p)
+    if (p.wink && !before.wink) for (const cue of kit.play.card) play({ ...cue, after: 0 })   // the eye under the next card blinks
     const speed = (v.card - before.card) * 60 / 0.49, pulling = speed > 0.1
     if (pulling !== !!beds.pull) bed('pull', pulling, { gain: loops.pull.gain, fade: 0.01, loudly: true })
     if (pulling && beds.pull) beds.pull.level.gain.setTargetAtTime(db(loops.pull.gain) * Math.min(1, speed) ** 2, now + 0.01, 0.01)
     duck()
-    before = { card: v.card, doubt: v.doubt, blink: v.blink, draw: p.draw, pile: v.pile }
+    before = { card: v.card, doubt: v.doubt, blink: v.blink, draw: p.draw, pile: v.pile, wink: p.wink }
   }
   function duck() {
     const now = clock(), push = !!beds.pull || !!beds.chew || voices.some(o => o.priority === 1 && o.start <= now)
@@ -204,5 +205,6 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     for (const id of Object.keys(beds)) bed(id, false)
     tune = 0; lit = laughing = held = false; playing = null; quiet = amused = 0; marks = [0, 0, 0]; before = { card: 0, doubt: 0, blink: false, draw: '', pile: 0 }
   }
-  return { step, opening, silence }
+  const mute = quiet => out.gain.setTargetAtTime(quiet ? 0 : db(-1.5), clock(), 0.01)
+  return { step, opening, silence, mute }
 }

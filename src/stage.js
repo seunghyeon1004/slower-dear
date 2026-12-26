@@ -87,8 +87,8 @@ export function stage(g, art) {
   }
 
   // What to touch: a small hand that taps it, or the key that does it
-  function tap({ at, keys, beat }) {
-    const down = beat % 6 < 2 ? 3 : 0, { x, y } = at === 'flick' ? { x: PILE.x, y: PILE.y - 12 } : grid(AT.hers[0])
+  function tap({ at, keys, down: pressed }) {
+    const down = pressed ? 3 : 0, { x, y } = at === 'flick' ? { x: PILE.x, y: PILE.y - 12 } : grid(AT.hers[0])
     if (!keys) return stamp(g, FINGER, x - 4, y + 12 - down, 2)
     const key = at === 'flick' ? 'SPACE' : 'UP', w = width(key) + 8
     g.fillStyle = INK; g.fillRect(x - w / 2, y - 8, w, 22); g.fillStyle = '#633849'; g.fillRect(x - w / 2 + 1, y - 7, w - 2, 17 + down); write(g, key, x, y - 7 + down, HOT)
@@ -132,5 +132,7 @@ export function stage(g, art) {
     p.lines.forEach((line, i) => plate(line, 138 + i * 20, i ? '#ffda48' : '#fff2ce'))
     if (p.score != null) plate(`${p.score} TANGERINE${p.score === 1 ? '' : 'S'}`, 162, HOT)
   }
-  return { draw }
+  // For the people who run the table
+  const note = text => plate(text, 6, HOT)
+  return { draw, note }
 }

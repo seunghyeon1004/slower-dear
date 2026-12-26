@@ -10,7 +10,7 @@ const KEY = 'slower-dear today', CHANNEL = 'slower-dear'
  * @param {function(): Date} [now]
  */
 export function board(store = localStorage, now = () => new Date()) {
-  const wire = new BroadcastChannel(CHANNEL), day = () => now().toDateString()
+  const day = () => now().toDateString()
 
   /** @returns {{ day: string, guests: number, runs: Entry[] }} */
   function read() {
@@ -20,7 +20,10 @@ export function board(store = localStorage, now = () => new Date()) {
     } catch { /* somebody has scribbled on it: a new page */ }
     return { day: day(), guests: 0, runs: [] }
   }
-  function write(page) { store.setItem(KEY, JSON.stringify(page)); wire.postMessage('new') }
+  function write(page) {
+    store.setItem(KEY, JSON.stringify(page))
+    const wire = new BroadcastChannel(CHANNEL); wire.postMessage('new'); wire.close()
+  }
 
   return {
     read,
@@ -32,6 +35,6 @@ export function board(store = localStorage, now = () => new Date()) {
       return page.runs.indexOf(entry) + 1
     },
     clear() { write({ day: day(), guests: 0, runs: [] }) },
-    onChange(tell) { wire.addEventListener('message', tell) },
+    onChange(tell) { new BroadcastChannel(CHANNEL).addEventListener('message', tell) },
   }
 }

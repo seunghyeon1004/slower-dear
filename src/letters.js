@@ -33,6 +33,7 @@ export function stamp(g, rows, x, y, z = 1) {
 
 export function write(g, text, x, y, colour = '#fff2ce') { // centred on x, y at the top
   const id = colour + text
+  if (made.size > 300) made.clear()                                                          // a day at the booth has many numbers
   if (!made.has(id)) made.set(id, set(text, colour))
   g.drawImage(made.get(id), Math.round(x - width(text) / 2) - 2, y - 2)
 }

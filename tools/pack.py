@@ -236,7 +236,8 @@ def things():
 
 def films():
     """The films between the rules. What stands on the table is drawn live, so that heap, pile and room are the player's own; the rest are pieces."""
-    cues, pieces = json.loads((SOUND / 'play' / 'play.json').read_text())['cutins'], {}
+    play, pieces = json.loads((SOUND / 'play' / 'play.json').read_text()), {}
+    cues = {**play['cutins'], **play['story']}
 
     def piece(file, at):
         name = file.resolve().relative_to(ART.resolve()).as_posix().replace('layers/', '')[:-4]
@@ -301,7 +302,8 @@ def sounds():
     out = OUT / 'sounds'
     out.mkdir(exist_ok=True)
     play = json.loads((SOUND / 'play' / 'play.json').read_text())
-    del play['cutins']  # they travel with their films
+    del play['cutins']  # they travel with their films, and so do those of the story, but for the card: it stays as long as you wait
+    play['card'] = play.pop('story')['card']['play']
     found = [*sorted((SOUND / 'play' / 'sounds').glob('*.wav')), *sorted((SOUND / 'sounds').glob('*.wav')),
              SOUND / 'opening' / 'once.wav', SOUND / 'opening' / 'loop.wav']
     for f in found:

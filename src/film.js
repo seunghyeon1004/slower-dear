@@ -73,30 +73,36 @@ export function director(films, turn = 0) {
   }
 }
 
-/** @param {Film} film */
-export function reel(film) {
-  const last = long(film.shots); let n = 0
+// Calm: a drawing that is up for a single twelfth only blurs the way to the next one, so the one before it stays. The hit is always shown
+const steady = shots => shots.reduce((all, shot) => [...all, shot.hold > 1 || shot.act === 'strike' || !all.length ? shot : { ...all.at(-1), hold: shot.hold }], [])
+
+/**
+ * @param {Film} film
+ * @param {boolean} [calm]  reduced motion
+ */
+export function reel(film, calm = false) {
+  const shots = calm ? steady(film.shots) : film.shots, last = long(film.shots); let n = 0
   return {
-    ...film,
+    ...film, shots,
     step(press) { n++; if (press && n >= film.free * BEAT) n = film.marks.find(mark => mark * BEAT > n) * BEAT || n },
     get seconds() { return n * DT },
     get beat() { return Math.floor(n / BEAT) },
     get done() { return n >= last * BEAT },
-    get shot() { let left = Math.floor(n / BEAT); return film.shots.find(shot => (left -= shot.hold) < 0) ?? film.shots.at(-1) },
+    get shot() { let left = Math.floor(n / BEAT); return shots.find(shot => (left -= shot.hold) < 0) ?? shots.at(-1) },
   }
 }
 
 // The opening: dark but for the cord of the lamp until somebody pulls it, 170 drawings to the title, then a loop of twenty-four seconds until somebody sits down.
 const CORD = 1
-export function opening({ image, frames, cues, again }, dark = false) {
-  let n = dark ? CORD * BEAT : 0, waiting = dark
+export function opening({ image, frames, cues, again }, { dark = false, calm = false } = {}) {
+  let n = dark ? CORD * BEAT : calm ? cues.title * BEAT : 0, waiting = dark
   const loop = frames.length - cues.title
   // On every later round the title does not land again, it only steams
   const frame = () => { const f = Math.floor(n / BEAT); if (f < frames.length) return frames[f]; const g = (f - cues.title) % loop; return g < 2 ? again : frames[cues.title + g] }
   return {
     step() { if (!waiting) n++ },
     get waiting() { return waiting },
-    pull() { waiting = false },
+    pull() { waiting = false; if (calm) n = cues.title * BEAT },                              // calm: straight to the title, which only steams
     get seconds() { return n * DT },
     draw(g) { const f = frame(); g.drawImage(image, f % 10 * 320, Math.floor(f / 10) * 180, 320, 180, 0, 0, 320, 180) },
   }

@@ -57,15 +57,15 @@ export function eyes(books) {
  * One run without a page
  * @param {Object} kind  one of the bots
  * @param {number} seed
- * @param {{ books: any, poses: any, films: any, cards?: any, from: number, told?: boolean, each?: function(Object, Object, Object, Object): void, hold?: boolean, turn?: number }} options  told: plays from the rules; each: sees every step
+ * @param {{ books: any, poses: any, films: any, cards?: any, from: number, told?: boolean, each?: function(Object, Object, Object, Object): void, hold?: boolean, turn?: number, enter?: function(Object): number, toTheEnd?: boolean }} options  told: plays from the rules; each: sees every step; toTheEnd: hears her last word too
  */
 export function run(kind, seed, options) {
-  const { told = false, each = () => {}, ...table } = options, guest = visit(seed, table), s = guest.run, see = eyes(table.books)
+  const { told = false, each = () => {}, toTheEnd = false, ...table } = options, guest = visit(seed, table), s = guest.run, see = eyes(table.books)
   let i = { ...AT.up, down: false }, seen = null
   const look = () => { guest.step(i); each(guest.scene, s, guest.seen, guest); seen = see(guest.scene) }
   look()
   const bot = player(kind, seed, told ? () => guest.film ? { ...view(s), phase: 'film' } : view(s) : () => seen)
-  while ((s.phase !== 'over' || guest.film) && s.t < 600) { i = bot(s); look() }
+  while ((s.phase !== 'over' || guest.film || toTheEnd && !guest.done) && s.t < 600) { i = bot(s); look() }
   return { ...s.summary(), road: s.road, seconds: guest.seconds }
 }
 

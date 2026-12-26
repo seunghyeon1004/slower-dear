@@ -58,6 +58,12 @@ test('she cheats as it is drawn: the champion in her lap, the queen in her sleev
   const seen = {}; for (let i = 1; i <= 120; i++) for (const from of [0, 1, 2, 3]) watch(i, bot('sharpSaver', i), { from }, (s, now) => { for (const e of now) if (e.e === 'act' && e.kind) (seen[s.her.name] ??= new Set()).add(e.kind) })
   assert.deepEqual(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, [...v]])), { champion: [2], queen: [1] })
 })
+test('no hand of hers moves in the first three seconds, an honest one takes her eyes off you like a cheat does, and nobody can be accused who never cheats', () => {
+  let honest = 0; for (const kind of ['reader', 'saver', 'novice']) for (let i = 1; i <= 60; i++) for (const from of [2, 3]) { let began = 0, hand = -1
+    watch(i, bot(kind, i), { from }, (s, now) => { if (s.phase !== 'play') { hand = -1; return } if (hand !== s.hand) { hand = s.hand; began = s.t }
+      for (const e of now) if (e.e === 'act') { assert.ok(s.t - began > 2.99, `${kind} ${i}: after ${s.t - began}`); assert.equal(s.look.at, 'right'); if (!e.real) honest++ } }) }
+  assert.ok(honest > 50); const s = create(1, { from: 1 }); s.step(idle); s.step({ ...AT.face, down: true }); assert.equal(s.n.wrong, 0); assert.equal(s.pile, TUNE.base)
+})
 test('never two ties in a row, so no endless ones', () => {
   let ties = 0; for (let i = 1; i <= 300; i++) { const l = watch(i, bot('nopoint', i, { ...kinds.sharp, point: null })).events.filter(e => e.e === 'show' || e.e === 'caught').map(e => e.result); l.forEach((x, j) => { if (x === 'tie') { ties++; assert.notEqual(l[j + 1], 'tie') } }) }
   assert.ok(ties > 5, `only ${ties} ties seen, the test shows nothing`)

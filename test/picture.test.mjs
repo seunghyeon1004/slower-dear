@@ -1,6 +1,7 @@
 // What she shows is what she does. Checked on whole runs, step by step, with the books that were packed from the real drawings.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { TUNE } from '../src/rules.js'
 import { BEAT } from '../src/sister.js'
 import { kinds, never } from '../tools/bots.mjs'
@@ -85,11 +86,22 @@ test('the picture is enough to win, at every table: who sees nothing else comes 
   for (let seed = 1; seed <= 100; seed++) assert.ok(run({ ...kinds.timer, stand: never }, seed, table).beat < 3)
 })
 
+test('every film has its sounds, they all lie in the box, and each ends with its film', () => {
+  const kit = JSON.parse(readFileSync(new URL('../assets/sounds.json', import.meta.url), 'utf8'))
+  for (const [name, film] of Object.entries(table.films)) {
+    const long = film.shots.reduce((sum, shot) => sum + shot.hold, 0) / 12
+    assert.ok(film.cues.length, `${name} is silent`)
+    for (const cue of film.cues) { assert.ok(kit.files.includes(cue.play), `${name}: ${cue.play}`); assert.ok(cue.after < long, `${name}: ${cue.play} after the end`) }
+  }
+  for (const cue of kit.play.card) assert.ok(kit.files.includes(cue.play))
+})
+
 // What the numbers in TUNE are for. All of it seen through the picture, films included. These may fail after a change of TUNE, and then the change was a bad one
-test('a good reader beats all four in 15 to 30 runs of 100, a first-timer gets past the first sister in 80, flicking at random halves a score, a run takes 45 to 100 seconds', () => {
+test('a good reader beats all four in 15 to 30 runs of 100, a first-timer gets past the first sister in 80, flicking at random is worth less than half of that, a run takes 45 to 100 seconds', () => {
   const many = (kind, more) => Array.from({ length: 300 }, (_, i) => run({ ...kinds[kind], ...more }, i + 1, table)), mean = (l, f) => l.reduce((sum, r) => sum + f(r), 0) / l.length
   const good = many('saver', { stand: never }), all = mean(good, r => +(r.end === 'all')), past = mean(many('first', { stand: never }), r => +(r.beat > 0)), seconds = mean(good, r => r.seconds)
   assert.ok(all >= 0.15 && all <= 0.3, `beats all four: ${all}`); assert.ok(past >= 0.8, `past the first: ${past}`); assert.ok(seconds > 45 && seconds < 100, `${seconds} seconds`)
+  const spam = mean(many('spammer', { stand: never }), r => +(r.end === 'all')); assert.ok(spam < all / 2, `who flicks at random beats all four: ${spam}`)
   const [saver, reader, spammer] = ['saver', 'reader', 'spammer'].map(kind => mean(many(kind), r => r.score))
   assert.ok(spammer < reader / 2 && saver > reader * 1.1, [saver, reader, spammer].map(n => n.toFixed(1)).join(' '))
 })

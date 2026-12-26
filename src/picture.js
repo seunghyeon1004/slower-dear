@@ -9,14 +9,16 @@ export const first = books => TUNE.sisters.name.findIndex((_, i, all) => all.sli
 
 const beats = seconds => Math.floor(Math.round(seconds / DT) / BEAT)
 const LATER = { caught: 0.5, lose: 0.5, beaten: 0.8, found: 0.5, wrong: 0.3 } // seconds until the tangerines have moved
+const SAY = { move: { pull: 'PULL', still: 'DON\'T MOVE', let: 'LET GO!' }, hold: { pull: 'PRESS', still: 'DON\'T PRESS', let: 'MOVE AWAY!' } }
 const LESSONS = ['pull', 'still', 'let', 'flick']                             // one at a time, in this order, and none after the second sister
 
 /**
  * @param {Object<string, import('./sister.js').Book>} books
  * @param {Object<string, import('./hands.js').Pose>} poses
  * @param {Object<string, { stay: Array, hand: Array, blink?: Array }>} cards  the next sister under her card
+ * @param {{ hold?: boolean, calm?: boolean }} [ways]  hold: down pulls, up holds still, leaving the card lets go. calm: reduced motion
  */
-export function picture(books, poses, cards = {}) {
+export function picture(books, poses, cards = {}, { hold = false, calm = false } = {}) {
   const mine = hands(poses), known = new Set()
   let her = null, name = '', own = 0, told = { pile: 0, heap: 0 }, due = 0, bitten = false, warning = ''
 
@@ -49,7 +51,7 @@ export function picture(books, poses, cards = {}) {
 
   const lost = v => v.strikes > 1 ? 'OUT!' : 'LAST WARNING'
   function word(v, lesson) {
-    if (v.phase !== 'show') return { pull: 'PULL', still: 'DON\'T MOVE', let: 'LET GO!' }[lesson] ?? ''
+    if (v.phase !== 'show') return SAY[hold ? 'hold' : 'move'][lesson] ?? ''
     const beat = beats(v.pt)
     if (beat < 6) return ''
     if (v.result === 'lose') return beat < 11 ? 'SHE WINS' : lost(v)
@@ -59,7 +61,8 @@ export function picture(books, poses, cards = {}) {
   // Her card, face down, one corner up: she looks at you, or at your hand when it goes to the other side. The queen does not blink
   function card(v, pointer) {
     const looks = v.phase === 'choice' && cards[TUNE.sisters.name[v.sister + 1]]; if (!looks) return {}
-    return { bare: true, over: onButton(pointer, 'up') ? looks.hand : beats(v.pt) % 32 === 12 && looks.blink || looks.stay }
+    const over = onButton(pointer, 'up') ? looks.hand : beats(v.pt) % 32 === 12 && looks.blink || looks.stay
+    return { bare: true, over, wink: over === looks.blink }
   }
 
   const face = (who, draw) => ({ name: who, draw, portrait: books[who].portrait.includes(draw), full: books[who].stand.some(([n]) => n === draw) })
@@ -81,8 +84,8 @@ export function picture(books, poses, cards = {}) {
       ...mine.step(v, pointer, events),
       pile: told.pile, heap: told.heap, moving: due > 0 && due < 0.5 && v.pile !== told.pile ? { from: v.pile < told.pile ? 'pile' : 'heap', beat: 6 - beats(due) } : null,
       own: open && (v.phase === 'choice' || beat > 5) ? v.mine : own, hers: v.hers, slap: v.phase === 'show' && (beat < 1 || beat === 5),
-      word: word(v, lesson), lead: lesson === 'pull' ? [0, 1, 3, 6, 8, 8, 8, 8][beats(v.t) % 8] : -1,
-      tap: lesson === 'flick' || lesson === 'accuse' ? { at: lesson, keys: !!pointer.keys, beat: beats(v.t) } : null,
+      word: word(v, lesson), lead: lesson !== 'pull' ? -1 : calm ? 8 : [0, 1, 3, 6, 8, 8, 8, 8][beats(v.t) % 8],
+      tap: lesson === 'flick' || lesson === 'accuse' ? { at: lesson, keys: !!pointer.keys, down: !calm && beats(v.t) % 6 < 2 } : null,
       choice: v.phase === 'choice' ? pointer : null, score: v.phase === 'over' ? v.pile : null, ...card(v, pointer),
     }
   }

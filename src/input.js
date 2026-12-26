@@ -35,7 +35,7 @@ export function input(canvas) {
     if (e.code === 'Space') flick = true
   })
 
-  function typed(v) { // the keyboard moves a hand of its own
+  function typed(v, hold) { // the keyboard moves a hand of its own. hold: the key pulls while it is down, and nothing has to move
     const hit = code => struck.delete(code), choose = v?.phase === 'choice'
     if (choose) {
       if (hit('ArrowLeft')) Object.assign(p, AT.stay)
@@ -44,7 +44,8 @@ export function input(canvas) {
     }
     if (v?.phase !== 'play' || v.got) { keys.on = false; return false }
     if (hit('ArrowUp')) { Object.assign(p, AT.hers[0]); keys.on = false; return true }
-    if (hit('ArrowLeft') || hit('ArrowDown')) keys.on = false
+    if (hit('ArrowLeft') || hit('ArrowDown')) { keys.on = false; if (hold) p.y = 716 }
+    if (hold) { if (held.has('ArrowRight')) Object.assign(p, AT.card); return held.has('ArrowRight') }
     if (!held.has('ArrowRight')) return keys.on
     if (!keys.on) { Object.assign(p, AT.card); keys.on = true; return true }
     if (Math.abs(p.x - AT.card.x - 100) > 100) keys.right = p.x > AT.card.x ? -1 : 1
@@ -53,6 +54,6 @@ export function input(canvas) {
   }
 
   return {
-    read(v) { const on = keys ? typed(v) : down || tap, i = { x: p.x, y: p.y, down: on, flick, press, keys: !!keys }; tap = flick = press = false; struck.clear(); return i },
+    read(v, hold = false) { const on = keys ? typed(v, hold) : down || tap, i = { x: p.x, y: p.y, down: on, flick, press, keys: !!keys }; tap = flick = press = false; struck.clear(); return i },
   }
 }

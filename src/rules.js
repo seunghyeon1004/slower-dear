@@ -39,13 +39,13 @@ export const TUNE = {
     back:   [0, 0, 0.8, 1],                                 // chance that she feels the pull and looks back in the middle of it
     backAt: [[0.5, 0.5], [0.3, 0.8], [0.3, 0.8], [0.3, 0.8]], // and how much of the card is out when she does
     fake:   [0, 0, 0.5, 0],                                 // chance that a look away is a lie. Then her jaw is still: her mouth never says the opposite
-    grave:  [0, 0.4, 0.6, 0.75],                           // chance that a stare is a serious one
+    grave:  [0, 0.4, 0.6, 0.85],                           // chance that a stare is a serious one
     look:   [[0.9, 1.3], [0.6, 1.0], [0.8, 1.4], [0, 0]],   // length of a light stare. The queen has none: hers ends when the segment is eaten or put down
     heavy:  [[1.6, 2.2], [1.8, 2.6], [2.0, 3.0], [0, 0]],   // length of a serious one
     doubt:  [6, 2.4, 2.4, 4],                             // seconds of staring until she is sure
     her:    [[0, 0], [0], [2, 2], [1]],                     // how she cheats in each of her hands: 0 not, 1 sleeve, 2 lap. One way for each sister, as it is drawn
     chance: [0, 0, 0.8, 1],                                 // chance that she does
-    follow: [[0.8], [0.8, 0.6], [1], [0.7]], // your first, second, third flick at her: how long her eyes go with it. No number: she ignores it, and the last two fall for it only once
+    follow: [[0.8], [0.8, 0.6], [0.85], [0.65]], // your first, second, third flick at her: how long her eyes go with it. No number: she ignores it, and the last two fall for it only once
   },
   // ---- tangerines
   base: 10,            // the pile after the first sister. Every later one doubles it
