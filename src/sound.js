@@ -173,6 +173,7 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     if (playing) { playing = null; bed('steam', true); if (v.phase !== 'play') pot(false); list = [...owed, ...list] }
     if (!lit) { lit = true; bed('steam', true) }
     for (const e of list) event(e, v, list)
+    if (p.film === 'end') for (const id of on.over['close-up'].beds) bed(id, true)            // she looks at you, and one hears that it is quiet
     if (v.blink && !before.blink) { if (v.held && v.card > TUNE.visible) hush(); else { organ(false); pot(false) } }
     stare(v); laughter(v); chuckle(v)
     if (quiet > 0 && (quiet -= DT) <= 0 && v.phase === 'play' && v.state === 'watch') pot(true)
