@@ -54,9 +54,9 @@ export function stage(g, art) {
     return near
   }
   const her = (name, x = 0, y = 0) => { if (sheet.sprites[name]) blit(sheet, name, x, y) }
-  // Only what of it lies to the right of the deck
-  function beyond(name) {
-    const [u, v, w, h, x, y] = sheet.sprites[name], [, , wide, , from] = hands.sprites.deck, cut = Math.max(0, from + wide - x)
+  // Only what of it lies to the right of a column
+  function beyond(name, column) {
+    const [u, v, w, h, x, y] = sheet.sprites[name], cut = Math.max(0, column - x)
     if (cut < w) g.drawImage(sheet.image, u + cut, v, w - cut, h, x + cut, y, w - cut, h)
   }
 
@@ -121,17 +121,18 @@ export function stage(g, art) {
   function room(p) {
     const name = find(p.draw), base = p.draw.replace(/_(chew|clean|jaw)$/, ''), over = [p.draw, name, base].map(n => n + '_over').find(n => sheet.sprites[n])
     const number = name.slice(0, 2), plain = name.replace(/_.*/, ''), jump = sheet.jump[p.hit]
-    const front = sheet.book.front.includes(plain), hit = sheet.book.hit.includes(plain)      // when she hits, our left hand and the deck lie over everything of hers, and her stick over our right hand
+    const front = sheet.book.front.includes(plain), column = sheet.book.under[plain]          // when she hits, our left hand and the deck lie over everything of hers, and her stick over our right hand
     her('stage_back'); her(name)
     if (jump) for (const [n, x, y] of jump) her(n, x, y); else her(name === sheet.book.slap ? 'stage_slap' : 'stage_table')
     her('shadow' + number, 90, 109)
     if (p.peels) her('peels' + p.peels, 146, 98)
     her(sheet.steam[Math.floor(steam / 20) % sheet.steam.length], 247, 69)
-    if (over && !front) her(over)
+    if (over && !front && !column) her(over)
     heap(HEAP, p.heap); heap(PILE, p.pile - 1)
     if (p.moving) for (let i = 0; i < 3; i++) if (p.moving.beat - i >= 0) rolling(p.moving.beat - i, p.moving.from === 'heap')
-    shadows(p); cards(p); table(p)
-    if (over && front) her(over); else if (over && hit) beyond(over)
+    shadows(p); if (over && column) her(over)                                               // the shade is that of the table, not of her skin
+    cards(p); table(p)
+    if (over && front) her(over); else if (over && column) beyond(over, column)
     if (p.pile && !p.choice) write(g, String(p.pile), PILE.x, 126)
     write(g, String(p.heap), HEAP.x - 4, 114, '#ffdb96')
   }

@@ -42,7 +42,7 @@ const around = (line, beat) => { let n = beat % line.reduce((sum, d) => sum + d[
  * @property {Array[]} stand         line
  * @property {{ in: Array[], rub: Array[], out: Array[] }} cheat  lines
  * @property {string[]} portrait     drawings that fill the screen
- * @property {string[]} hit          from the drawing before the hit to its end
+ * @property {Object<string, number>} under  drawings that lie under your left hand and the deck, but over your right hand from this column on: the hit, from the drawing before it to its end
  * @property {string[]} front        drawings whose hands lie over yours
  *
  * @param {Book} book

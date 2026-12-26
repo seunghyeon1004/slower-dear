@@ -25,6 +25,7 @@ EVERY = ['Peel', 'Back', 'Let go', 'Strike', 'Reach', 'Joy', 'Stand up']
 STATES = {'tiny': ['Away'], 'laugh': ['Laugh', 'Follow'], 'champion': ['Away', 'Lie', 'Cheat'], 'queen': ['Away', 'Cheat']}  # laugh never turns away
 STORY = {'door': {'1': 'after-tiny'}, 'photo': {'2': 'after-laugh', '3': 'after-champion'}}
 CLEAR = (0, 0, 0, 0)
+BESIDE = ['champion']  # while she reaches, her other hand rests beside our left one. The others reach across the deck
 
 
 def key(n):
@@ -77,7 +78,19 @@ def ticks(anim):
     return names
 
 
-def book(anim, has, rhythm):
+def under(numbers, has):
+    """Drawings that lie under our left hand and the deck, but over our right hand: from which column on they are over it.
+
+    That is the edge of the deck, or the nearest column before it that runs through nothing of hers."""
+    edge, cuts = Image.open(hands.TRACE / 'deck.png').getbbox()[2], {}
+    for n in numbers:
+        over = has.get(f'{key(n)}_over')
+        free = (x for x in range(edge, edge - 16, -1) if not over.crop((x - 1, 0, x, over.height)).getbbox()) if over else ()
+        cuts[key(n)] = next(iter(free), edge)
+    return cuts
+
+
+def book(anim, has, rhythm, beside):
     """Her drawings in the order the rules ask for them. Every pair is a drawing and how many twelfths it stays."""
     states = anim['states']
     holds = anim.get('holds') or {n: d['hold'] for n, d in anim['drawings'].items()}
@@ -134,8 +147,8 @@ def book(anim, has, rhythm):
         'cheat': {'in': line(cheat[:1]), 'rub': [held(n, rub[:i].count(n)) for i, n in enumerate(rub)], 'out': [held(cheat[1 + len(rub)])]} if cheat else None,
         'joy': line(states.get('Joy', [])),
         'stand': [['up1', 1], ['up2', 1], ['up3', 1], ['up4', 17]],
-        'hit': [key(n) for n in states['Strike'][:4] if n not in states['Peel'] and n not in back],
-        'front': [key(n) for n in dict.fromkeys(states['Reach']) if n not in states['Peel'] and n not in back],
+        'under': under([n for n in [*states['Strike'][:4], *(states['Reach'] if beside else [])] if n not in states['Peel'] and n not in back], has),
+        'front': [key(n) for n in dict.fromkeys(states['Reach']) if n not in states['Peel'] and n not in back and not beside],
     }
 
 
@@ -196,7 +209,7 @@ def sister(name):
     beat = json.loads((SOUND / 'play' / 'play.json').read_text())['events']['chew']['in a stare']['jaw'].get(name, 'for 1, up for 0')  # laugh holds her grin open
     rhythm = [int(n) for n in re.search(r'for (\d+), up for (\d+)', beat).groups()]
     steam = sorted((k for k in pictures if k.startswith('steam')), key=lambda k: int(k[5:]))
-    save(name, {'sprites': pack(pictures, name), 'book': book(anim, pictures, rhythm), 'steam': steam, 'jump': jump(anim, pictures)})
+    save(name, {'sprites': pack(pictures, name), 'book': book(anim, pictures, rhythm, name in BESIDE), 'steam': steam, 'jump': jump(anim, pictures)})
     print(name, len(pictures), 'drawings')
     return True
 

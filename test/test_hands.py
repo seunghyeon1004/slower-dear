@@ -14,6 +14,7 @@ import hands  # noqa: E402
 import pack  # noqa: E402
 
 MASTERS = {'tiny': 20, 'laugh': 40, 'champion': 60, 'queen': 80}
+BARE = {20, 22, 23, 72, 73, 74}  # palms: nothing is drawn on them, on purpose
 
 
 def solid(image):
@@ -24,7 +25,7 @@ def solid(image):
 class Hands(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.pictures, _ = hands.ours()
+        cls.pictures, cls.book = hands.ours()
 
     def test_the_left_hand_is_the_master(self):
         for sister, master in MASTERS.items():
@@ -68,6 +69,37 @@ class Hands(unittest.TestCase):
                 self.assertTrue((solid(old) == solid(young)).all(), f'{sister} {n}: another outline')
                 other = (old != young).any(-1) & ~skin
                 self.assertLessEqual(int(other.sum()), 5 if sister == 'queen' else 0, f'{sister} {n}: more than the stitch')
+
+    def test_the_last_sister_sees_no_hand_without_its_years(self):
+        def drawings(part):
+            if isinstance(part, dict):
+                return set().union(*(drawings(part[side]) for side in ('right', 'left') if side in part))
+            return set().union(*(drawings(p) if isinstance(p, dict) else {p[0] if isinstance(p, list) else p} for p in part)) - {0}
+
+        habits = self.book['against']['queen']
+        acts = {k: part for k, part in self.book.items() if isinstance(part, (dict, list)) and k not in ('deck', 'next', 'dark', 'against', 'shade', 'drop', 'stay', 'up')}  # nobody is asked to stay after her
+        acts['fist'], acts['wait'] = acts['fist'] if habits['fists'] else [], [acts['wait'][i] for i in habits['waits']]
+        shown, plain = drawings(list(set().union(*map(drawings, acts.values())))), set()
+        for n in shown:
+            young, old = self.pictures[f'tiny {n}'], np.array(self.pictures[f'queen {n}'])
+            skin = hands.where(np.array(young), *hands.SKIN)
+            if not (old != np.array(hands.swap(young, hands.tones()[0]['queen']))).any(-1)[skin].any():
+                plain.add(n)
+        self.assertGreater(len(shown), 60)
+        self.assertEqual(plain, BARE)
+
+    def test_nothing_of_hers_lies_over_our_left_hand_or_the_deck(self):
+        for sister in MASTERS:
+            packed, sheet = json.loads((pack.OUT / f'{sister}.json').read_text()), Image.open(pack.OUT / f'{sister}.png').convert('RGBA')
+            states = json.loads((pack.ART / 'models' / sister / 'anim' / 'anim.json').read_text())['states']
+            self.assertEqual(set(packed['book']['under']), {pack.key(n) for n in states['Strike'][:4] + (states['Reach'] if sister == 'champion' else [])} - {pack.key(n) for n in states['Peel']}, sister)
+            ours = np.any([solid(self.pictures[p]) for p in ('deck', 'deck_clean', *(f'{sister} {n}' for n in self.book['deck']))], axis=0)
+            for n, cut in packed['book']['under'].items():
+                if f'{n}_over' in packed['sprites']:
+                    x, y, w, h, left, top = packed['sprites'][f'{n}_over']
+                    drawn = Image.new('RGBA', (320, 180))
+                    drawn.paste(sheet.crop((x, y, x + w, y + h)), (left, top))
+                    self.assertFalse((solid(drawn) & ours)[:, cut:].any(), f'{sister} {n}')
 
     def test_every_sister_sees_the_same_large_hand_in_another_age(self):
         for number in ('104', '105', '106'):

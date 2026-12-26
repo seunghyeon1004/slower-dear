@@ -32,19 +32,20 @@ const named = ({ list }, image, sprites) => list.flatMap(([from, u, v, , , x, y,
 })
 const shades = ({ list }, colour) => list.flatMap(([from, x, y], order) => from.g?.fillStyle === colour ? [{ order, x, y }] : [])
 
-test('from the drawing before the hit to its end nothing of hers lies over our left hand or the deck, and her stick lies over our right hand', () => {
+test('when she hits, and when the champion reaches, nothing of hers lies over our left hand or the deck, and her stick and her fist lie over our right hand', () => {
   const g = paper(), draw = on(g), scenes = {}
   for (let seed = 1; seed <= 40 && Object.keys(scenes).length < 4; seed++) run({ ...kinds.sharpSaver, stand: never }, seed, { ...table, each: (p, s, v) => { if (v.phase === 'play') scenes[p.name] ??= p } })
   assert.equal(Object.keys(scenes).length, 4)
   for (const [name, p] of Object.entries(scenes)) {
     const { book, sprites } = table.sheets[name], pieces = Object.fromEntries(Object.entries(sprites).filter(([n]) => n.endsWith('_over')))
-    for (const { act, who, draw: her = book.contact } of table.films[`caught-${name}`].shots) if (who && ['sink', 'smear', 'strike', 'follow-through', 'edge'].includes(act)) assert.ok(book.hit.includes(her), `${name}: ${act} ${her}`)
-    for (const her of book.hit) for (const left of hands.deck) for (const right of [28, 33, ...hands.struck.map(([n]) => n)]) {
+    for (const { act, who, draw: her = book.contact } of table.films[`caught-${name}`].shots) if (who && ['sink', 'smear', 'strike', 'follow-through', 'edge'].includes(act)) assert.ok(book.under[her], `${name}: ${act} ${her}`)
+    for (const [her, cut] of Object.entries(book.under)) for (const left of hands.deck) for (const right of [28, 33, ...hands.struck.map(([n]) => n)]) {
       const where = `${name} ${her} L${left} R${right}`; g.list.length = 0; draw({ ...p, draw: her, left, right })
       const ours = named(g, 'hands', hands.sprites), last = like => ours.findLast(o => o.name === like).order, first = Math.min(last('deck'), last(`${name} ${left}`))
-      const over = named(g, name, pieces), whole = sprites[`${her}_over`], [, , wide, , from] = whole ?? [0, 0, 0, 0, 0]
-      for (const o of over) if (o.order > first) for (const [, , w, , x] of [hands.sprites.deck, hands.sprites[`${name} ${left}`]]) assert.ok(o.x >= x + w || o.end <= x, `${where}: a piece of her from ${o.x} to ${o.end}`)
+      const dark = shades(g, hands.shade[name]).map(o => o.order), over = named(g, name, pieces), whole = sprites[`${her}_over`], [, , wide, , from] = whole ?? [0, 0, 0, 0, 0]
+      for (const o of over) assert.ok(o.order < first || o.x >= cut, `${where}: a piece of her from ${o.x} to ${o.end}`)  // test_hands.py looks at the pixels to the right of the cut
       if (from + wide > hands.sprites[`${name} ${right}`][4]) assert.ok(over.some(o => o.order > last(`${name} ${right}`) && o.end === from + wide), `${where}: her stick is not on top`)
+      if (whole) assert.ok(dark.length === 2 && Math.max(...dark) < over[0].order, `${where}: the shade of the table lies on her`)
       if (whole) assert.equal(Math.min(...over.map(o => o.x)), from, `${where}: something of her is lost`)
     }
     for (const reach of book.front) { g.list.length = 0; draw({ ...p, draw: reach, left: hands.deck[0], right: 28 }); if (sprites[`${reach}_over`]) assert.ok(named(g, name, pieces).at(-1).order > named(g, 'hands', hands.sprites).at(-1).order, `${name} ${reach}: she reaches over our hand`) }
