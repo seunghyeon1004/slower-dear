@@ -1,0 +1,102 @@
+// npm test : what must stay true whatever the numbers in TUNE become, and at the end what the numbers are for
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'
+import { create, view, price, ranking, rng, TUNE, AT, DT } from '../src/rules.js'
+import { kinds, player, held, run, many, mindless, never } from '../tools/bots.mjs'
+const SEEDS = 150, mean = l => l.reduce((a, b) => a + b, 0) / l.length, score = R => mean(R.map(r => r.score)), C = AT.card, idle = { x: C.x, y: C.y + 135, down: false }
+// play a run and look at every step of it
+function watch(seed, p, opt = {}, each = () => {}, limit = 900) { const s = create(seed, opt), events = [], inputs = []
+  while (s.phase !== 'over' && s.t < limit) { const i = p(s); inputs.push({ x: i.x, y: i.y, down: i.down, flick: !!i.flick }); s.step(i); const now = s.events.splice(0); events.push(...now); each(s, now) }
+  return { s, events, inputs } }
+const bot = (k, seed, more) => player({ ...kinds[k], stand: never, ...more }, seed)
+// a hand that does anything at all: moves, holds, clicks everywhere, hits the key
+const monkey = seed => { const r = rng(seed); let x = C.x, y = C.y, down = false, tx = x, ty = y; return () => { if (r() < 0.03) { const t = [AT.card, AT.pile, AT.up, AT.stay, AT.stay, AT.hers[0], AT.card][Math.floor(r() * 7)]; tx = t.x + r() * 40; ty = t.y + r() * 90 } if (r() < 0.02) down = !down; x += (tx - x) * 0.1; y += (ty - y) * 0.1; return { x, y, down, flick: r() < 0.01 } } }
+// pulls the card until she stares at it, then does what `then` says
+const pullThen = then => { let y = C.y, d = 1; return s => { if (s.phase === 'choice') return { ...AT.stay, down: s.pt > 1 }; if (s.stare) return then(s, y); if (s.phase !== 'play' || s.got) return idle; if (y > C.y + 195) d = -1; if (y < C.y - 5) d = 1; y += d * 2.5; return { x: C.x, y, down: s.t % 1000 > DT } } }
+
+test('the rules are pure: no page, no clock, no chance but the seed', () => {
+  const code = readFileSync(new URL('../src/rules.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '')
+  assert.doesNotMatch(code, /\b(document|window|canvas|performance|Date|setTimeout|requestAnimationFrame|import|fetch)\b|Math\.random/)
+})
+test('every sister has a number in every column', () => { for (const [k, col] of Object.entries(TUNE.sisters)) assert.equal(col.length, TUNE.sisters.name.length, k) })
+test('same seed and same inputs, same run, and the replay of a recording is that run', () => {
+  for (let i = 1; i <= 20; i++) { const a = watch(i, bot('saver', i)), b = watch(i, bot('saver', i)); assert.deepEqual(a.events, b.events)
+    let n = 0; const c = watch(i, () => a.inputs[n++]); assert.deepEqual(c.s.summary(), a.s.summary()); assert.deepEqual(c.events, a.events) }
+})
+test('another seed, another run', () => { assert.ok(new Set(many(kinds.reader, 40).map(r => r.time)).size > 20) })
+test('who does nothing, or plays honestly, never beats the first sister', () => {
+  for (let i = 1; i <= SEEDS; i++) for (const p of [() => idle, bot('honest', i), bot('catcher', i)]) { const { s } = watch(i, p); assert.equal(s.end, 'out'); assert.equal(s.summary().beat, 0); assert.equal(s.score, 0) }
+})
+test('who does not look at her never meets the queen', () => { for (const k of mindless) for (const r of many({ ...kinds[k], stand: never }, SEEDS)) assert.ok(r.met < 4, k) })
+test('a run always ends, whatever the hand does', () => {
+  let longest = 0; for (let i = 1; i <= SEEDS; i++) for (const hold of [false, true]) { const { s } = watch(i, monkey(i), { hold }); assert.equal(s.phase, 'over', `seed ${i}`); longest = Math.max(longest, s.t) }
+  for (let i = 1; i <= 40; i++) for (const from of [0, 1, 2, 3]) { const { s } = watch(i, pullThen((_, y) => ({ x: C.x, y, down: true })), { from }); assert.equal(s.phase, 'over'); longest = Math.max(longest, s.t) }
+  assert.ok(longest < 300, `the longest took ${longest.toFixed(0)} s`)
+})
+test('never two ties in a row, so no endless ones', () => {
+  let ties = 0; for (let i = 1; i <= 300; i++) { const l = watch(i, bot('nopoint', i, { ...kinds.sharp, point: null })).events.filter(e => e.e === 'show' || e.e === 'caught').map(e => e.result); l.forEach((x, j) => { if (x === 'tie') { ties++; assert.notEqual(l[j + 1], 'tie') } }) }
+  assert.ok(ties > 5, `only ${ties} ties seen, the test shows nothing`)
+})
+test('a hand that does not move is caught only when her doubt is full, never for moving', () => {
+  let caught = 0, sat = 0; for (let i = 1; i <= 80; i++) for (const from of [0, 1, 2, 3]) { let before = 0, anchor = null
+    watch(i, pullThen((s, y) => ({ x: C.x, y: anchor ??= y, down: true })), { from }, (s, now) => { if (!s.stare) anchor = null
+      for (const e of now) { if (e.e === 'caught' && e.by !== 'grab') { caught++; assert.equal(e.by, 'doubt'); assert.ok(before > 0.95, `caught at ${before}`) } if (e.e === 'freeze' && e.how === 'held') sat++ } before = s.doubt }) }
+  assert.ok(caught > 20 && sat > 20, `${caught} caught, ${sat} sat out`)
+})
+test('letting go is safe at any moment of a stare, with the mouse and on hold-only', () => {
+  let let_ = 0; for (let i = 1; i <= 60; i++) for (const from of [0, 1, 2, 3]) for (const hold of [false, true]) { const at = 0.05 + (i % 12) * 0.05
+    const { events } = watch(i, pullThen((s, y) => s.stare.t < at && s.doubt < 0.9 ? { x: C.x, y: hold ? C.y : y, down: !hold } : { x: C.x + 140, y: hold ? C.y + 135 : y, down: false }), { from, hold })
+    assert.equal(events.filter(e => e.e === 'caught' && e.by !== 'grab').length, 0, `seed ${i} sister ${from}`); let_ += events.filter(e => e.e === 'drop').length }
+  assert.ok(let_ > 50)
+})
+test('trembling within what she lets pass does not pull the card on', () => {
+  let n = 0; for (let i = 1; i <= 60; i++) { let before = 0, on = false; watch(i, pullThen((s, y) => { on = !!s.stare.anchor; before = s.card; return { x: C.x + Math.sin(s.t * 30) * 1.8, y, down: true } }), { from: 1 }, s => { if (on && s.stare) { n++; assert.equal(s.card, before) } on = false }) }
+  assert.ok(n > 1000)
+})
+test('moving under her eyes gets you caught', () => { let moved = 0; for (let i = 1; i <= 40; i++) moved += watch(i, pullThen((s, y) => ({ x: C.x + Math.sin(s.t * 40) * 30, y, down: true })), { from: 1 }).events.filter(e => e.by === 'moved').length; assert.ok(moved > 40) })
+test('a flick costs its price, lands in the heap, breaks the stare, and is never the last tangerine', () => {
+  let broke = 0; for (let i = 1; i <= 40; i++) for (const from of [1, 2, 3]) { let pile, heap, cost, staring; const p = bot(i % 2 ? 'saver' : 'spammer', i)
+    watch(i, s => { pile = s.pile; heap = s.heap; cost = price(s); staring = !!s.stare; return p(s) }, { from }, (s, now) => { const f = now.find(e => e.e === 'flick'); assert.ok(s.pile >= 0)
+      if (f && now.every(e => !['caught', 'found', 'wrong', 'strike'].includes(e.e))) { assert.equal(f.n, cost); assert.equal(s.pile, pile - cost); assert.ok(s.pile > 0); if (staring && f.seconds) { broke++; assert.equal(s.look.kind, 'follow') } }
+      if (now.length === 1 && now[0].e === 'landing') assert.equal(s.heap, Math.min(TUNE.cap, heap + now[0].n)) }) }
+  assert.ok(broke > 10)
+})
+test('no pile, no flick, and the champion and the queen look only once', () => {
+  assert.equal(watch(1, () => ({ ...idle, flick: true })).s.summary().flicks, 0)
+  for (const from of [2, 3]) { const l = watch(1, () => ({ ...idle, flick: true }), { from }).events.filter(e => e.e === 'flick'); assert.ok(l[0].seconds > 0); assert.ok(l.length > 1 && l.slice(1).every(e => e.seconds === 0)) }
+})
+test('a click on the pile flicks, but not while the card is in the hand', () => { const s = create(1, { from: 1 }); s.step(idle); s.step({ ...AT.pile, down: true }); assert.equal(s.n.flicks, 1)
+  const h = create(1, { from: 1 }); h.step({ ...AT.card, down: false }); h.step({ ...AT.card, down: true }); for (let i = 1; i <= 30; i++) h.step({ x: AT.card.x + (AT.pile.x - AT.card.x) * i / 30, y: 600, down: true }); assert.equal(h.n.flicks, 0) })
+test('standing up keeps the pile, and so does saying nothing. Losing twice leaves nothing', () => {
+  for (let i = 1; i <= 60; i++) { const a = run(kinds.reader, i); assert.equal(a.score, a.pile); if (a.end === 'out') assert.equal(a.score, 0); else assert.ok(a.score > 0) }
+  const p = bot('sharp', 3), { s } = watch(3, q => q.phase === 'choice' ? idle : p(q)); assert.equal(s.end, 'up'); assert.equal(s.score, TUNE.base)
+})
+test('the picture gets everything in range, and is never told that a look is a lie', () => {
+  let lies = 0; for (let i = 1; i <= 30; i++) watch(i, bot('saver', i), { from: 2 }, s => { const v = view(s); for (const k of ['card', 'doubt', 'eaten', 'reach']) assert.ok(v[k] >= 0 && v[k] <= 1, `${k} ${v[k]}`)
+    if (s.look.kind === 'fake') { lies++; assert.equal(v.state, 'away'); assert.doesNotMatch(JSON.stringify(v), /fake|lie|honest/) } if (s.phase === 'play' && s.hand) assert.equal(v.hers, 0) })
+  assert.ok(lies > 100)
+})
+// ---- the four decisions of the drawing side
+test('she looks at the deck or to screen right, never to the left and never at you', () => {
+  for (let i = 1; i <= 40; i++) for (const k of ['saver', 'nopoint']) for (const from of [0, 1, 2, 3]) watch(i, bot(k, i), { from }, s => { assert.ok(['deck', 'right', 'heap', 'mine'].includes(s.look.at), s.look.at); assert.ok(s.gaze.x >= AT.deck.x - 1e-6 && s.gaze.y > AT.face.y + 100) })
+  assert.ok(AT.right.x > 1000 && AT.heap.x > 1000)
+})
+test('eyes on the deck are never safe, whatever she eats: a card half out is stared at', () => {
+  let n = 0; for (let i = 1; i <= 40; i++) for (const from of [0, 1, 2, 3]) watch(i, pullThen((_, y) => ({ x: C.x, y, down: true })), { from }, s => { if (s.phase === 'play' && s.look.at === 'deck' && !s.shut && s.held && s.card > TUNE.visible && Math.abs(s.gaze.x - AT.deck.x) < 100) { n++; assert.ok(s.stare) } })
+  assert.ok(n > 1000)
+})
+test('the champion: a false look away has a still jaw, a true one never', () => {
+  let lies = 0, true_ = 0; for (let i = 1; i <= 80; i++) watch(i, bot('saver', i), { from: 2 }, s => { if (s.phase !== 'play' || s.sis !== 2) return; if (s.look.kind === 'fake') { lies++; assert.equal(s.chew, false) } else if (s.look.at === 'right') { true_++; assert.equal(s.chew, true) } })
+  assert.ok(lies > 500 && true_ > 500)
+})
+test('every event in the list happens, and no event is missing from the list', () => {
+  const seen = new Set(), text = readFileSync(new URL('../src/rules.js', import.meta.url), 'utf8').split('export const DT')[0]
+  for (let i = 1; i <= 60; i++) for (const k of ['saver', 'novice', 'nopoint', 'spammer', 'pointer']) for (const e of watch(i, bot(k, i, k === 'novice' ? { stand: v => v.sister > 0 } : {})).events) seen.add(e.e)
+  for (const e of ['her', 'chew', 'near', 'grab', 'drop', 'got', 'freeze', 'flick', 'landing', 'act', 'cheated', 'found', 'wrong', 'reach', 'caught', 'strike', 'show', 'stand', 'sister', 'over']) assert.ok(seen.has(e), `${e} never happened`)
+  for (const e of seen) assert.match(text, new RegExp(`\\b${e}\\b`), e)
+})
+test('the ranking: more tangerines first, then the shorter run', () => { assert.deepEqual([{ score: 40, time: 50 }, { score: 41, time: 90 }, { score: 40, time: 40 }].sort(ranking).map(x => x.time), [90, 40, 50]) })
+// ---- what the numbers are for. These may fail after a change of TUNE, and then the change was a bad one
+test('a flick in the middle of a stare beats none, one just to make an opening gains nothing, and spamming is worst', () => {
+  const [saver, reader, opener, spammer] = ['saver', 'reader', 'opener', 'spammer'].map(k => score(many(kinds[k], 300))); assert.ok(saver > reader * 1.15 && opener < reader * 1.1 && spammer < reader * 0.5, [saver, reader, opener, spammer].map(x => x.toFixed(1)).join(' ')) })
+test('a flick in a stare pays whatever the input: mouse, trackpad, hold-only, slow person', () => { for (const [n, o, opt] of [['mouse', {}, {}], ['trackpad', { slow: 85 }, {}], ['hold', {}, { hold: true }], ['slow', { lag: 0.36, miss: 0.25 }, {}]]) { const [a, b] = ['saver', 'reader'].map(k => mean(many({ ...kinds[k], ...o, stand: never }, 300, opt).map(r => +(r.end === 'all')))); assert.ok(a > b * 1.5, `${n} ${a} ${b}`) } })
+test('a good reader beats all four in 20 to 34 runs of 100, and a run takes 45 to 90 seconds', () => { const R = many({ ...kinds.saver, stand: never }, 300), all = mean(R.map(r => +(r.end === 'all'))), t = mean(R.map(r => r.time)); assert.ok(all > 0.2 && all < 0.34, `${all}`); assert.ok(t > 45 && t < 90, `${t}`) })
