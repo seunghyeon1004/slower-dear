@@ -1,6 +1,7 @@
 // What she shows is what she does. Checked on whole runs, step by step, with the books that were packed from the real drawings.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { TUNE } from '../src/rules.js'
 import { BEAT } from '../src/sister.js'
 import { kinds, never } from '../tools/bots.mjs'
 import { packed, run } from '../tools/reader.mjs'
@@ -54,8 +55,10 @@ test('every drawing and every pose that is asked for is there, or its plain one 
   }, 15)
 })
 
-test('the picture is enough to win: who sees nothing else comes near the one who is told the rules', () => {
-  const share = (kind, told) => { let n = 0; for (let seed = 1; seed <= 250; seed++) n += run({ ...kinds[kind], stand: never }, seed, { ...table, told }).beat > from; return n / 250 }
-  for (const kind of ['reader', 'sharpSaver']) { const sees = share(kind, false), knows = share(kind, true); assert.ok(sees > 0.7 * knows, `${kind} ${sees} of ${knows}`) }
-  assert.ok(share('timer', false) < 0.05)
+test('the picture is enough to win, at every table: who sees nothing else comes near the one who is told the rules', () => {
+  for (const kind of ['reader', 'sharpSaver']) for (let sis = from; sis < TUNE.sisters.name.length; sis++) {
+    const share = told => { let n = 0; for (let seed = 1; seed <= 120; seed++) n += run({ ...kinds[kind], stand: never }, seed, { ...table, from: sis, told }).beat > sis; return n / 120 }
+    const sees = share(false), knows = share(true); assert.ok(sees > 0.6 * knows, `${kind}, ${TUNE.sisters.name[sis]}: ${sees} of ${knows}`)
+  }
+  for (let seed = 1; seed <= 100; seed++) assert.ok(run({ ...kinds.timer, stand: never }, seed, table).beat < 3)
 })

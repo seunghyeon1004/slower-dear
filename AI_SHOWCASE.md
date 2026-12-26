@@ -15,3 +15,8 @@ Outside JetBrains tools: a grey prototype of the rules in a plain page, played b
 - `apply_patch` put a few comment lines two lines too high when a hunk had little context. `lint_files` showed it at once ("described parameter does not appear in the signature"). After that whole files were sent for such changes.
 - `lint_files` on all seventeen files: 37 warnings, most of them names from JSON that the IDE could not know. They are gone because the shape of a sister, a pose and a sheet is now written down once as a type, not because a rule was switched off.
 - Found outside the IDE: bots in a headless browser showed that a very short key press was lost and that a quick second click was taken for the first. Reading the sound code showed that the end of a run during chewing would have stopped with an error. The IDE's debugger was not used for them.
+
+## 26 December 2026, four sisters
+- Tiny and laugh sit down too. The pack script reads their drawings; laugh needed new code, because she does not turn away: she laughs with her eyes shut and stops dead. All files were written with `create_new_file`, and `lint_files` found nothing in them this time.
+- Tests first, then the rules: tiny's second lesson is always a serious stare, the champion cheats only in her lap and the queen only in her sleeve, laugh's lids stay shut for a quarter of a second after she stops.
+- A bot that sees only the picture did much worse than the same bot told the rules, and that led to a real fault: a hand laid on the deck while the cards were still being dealt was ignored until it was lifted and pressed again. Repaired in the rules, with a test. Found from outside the IDE, not with its debugger.
