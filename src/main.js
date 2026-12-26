@@ -10,6 +10,8 @@ import { stamp } from './letters.js'
 import { json, sheet, fit } from './screen.js'
 import { board } from './board.js'
 import { staff } from './staff.js'
+import { awake } from './awake.js'
+import { kept } from './shelf.js'
 
 const options = new URLSearchParams(location.search), manual = Number(options.get('manual')) // manual: seconds of a run that a script plays, step by step
 const canvas = document.querySelector('canvas'), g = canvas.getContext('2d', { alpha: false })
@@ -17,7 +19,7 @@ const canvas = document.querySelector('canvas'), g = canvas.getContext('2d', { a
 const names = await json('sisters'), hand = input(canvas)
 const [title, things, hands, films, ...sheets] = await Promise.all(['opening', 'things', 'hands', 'films', ...names].map(sheet))
 const art = { things, hands, films, sisters: Object.fromEntries(sheets.map(s => [s.name, s])) }, books = Object.fromEntries(sheets.map(s => [s.name, s.book]))
-const table = { books, hands, films: films.films, cards: films.cards, from: first(books) }, show = stage(g, art), today = board()
+const shelf = kept(), table = { books, hands, films: films.films, cards: films.cards, from: first(books) }, show = stage(g, art), today = board(shelf)
 
 // ---- sound: loaded beside the picture, awake after the first press, never in the way
 const kit = await json('sounds'), rate = 48000
@@ -27,19 +29,18 @@ const load = Promise.all(kit.files.map(async name => [name, await ctx.decodeAudi
   .then(files => { ears = sound(ctx, kit, new Map(files), manual ? () => steps * DT : undefined); ears.mute(set.mute); listen() })
 const listen = () => { if (!guest && !reel.waiting && (manual || ctx.state === 'running')) ears?.opening(reel.seconds) }
 if (!manual) {
-  const wake = () => { if (ctx.state === 'suspended') void ctx.resume() }
-  addEventListener('pointerdown', wake); addEventListener('keydown', wake); ctx.addEventListener('statechange', listen)
+  awake(ctx); ctx.addEventListener('statechange', listen)
 }
 
 const IDLE = 20, NOTE = 1.5 // seconds without a hand until the table is cleared, and that a word to the staff stays
-const set = staff(options, {
+const set = staff(options, shelf, {
   clean: () => leave(), wipe: () => today.clear(), changed: () => ears?.mute(set.mute), note(text) { note = text; noted = steps },
 })
-let reel = opening(title, { dark: true, calm: set.calm }), guest = null, released = false, still = 0, note = '', noted = 0, turn = Number(options.get('turn') ?? localStorage.getItem('runs') ?? 0)
+let reel = opening(title, { dark: true, calm: set.calm }), guest = null, released = false, still = 0, note = '', noted = 0, turn = Number(options.get('turn') ?? shelf.getItem('runs') ?? 0)
 
 function sit() {
   guest = visit(Number(options.get('seed')) || Math.floor(Math.random() * 2 ** 31), { ...table, turn: turn++, hold: set.hold, calm: set.calm, enter: sum => today.add(sum) })
-  if (!manual) localStorage.setItem('runs', String(turn))                                               // the story goes on from run to run
+  if (!manual) shelf.setItem('runs', String(turn))                                               // the story goes on from run to run
   released = false; still = 0; ears?.silence()
 }
 function leave() { guest = null; reel = opening(title, { calm: set.calm }); ears?.silence(); listen() }

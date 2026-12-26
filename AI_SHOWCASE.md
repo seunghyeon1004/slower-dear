@@ -126,3 +126,9 @@ The three pauses between the sisters now show our own sneakers: kicked off after
 The steam and the pot used to step back whenever a loud sound came, and jumped forward again after it. Nobody could hear that while the steam was too quiet. They now go past the place where the other sounds are turned down; a test plays three runs and looks where each sound that goes on is connected.
 
 Below the last words one row of the picture was still to be seen, and there her white collar made two short dashes, like a broken underline. The words now stand on the frame, and on the result screen, where there is no frame, on the edge of the screen. A test plays through the endings and measures where the lowest box stops. The packer now writes every file beside its place and then moves it there, because a test had once read half a picture; the IDE's lint had nothing to say about either change.
+
+## Open to everybody
+
+The same six runs in Chromium, Firefox and WebKit gave 15,643 pictures in each, and not one pixel was different. The sound was another matter. We had always tested with a mouse in Chromium, and with the sound lock of the browsers off without knowing it: the test tool's own questions to the page count as a visitor's press. With the lock on, two faults showed. On a touch screen the whole opening was silent until the second tap, because a finger counts only when it is lifted. And in WebKit neither mouse nor key brought any sound, because it can call a waiting sound "interrupted", and we only woke one that was "suspended".
+
+Both are mended, and the sound now stops while the page is hidden. Before, the pot went on boiling while the game stood still. A browser that forbids us to keep anything no longer leaves the page black. The tests for all of this were written first and seen to fail; the files went in through the IDE, whose lint found nothing.
