@@ -12,9 +12,35 @@ const table = await packed(), kit = JSON.parse(readFileSync(new URL('../assets/s
 /** @returns {any} */
 function machine() {
   const sources = [], levels = [], knob = () => ({ value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} })
-  const node = () => ({ gain: knob(), pan: knob(), playbackRate: knob(), threshold: knob(), knee: knob(), ratio: knob(), attack: knob(), release: knob(), connect(to) { this.into = to }, start(at) { this.from = at }, stop(at) { this.to = at } })
+  const node = () => ({ gain: knob(), pan: knob(), playbackRate: knob(), threshold: knob(), knee: knob(), ratio: knob(), attack: knob(), release: knob(), connect(to) { this.into = to }, start(at, offset = 0) { this.from = at; this.offset = offset }, stop(at) { this.to = at } })
   return { sources, levels, createGain() { const level = node(); levels.push(level); return level }, createStereoPanner: node, createDynamicsCompressor: node, createBufferSource() { const source = node(); sources.push(source); return source } }
 }
+
+test('a visitor\'s next sounds are loaded first, and nothing is asked for that is not packed', () => {
+  const place = name => kit.files.indexOf(name), later = kit.files.findIndex(name => /^(cut|story|laugh|champion|queen|end)_/.test(name)), asked = new Set(), first = new Set()
+  assert.equal(kit.files[0], 'once'); assert.ok(place('loop') > 0 && place('loop') < later)
+  for (const kind of ['saver', 'spammer', 'sleeve', 'first']) for (let seed = 1; seed <= 8; seed++) {
+    let steps = 0, early = false; const ears = sound(machine(), kit, /** @type {any} */ ({ get: name => { asked.add(name); if (early) first.add(name); return files.get(name) }, has: name => files.has(name) }), () => steps * DT)
+    run({ ...kinds[kind], stand: never }, seed, { ...table, toTheEnd: true, each: (p, s, v, guest) => { steps++; early = v.name === 'tiny' && v.phase === 'play' && !guest.film; ears.step(v, p, guest.events, guest.film) } })
+  }
+  assert.deepEqual([...asked].filter(name => place(name) < 0), []); assert.ok(first.size > 15)
+  assert.deepEqual([...first].filter(name => place(name) > later), [])
+})
+
+test('the music of the opening joins the film where it is, whichever of its two files is late', () => {
+  const once = { name: 'once', duration: 14 }, again = { name: 'loop', duration: 24 }, start = s => [s.buffer.name, +s.from.toFixed(3), +s.offset.toFixed(3), !!s.loop]
+  for (const [came, heard] of [
+    [[[0, once], [0, again]], [['once', 100, 3, false], ['loop', 111, 0, true]]],                                                          // both are there: from the third second on, and the loop to the sample after it
+    [[[2, once], [5, again]], [['once', 102, 5, false], ['loop', 111, 0, true]]],
+    [[[2, again], [4, once]], [['once', 104, 7, false], ['loop', 111, 0, true]]],
+    [[[20, once], [21, again]], [['loop', 121, 10, true]]],                                                                                // the title has been standing for a while
+  ]) {
+    let now = 100; const ctx = machine(), here = new Map(), ears = sound(ctx, kit, /** @type {any} */ (here), () => now)
+    const bring = after => { for (const [at, file] of came) if (at === after) { now = 100 + at; here.set(file.name, file); if (at) ears.more() } }
+    bring(0); ears.opening(3); for (let after = 1; after < 30; after++) bring(after)
+    assert.deepEqual(ctx.sources.map(start), heard)
+  }
+})
 
 test('the room does not step back when something else sounds, and the music does', () => {
   const ways = {}

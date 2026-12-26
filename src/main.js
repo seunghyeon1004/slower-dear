@@ -7,26 +7,33 @@ import { opening } from './film.js'
 import { input } from './input.js'
 import { sound } from './sound.js'
 import { stamp } from './letters.js'
-import { json, sheet, fit } from './screen.js'
+import { bytes, json, sheet, fit } from './screen.js'
 import { board } from './board.js'
 import { staff } from './staff.js'
 import { awake } from './awake.js'
 import { kept } from './shelf.js'
 
 const options = new URLSearchParams(location.search), manual = Number(options.get('manual')) // manual: seconds of a run that a script plays, step by step
-const canvas = document.querySelector('canvas'), g = canvas.getContext('2d', { alpha: false })
+const canvas = document.querySelector('canvas'), hand = input(canvas), shelf = kept(), today = board(shelf)
 
-const names = await json('sisters'), hand = input(canvas)
-const [title, things, hands, films, ...sheets] = await Promise.all(['opening', 'things', 'hands', 'films', ...names].map(sheet))
-const art = { things, hands, films, sisters: Object.fromEntries(sheets.map(s => [s.name, s])) }, books = Object.fromEntries(sheets.map(s => [s.name, s.book]))
-const shelf = kept(), table = { books, hands, films: films.films, cards: films.cards, from: first(books) }, show = stage(g, art), today = board(shelf)
+// ---- the pictures. Until the opening is here the page shows its first drawing by itself, and the opening does not wait for the others
+const title = await sheet('opening'), g = canvas.getContext('2d', { alpha: false })
+/** @type {{ books: Object<string, import('./sister.js').Book>, hands: any, films: Object<string, import('./film.js').Film>, cards: Object, from: number }} */ let table
+let show
+const laid = (async () => {
+  const names = await json('sisters'), [things, hands, films, ...sheets] = await Promise.all(['things', 'hands', 'films', ...names].map(sheet)), books = Object.fromEntries(sheets.map(s => [s.name, s.book]))
+  show = stage(g, { things, hands, films, sisters: Object.fromEntries(sheets.map(s => [s.name, s])) }); table = { books, hands, films: films.films, cards: films.cards, from: first(books) }
+})()
 
-// ---- sound: loaded beside the picture, awake after the first press, never in the way
-const kit = await json('sounds'), rate = 48000
-const ctx = manual ? new OfflineAudioContext(2, manual * rate, rate) : new AudioContext({ latencyHint: 'interactive' })
+// ---- the sound: after the pictures and never in their way, in the order in which a visitor needs it, awake after the first press
+const rate = 48000, ctx = manual ? new OfflineAudioContext(2, manual * rate, rate) : new AudioContext({ latencyHint: 'interactive' })
 let ears = null, steps = 0
-const load = Promise.all(kit.files.map(async name => [name, await ctx.decodeAudioData(await (await fetch(`assets/sounds/${name}.wav`)).arrayBuffer())]))
-  .then(files => { ears = sound(ctx, kit, new Map(files), manual ? () => steps * DT : undefined); ears.mute(set.mute); listen() })
+const load = laid.then(async () => {
+  const kit = await json('sounds'), files = new Map(), [first, ...others] = kit.files, line = others.values()
+  ears = sound(ctx, kit, files, manual ? () => steps * DT : undefined); ears.mute(set.mute); listen()
+  const bring = async names => { for (const name of names) try { files.set(name, await ctx.decodeAudioData(await bytes(`sounds/${name}.flac`))); ears.more() } catch { console.info(`${name} did not come`) } }
+  await bring([first]); await Promise.all([line, line, line, line].map(bring))                            // the music of the opening has the line for itself, the others come four abreast
+})
 const listen = () => { if (!guest && !reel.waiting && (manual || ctx.state === 'running')) ears?.opening(reel.seconds) }
 if (!manual) {
   awake(ctx); ctx.addEventListener('statechange', listen)
@@ -36,12 +43,13 @@ const IDLE = 20, NOTE = 1.5 // seconds without a hand until the table is cleared
 const set = staff(options, shelf, {
   clean: () => leave(), wipe: () => today.clear(), changed: () => ears?.mute(set.mute), note(text) { note = text; noted = steps },
 })
-let reel = opening(title, { dark: true, calm: set.calm }), guest = null, released = false, still = 0, note = '', noted = 0, turn = Number(options.get('turn') ?? shelf.getItem('runs') ?? 0)
+let reel = opening(title, { dark: true, calm: set.calm }), guest = null, asked = false, released = false, still = 0, note = '', noted = 0, turn = Number(options.get('turn') ?? shelf.getItem('runs') ?? 0)
 
 function sit() {
+  if (!table) { asked = true; return }                                                                   // the table is not laid yet: then as soon as it is
   guest = visit(Number(options.get('seed')) || Math.floor(Math.random() * 2 ** 31), { ...table, turn: turn++, hold: set.hold, calm: set.calm, enter: sum => today.add(sum) })
   if (!manual) shelf.setItem('runs', String(turn))                                               // the story goes on from run to run
-  released = false; still = 0; ears?.silence()
+  released = asked = false; still = 0; ears?.silence()
 }
 function leave() { guest = null; reel = opening(title, { calm: set.calm }); ears?.silence(); listen() }
 
@@ -53,7 +61,7 @@ function step(by) {
   was = i; typing = !!i.keys
   if (!guest) {
     reel.step()
-    if (press && reel.waiting) { reel.pull(); listen() } else if (press) sit()
+    if (press && reel.waiting) { reel.pull(); listen() } else if (press || asked) sit()
     return
   }
   if (!i.down || press) released = true                                                                 // the press that sat you down does not touch the cards
@@ -64,7 +72,7 @@ function step(by) {
 
 function draw() {
   if (!guest) reel.draw(g); else if (guest.scene) show.draw(guest.scene)
-  if (note && steps - noted < NOTE / DT) show.note(note)
+  if (note && steps - noted < NOTE / DT) show?.note(note)
   const wanted = guest && (typing || guest.seen.held || guest.film) ? 'none' : arrow
   if (canvas.style.cursor !== wanted) canvas.style.cursor = wanted
 }
@@ -86,5 +94,5 @@ function frame(now) {
 }
 // What a script may look at. It sees what is on the screen, and in manual mode it turns the handle
 window.game = { get guest() { return guest }, get waiting() { return !guest && reel.waiting }, step, draw, ctx, load, canvas }
-if (manual) { await load; draw() } else requestAnimationFrame(frame)
+if (manual) { await load; draw() } else { requestAnimationFrame(frame); await laid }
 document.documentElement.dataset.ready = 'yes'

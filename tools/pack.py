@@ -4,14 +4,19 @@ Only our new hands, as far as they are drawn, into another folder: python3.11 to
 A sister joins the game as soon as her folder holds an anim.json and every drawing of the states the rules put her in.
 What the game must know about her (which drawing after which, and for how long) is read from that file.
 """
+import hashlib
 import json
 import re
 import shutil
+import subprocess
 import sys
+import wave
+from fnmatch import fnmatch
 from functools import partial
 from itertools import groupby, takewhile
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageChops
 
 sys.dont_write_bytecode = True
@@ -42,6 +47,17 @@ def put(path, write):
     new.replace(path)
 
 
+def picture(path, image):
+    """With a palette, for a sheet has some thirty colours: the same pixels, half the weight."""
+    pixels = np.array(image)
+    pixels[pixels[..., 3] == 0] = 0
+    colours, index = np.unique(pixels.view(np.uint32)[..., 0], return_inverse=True)
+    colours = colours.view(np.uint8).reshape(-1, 4)
+    flat = Image.fromarray(index.reshape(pixels.shape[:2]).astype(np.uint8))
+    flat.putpalette(colours[:, :3].tobytes())
+    put(path, lambda new: flat.save(new, optimize=True, transparency=colours[:, 3].tobytes()))
+
+
 def pack(pictures, name, width=1024, out=OUT):
     """Cuts the empty edges off, lays the rest out in rows, and remembers where each piece belongs in the picture."""
     pieces = {}
@@ -61,7 +77,7 @@ def pack(pictures, name, width=1024, out=OUT):
     sheet = Image.new('RGBA', (width, y + row), CLEAR)
     for u, v, im in seen.values():
         sheet.paste(im, (u, v))
-    put(out / f'{name}.png', lambda new: sheet.save(new, optimize=True))
+    picture(out / f'{name}.png', sheet)
     return places
 
 
@@ -337,28 +353,61 @@ def opening():
     read = json.JSONDecoder().raw_decode
     frames = read(page, page.index('frames=[') + 7)[0]
     cues = read(page, page.index('cues={') + 5)[0]
-    put(OUT / 'opening.png', lambda new: shutil.copy(ART / 'opening' / 'opening.png', new))
+    sheet = ART / 'opening' / 'opening.png'
+    put(OUT / 'opening.png', lambda new: shutil.copy(sheet, new))
+    x, y = frames[1] % 10 * 320, frames[1] // 10 * 180  # what hangs there until somebody pulls it: the page shows it before anything else is here
+    put(OUT / 'cord.png', lambda new: Image.open(sheet).crop((x, y, x + 320, y + 180)).save(new, optimize=True))
     again = int(re.search(r'cues\.title\+2 \? (\d+)', page).group(1))
     save('opening', {'frames': frames, 'cues': cues, 'again': again})
 
 
+def found():
+    """The sounds that play.json speaks of and the two of the opening, in the order in which a visitor needs them."""
+    named = {name.replace('{who}', '*') for name in re.findall(r'[\w{}\[\]-]+', (SOUND / 'play' / 'play.json').read_text())}
+    files = [*(SOUND / 'play' / 'sounds').glob('*.wav'), *(SOUND / 'sounds').glob('*.wav')]
+    later = ['loop$', '(cut|story)_', 'laugh_', 'champion_', 'queen_', 'end_']  # before them what every table needs, and the first sister. Small ones first, so that most are soon there
+
+    def turn(file):
+        return next((i for i, start in enumerate(later, 1) if re.match(start, file.stem)), 0), file.stat().st_size, file.stem
+    opening_once, opening_loop = (SOUND / 'opening' / f'{name}.wav' for name in ('once', 'loop'))
+    return [opening_once, *sorted([opening_loop, *(f for f in files if any(fnmatch(f.stem, name) for name in named))], key=turn)]
+
+
+def heard(wav):
+    """The MD5 of the bare samples."""
+    with wave.open(str(wav)) as file:
+        return hashlib.md5(file.readframes(file.getnframes())).digest()
+
+
+def inside(flac):
+    """The same number as the maker of a flac has written it into its head."""
+    return flac.read_bytes()[26:42] if flac.exists() else None
+
+
+def encode(wav, new):
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-compression_level', '12', new], check=True)
+
+
 def sounds():
-    """Files keep the names of the sound director; play.json is the only place where they are chosen."""
+    """Files keep the names of the sound director; play.json is the only place where they are chosen. They travel as flac: half the weight, the same samples."""
     out = OUT / 'sounds'
     out.mkdir(exist_ok=True)
     play = json.loads((SOUND / 'play' / 'play.json').read_text())
     del play['cutins'], play['endings']  # they travel with their films, and so do those of the story, but for the card: it stays as long as you wait
     play['card'] = play.pop('story')['card']['play']
-    found = [*sorted((SOUND / 'play' / 'sounds').glob('*.wav')), *sorted((SOUND / 'sounds').glob('*.wav')),
-             SOUND / 'opening' / 'once.wav', SOUND / 'opening' / 'loop.wav']
-    for f in found:
-        put(out / f.name, partial(shutil.copy, f))
-    for f in out.glob('*.wav'):  # what the director has taken back
-        if f.name not in {g.name for g in found}:
+    files = found()
+    for f in files:
+        flac = out / f'{f.stem}.flac'
+        if inside(flac) != heard(f):
+            put(flac, partial(encode, f))
+        if inside(flac) != heard(f):
+            sys.exit(f'{f.name} has changed on its way')
+    for f in out.iterdir():  # what the director has taken back
+        if f.name not in {f'{g.stem}.flac' for g in files}:
             f.unlink()
     beats = json.loads((SOUND / 'music_beats.json').read_text())
     marks = json.loads((SOUND / 'opening' / 'opening.json').read_text())
-    save('sounds', {'files': [f.stem for f in found], 'play': play, 'bars': beats['bar_starts'], 'loop': beats['loop_seconds'],
+    save('sounds', {'files': [f.stem for f in files], 'play': play, 'bars': beats['bar_starts'], 'loop': beats['loop_seconds'],
                     'opening': {k: marks[k] for k in ('music_starts', 'loop_seconds')}})
 
 

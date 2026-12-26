@@ -59,6 +59,26 @@ class Hands(unittest.TestCase):
                 again.paste(sheet.crop((u, v, u + w, v + h)), (x, y))
                 self.assertTrue((np.array(again)[solid(picture)] == np.array(picture)[solid(picture)]).all() and (solid(again) == solid(picture)).all(), name)
 
+    def test_every_sound_is_the_directors_to_the_last_sample(self):
+        packed, theirs = pack.OUT / 'sounds', {f.stem: f for f in pack.found()}
+        self.assertEqual({f.name for f in packed.iterdir()}, {f'{name}.flac' for name in json.loads((pack.OUT / 'sounds.json').read_text())['files']})
+        for f in packed.iterdir():
+            self.assertEqual(pack.inside(f), pack.heard(theirs[f.stem]), f.name)
+
+    def test_the_page_begins_with_the_first_picture_of_the_opening(self):
+        first = json.loads((pack.OUT / 'opening.json').read_text())['frames'][1]
+        x, y = first % 10 * 320, first // 10 * 180
+        self.assertEqual(*(im.convert('RGB').tobytes() for im in (Image.open(pack.OUT / 'cord.png'), Image.open(pack.OUT / 'opening.png').crop((x, y, x + 320, y + 180)))))
+
+    def test_a_palette_changes_no_pixel(self):
+        im = Image.effect_mandelbrot((64, 64), (-2, -1.5, 1, 1.5), 40).convert('RGBA').quantize(200).convert('RGBA')
+        im.paste((9, 9, 9, 0), (0, 0, 20, 20))
+        with tempfile.TemporaryDirectory() as folder:
+            pack.picture(Path(folder) / 'a.png', im)
+            back = np.array(Image.open(Path(folder) / 'a.png').convert('RGBA'))
+        seen = np.array(im)[..., 3] > 0
+        self.assertTrue((back[seen] == np.array(im)[seen]).all() and not back[~seen].any())
+
     def test_whoever_reads_while_we_pack_gets_a_whole_file(self):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder)

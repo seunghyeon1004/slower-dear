@@ -28,7 +28,7 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     takes.set(name, n); return name.replace(range[0], String(n))
   }
   function buffer(name) {
-    if (!files.has(name) && !said.has(name)) { said.add(name); console.info(`no sound ${name}`) }
+    if (!kit.files.includes(name) && !said.has(name)) { said.add(name); console.info(`no sound ${name}`) }  // what is only still on its way is left out without a word
     return files.get(name)
   }
   function end(voice, now) {
@@ -171,7 +171,7 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     const now = clock(); voices = voices.filter(o => o.end > now)
     if (film) { cut(film, list); duck(); return }
     if (playing) { playing = null; bed('steam', true); if (v.phase !== 'play') pot(false); list = [...owed, ...list] }
-    if (!lit) { lit = true; bed('steam', true) }
+    if (!lit) { bed('steam', true); lit = !!beds.steam }
     for (const e of list) event(e, v, list)
     if (p.film === 'end') for (const id of on.over['close-up'].beds) bed(id, true)            // she looks at you, and one hears that it is quiet
     if (v.blink && !before.blink) { if (v.held && v.card > TUNE.visible) hush(); else { organ(false); pot(false) } }
@@ -191,22 +191,25 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     if (push !== ducked) { ducked = push; soft.gain.setTargetAtTime(push ? db(-7) : 1, now, 0.015) }
   }
 
-  // ---- the opening has its own two files: once to the title, then round and round
+  // ---- the opening has its own two files: once to the title, then round and round. A file that comes late joins the film where it is
   function opening(seconds) {
     silence()
-    const once = buffer('once'), again = buffer('loop'), now = clock(); if (!once || !again) return
-    const level = ctx.createGain(); level.connect(master); beds.film = []
-    if (seconds < once.duration) { const s = ctx.createBufferSource(); s.buffer = once; s.connect(level); s.start(now, seconds); beds.film.push(s) }
-    const s = ctx.createBufferSource(), wait = Math.max(0, once.duration - seconds); s.buffer = again; s.loop = true; s.connect(level); s.start(now + wait, wait ? 0 : (seconds - once.duration) % again.duration)
-    beds.film.push(s); beds.film.level = level
+    const level = ctx.createGain(); level.connect(master); beds.film = { level, begun: clock() - seconds, sources: {} }; more()
+  }
+  function more() { // to be called when files have come
+    const film = beds.film, once = buffer('once'), again = buffer('loop'), now = clock(); if (!film || !once) return
+    const title = film.begun + once.duration
+    const start = (data, at, from) => { const s = film.sources[data === once ? 'once' : 'loop'] = ctx.createBufferSource(); s.buffer = data; s.loop = data === again; s.connect(film.level); s.start(at, from) }
+    if (!film.sources.once && now < title) start(once, now, now - film.begun)
+    if (!film.sources.loop && again) start(again, Math.max(now, title), Math.max(0, now - title) % again.duration)
   }
   function silence() { // nothing of one visitor is left for the next
     const now = clock()
-    if (beds.film) { beds.film.level.gain.setValueAtTime(1, now); beds.film.level.gain.linearRampToValueAtTime(0, now + FADE); beds.film.forEach(s => s.stop(now + FADE)); delete beds.film }
+    if (beds.film) { beds.film.level.gain.setValueAtTime(1, now); beds.film.level.gain.linearRampToValueAtTime(0, now + FADE); for (const s of Object.values(beds.film.sources)) s.stop(now + FADE); delete beds.film }
     for (const v of voices) if (v.end > now) end(v, now)
     for (const id of Object.keys(beds)) bed(id, false)
     tune = 0; lit = laughing = held = false; playing = null; quiet = amused = 0; marks = [0, 0, 0]; before = { card: 0, doubt: 0, blink: false, draw: '', pile: 0 }
   }
   const mute = quiet => out.gain.setTargetAtTime(quiet ? 0 : db(-1.5), clock(), 0.01)
-  return { step, opening, silence, mute }
+  return { step, opening, more, silence, mute }
 }
