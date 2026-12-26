@@ -74,4 +74,4 @@ Photographing every drawing the first time the real page shows it found four mis
 
 The won ending closes with two new pictures of the queen in place of her portrait, and the second one stays under the result. The picture of her standing up is now laid in the right order: table, her hand, our hands. None of today's drawings touch each other there, so nothing looks different yet; a test keeps the order for the drawings to come. The files were written with `create_new_file` and checked with `lint_files`.
 
-One idea was tried and dropped: letting the first trick of a run break off a stare, so that more newcomers see it. In 1000 played games each, with five settings, 41 to 45 of 100 newcomers saw the trick, no more than without the rule.
+One idea was tried and left out: letting the first trick of a run break off a stare. In 1200 played games it works, 62 instead of 48 of 100 newcomers see the trick in their first round with the third sister. It stays out all the same, because the others lose before it for reasons they understand. The first note about this said the idea had no effect; it had been read from the wrong column of the table.
