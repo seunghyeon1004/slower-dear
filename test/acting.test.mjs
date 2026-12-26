@@ -1,0 +1,84 @@
+// State in, drawings out: what our hands do, checked against the table of animation/hands/acting.md before the drawings are there.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { create, view, AT, TUNE } from '../src/rules.js'
+import { BEAT } from '../src/sister.js'
+import { acting } from '../src/acting.js'
+import { kinds, player, never } from '../tools/bots.mjs'
+
+const book = JSON.parse(readFileSync(new URL('acting.json', import.meta.url), 'utf8'))
+const drawings = track => track.map(([n]) => n)
+/** @returns {number[]} every drawing in a part of the table, whether it is a track, a plain list or an act with several of them */
+const listed = part => {
+  if (!Array.isArray(part)) return Object.values(part).filter(inner => typeof inner === 'object').flatMap(listed)
+  return Array.isArray(part[0]) ? drawings(part) : typeof part[0] === 'object' ? part.flatMap(listed) : part
+}
+const at = (sister, more = {}) => ({ phase: 'play', name: TUNE.sisters.name[sister], sister, state: 'away', card: 0, doubt: 0, held: false, stare: false, blink: false, got: false, flick: null, pile: 10, price: 1, ...more })
+const far = { x: 1000, y: 80 }, on = { ...AT.card }
+// the drawings of one side, each once as long as it stays, with its length in twelfths
+function film(mine, times, state, pointer, events = [], side = 'right') {
+  const list = []
+  for (let i = 0; i < times * BEAT; i++) { const n = mine.step(typeof state === 'function' ? state(i) : state, pointer, i ? [] : events)[side]; if (list.at(-1)?.[0] === n) list.at(-1)[1]++; else list.push([n, 1]) }
+  return list.map(([n, steps]) => [n, steps / BEAT])
+}
+const watch = (kind, seed, each, where = i => i) => { // a whole run, the hands beside it. where: what they are told of the pointer
+  const s = create(seed), bot = player({ ...kinds[kind], stand: never }, seed), mine = acting(book, seed)
+  while (s.phase !== 'over' && s.t < 600) { const i = bot(s); s.step(i); const events = s.events.splice(0), v = view(s); each(mine.step(v, where(i), events), v) }
+}
+
+test('a press is answered in the same step, by the drawing that belongs to the card', () => {
+  for (const count of [9, 30]) {
+    const table = { ...book, pull: Array.from({ length: count }, (_, i) => 200 + i), fist: [] }, mine = acting(table)
+    mine.step(at(2), far, [])
+    for (let k = 0; k <= 100; k++) assert.deepEqual([mine.step(at(2, { held: true, card: k / 100 }), on, [])].map(o => [o.right, o.out])[0], [200 + Math.round(k / 100 * (count - 1)), Math.round(k / 100 * book.out)])
+  }
+})
+
+test('fear has three shapes, in thirds of her doubt. Each stays four twelfths, and only a slip of the hand jumps', () => {
+  const mine = acting(book), held = more => at(2, { held: true, card: 0.5, state: 'stare', stare: true, ...more })
+  mine.step(at(2, { held: true, card: 0.5 }), on, [])
+  assert.deepEqual(film(mine, 12, i => held({ doubt: 0.2 + i / 600 }), on).map(([n]) => n), drawings(book.fear[0].right))
+  const second = film(mine, 8, i => held({ doubt: 0.34 + i / 600 }), on, [], 'left'); assert.equal(second.at(-1)[0], book.fear[1].left[0][0])
+  assert.ok(drawings(book.fear[2].right).includes(mine.step(held({ doubt: 0.9 }), on, []).right), 'a slip')
+  const drop = mine.step(held({ doubt: 0.9 }), on, []).patches; assert.equal(drop.at(-1), book.drop[0][0])
+  const after = mine.step(at(2, { phase: 'show', doubt: 0 }), far, []).patches; assert.equal(after.length, 1, 'the drop lies there')
+  assert.deepEqual(mine.step(at(2, { phase: 'deal' }), far, []).patches, [])
+})
+
+test('letting go, the nine, the show: every hold as in the table', () => {
+  const mine = acting(book); mine.step(at(1, { held: true, card: 0.5 }), on, [])
+  assert.deepEqual(film(mine, 4, at(1), on), book.open.right)
+  assert.deepEqual(film(mine, 12, at(1, { got: true }), on, [{ e: 'got' }]), [...book.tuck.right, [book.calm.right[0][0], 3]])
+  assert.deepEqual(film(mine, 17, at(1, { phase: 'show' }), far, [{ e: 'show', result: 'lose' }]), [...book.show.right, ...book.lose.right])
+  assert.deepEqual(film(mine, 17, at(1, { phase: 'show' }), far, [{ e: 'show', result: 'win', beaten: true }]), [...book.show.right, ...book.hug.right, ...book.vain.right])
+  assert.equal(mine.step(at(1, { phase: 'choice' }), AT.up, []).right, book.up.right[0][0]); assert.equal(mine.step(at(1, { phase: 'choice' }), AT.stay, []).left, book.stay.left[0][0])
+})
+
+test('the hand squares the deck twice against tiny, and never against the queen, who sees no drumming either', () => {
+  for (const [sister, feints] of [[0, 2], [2, 1], [3, 0]]) {
+    const mine = acting(book); mine.step(at(sister), far, [])
+    const came = film(mine, 8, at(sister), on).map(([n]) => n)
+    assert.equal(came.reduce((times, n) => times + Number(n === book.feint[1]), 0), feints + 1, came.join(' ')); assert.ok(drawings(book.feel.right).includes(came.at(-1)))
+  }
+})
+
+test('nothing but drawings of the table, and every one of them has its moment', () => {
+  const { about, out, between, against, ...acts } = book, seen = new Set()
+  const all = new Set(listed(acts)); assert.ok(about && out && between && against)
+  const look = ({ right, left, patches }) => { for (const n of [right, left, ...patches]) { assert.ok(!n || all.has(n), `no drawing ${n}`); seen.add(n) } }
+  for (const where of [i => i, i => i.down ? i : far]) for (const kind of ['saver', 'novice', 'nopoint', 'pointer']) for (let seed = 1; seed <= 60; seed++) watch(kind, seed, look, where)
+  // what the bots never do: load a finger over the pile, stand up. And the blow, which is a film
+  const mine = acting(book); for (let i = 0; i < 2 * BEAT; i++) look(mine.step(at(1), AT.pile, []))
+  look(mine.step(at(1, { phase: 'choice' }), AT.up, [])); [1, 5, 6, 20].map(mine.struck).forEach((n, i) => { assert.equal(n, book.struck[i > 1 ? 1 : 0][0]); seen.add(n) })
+  assert.deepEqual([...all].filter(n => n && !seen.has(n)), [])
+})
+
+test('in whole runs the hand is never late and never plays while she looks', () => {
+  const idle = new Set(book.wait.flatMap(act => [...act.right ?? [], ...act.left ?? []]).map(([n]) => n)), pull = new Set([...book.pull, ...book.fist]), fear = new Set(book.fear.flatMap(f => drawings(f.right))), relief = book.relief.right[0][0]
+  for (const kind of ['saver', 'novice', 'statue']) for (let seed = 1; seed <= 60; seed++) watch(kind, seed, ({ right, left }, v) => {
+    if (v.phase === 'play' && v.held) assert.ok(pull.has(right) || fear.has(right) || right === relief, `held, and shows ${right}`)
+    if (v.phase === 'play' && ['watch', 'stare'].includes(v.state)) assert.ok(!idle.has(right) && !idle.has(left), `she looks, and it shows ${right} ${left}`)
+    if (v.name === 'queen') assert.ok(!drawings(book.wait[0].right).includes(right))
+  }, i => i.down ? i : far)
+})

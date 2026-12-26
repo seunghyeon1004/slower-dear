@@ -86,6 +86,11 @@ test('the picture is enough to win, at every table: who sees nothing else comes 
   for (let seed = 1; seed <= 100; seed++) assert.ok(run({ ...kinds.timer, stand: never }, seed, table).beat < 3)
 })
 
+test('the few drawings that the code itself asks for by name are in the box', () => {
+  const { sprites } = JSON.parse(readFileSync(new URL('../assets/films.json', import.meta.url), 'utf8'))
+  for (const file of ['film', 'picture', 'today']) for (const [, name] of readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8').matchAll(/'((?:cutins|story)\/[^']*)'/g)) assert.ok(sprites[name], `${file}.js wants ${name}`)
+})
+
 test('every film has its sounds, they all lie in the box, and each ends with its film', () => {
   const kit = JSON.parse(readFileSync(new URL('../assets/sounds.json', import.meta.url), 'utf8'))
   for (const [name, film] of Object.entries(table.films)) {

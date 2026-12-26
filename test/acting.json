@@ -1,0 +1,51 @@
+{
+  "about": "animation/hands/acting.md as data, the form that hands.json is expected to bring. A track is a list of [drawing, hold in twelfths]; hold 0 stays; drawing 0 is nothing. An act runs `times` rounds of its longest track, a shorter one goes round inside it",
+  "rest":   { "right": [[1, 0]], "left": [[2, 0]] },
+  "come":   [5, 6, 7, 8],
+  "feint":  [7, 6],
+  "feel":   { "right": [[9, 3], [10, 4]] },
+  "pull":   [11, 12, 13, 14, 15, 16, 17, 18, 19],
+  "fist":   [41, 42, 43, 44],
+  "out":    38,
+  "open":   { "right": [[20, 3], [21, 1]], "near": true },
+  "tuck":   { "right": [[22, 1], [23, 1], [24, 2], [25, 3], [26, 2]] },
+  "late":   { "right": [[22, 1], [23, 1], [24, 1], [25, 2], [26, 1]] },
+  "calm":   { "right": [[64, 0]], "left": [[65, 0]] },
+  "back":   { "right": [[64, 8]], "left": [[65, 8]] },
+  "fear": [
+    { "right": [[27, 1], [28, 0]], "left": [[2, 0]] },
+    { "right": [[29, 0]], "left": [[3, 0]], "patch": [[30, 1], [31, 1], [0, 5], [30, 1], [31, 1], [0, 3], [30, 1], [31, 1], [0, 4]] },
+    { "right": [[32, 1], [33, 2], [34, 1]], "left": [[4, 1], [3, 1]] }
+  ],
+  "drop":   [[35, 1], [36, 1], [37, 0]],
+  "relief": { "right": [[63, 4]], "near": true },
+  "wait": [
+    { "right": [[66, 1], [67, 1], [68, 1], [69, 6]], "times": 2 },
+    { "left": [[70, 1], [71, 3]], "times": 3 },
+    { "left": [[70, 3], [71, 3]], "times": 3 }
+  ],
+  "between": 20,
+  "aim":    [[45, 1], [46, 0]],
+  "flick":  { "left": [[47, 1], [48, 3], [49, 4]] },
+  "struck": [[51, 5], [52, 0]],
+  "shake":  { "right": [[53, 1], [54, 1]], "times": 4 },
+  "sore": [
+    { "right": [[57, 0]], "left": [[55, 3], [56, 3]], "times": 3 },
+    { "right": [[58, 10], [59, 4]], "left": [[0, 0]] }
+  ],
+  "show":   { "right": [[60, 5], [61, 1], [62, 1]] },
+  "lose":   { "right": [[72, 3], [73, 3], [74, 4]] },
+  "pay":    { "right": [[72, 1], [73, 1], [74, 6]] },
+  "hug":    { "right": [[75, 2], [77, 4]], "left": [[76, 2], [78, 4]] },
+  "vain":   { "right": [[79, 2], [80, 2]] },
+  "point":  { "right": [[81, 4]] },
+  "wrong":  { "right": [[82, 8]] },
+  "stay":   { "right": [[85, 0]], "left": [[83, 0]] },
+  "up":     { "right": [[86, 0]], "left": [[84, 0]] },
+  "against": {
+    "tiny":     { "fists": 99, "feints": 2, "waits": [0, 1, 2] },
+    "laugh":    { "fists": 1,  "feints": 1, "waits": [0, 1, 2] },
+    "champion": { "fists": 0,  "feints": 1, "waits": [0, 1, 2] },
+    "queen":    { "fists": 0,  "feints": 0, "waits": [1, 2] }
+  }
+}
