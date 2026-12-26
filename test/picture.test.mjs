@@ -97,10 +97,13 @@ test('every film has its sounds, they all lie in the box, and each ends with its
 })
 
 // What the numbers in TUNE are for. All of it seen through the picture, films included. These may fail after a change of TUNE, and then the change was a bad one
-test('a good reader beats all four in 15 to 30 runs of 100, a first-timer gets past the first sister in 80, flicking at random is worth less than half of that, a run takes 45 to 100 seconds', () => {
-  const many = (kind, more) => Array.from({ length: 300 }, (_, i) => run({ ...kinds[kind], ...more }, i + 1, table)), mean = (l, f) => l.reduce((sum, r) => sum + f(r), 0) / l.length
-  const good = many('saver', { stand: never }), all = mean(good, r => +(r.end === 'all')), past = mean(many('first', { stand: never }), r => +(r.beat > 0)), seconds = mean(good, r => r.seconds)
-  assert.ok(all >= 0.15 && all <= 0.3, `beats all four: ${all}`); assert.ok(past >= 0.8, `past the first: ${past}`); assert.ok(seconds > 45 && seconds < 100, `${seconds} seconds`)
+test('the queen is the hardest: a good reader beats the champion in half of the tries, her in 40 of 100, all four in 15 to 25. A first-timer gets past the first sister in 80, flicking at random is worth less than half of a good reader, a run takes 45 to 100 seconds', () => {
+  const many = (kind, more = {}, length = 300) => Array.from({ length }, (_, i) => run({ ...kinds[kind], ...more }, i + 1, table)), mean = (l, f) => l.reduce((sum, r) => sum + f(r), 0) / l.length
+  const good = many('saver', { stand: never }, 1200), all = mean(good, r => +(r.end === 'all')), past = mean(many('first', { stand: never }), r => +(r.beat > 0)), seconds = mean(good, r => r.seconds)
+  // only every second good reader meets the queen, so this takes many
+  const beats = n => good.filter(r => r.beat > n).length / good.filter(r => r.beat >= n).length, [champion, queen] = [beats(2), beats(3)]
+  assert.ok(Math.abs(champion - 0.5) < 0.07 && Math.abs(queen - 0.4) < 0.07 && queen < champion, `beats the champion ${champion}, the queen ${queen}`)
+  assert.ok(all >= 0.15 && all <= 0.25, `beats all four: ${all}`); assert.ok(past >= 0.8, `past the first: ${past}`); assert.ok(seconds > 45 && seconds < 100, `${seconds} seconds`)
   const spam = mean(many('spammer', { stand: never }), r => +(r.end === 'all')); assert.ok(spam < all / 2, `who flicks at random beats all four: ${spam}`)
   const [saver, reader, spammer] = ['saver', 'reader', 'spammer'].map(kind => mean(many(kind), r => r.score))
   assert.ok(spammer < reader / 2 && saver > reader * 1.1, [saver, reader, spammer].map(n => n.toFixed(1)).join(' '))

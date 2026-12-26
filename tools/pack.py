@@ -193,6 +193,11 @@ def sister(name):
     return True
 
 
+# Top left corners on the grid. Cards never move: hands/acting.md, section 6. Deck, nine, next tangerine and arrow belong to the hands
+# of today and change with them: as soon as hands.json has `places`, they come from there.
+PLACES = {'own': [196, 134], 'hers': [160, 114], 'deck': [129, 131], 'nine': [129, 137], 'next': [92, 124], 'arrow': [183, 165]}
+
+
 def things():
     """What belongs to the player: hands, cards, one tangerine."""
     hands = json.loads((ART / 'hands' / 'hands.json').read_text())
@@ -231,7 +236,7 @@ def things():
             parts[n] = Image.open(point / f'{n}.png').convert('RGBA')
     rolls = ['flick2', 'flick3', 'flick4', 'flick5', 'pull-4', 'pull-3', 'pull-2', 'pull-1', 'pull0']
     path = [[f'h{la[1]}', la[2], la[3]] for p in rolls for la in hands['drawings'][p]['layers'] if la[0] == 'bait']
-    save('things', {'sprites': pack(parts, 'things'), 'poses': poses, 'path': path, 'fruit': list(dict.fromkeys(p[0] for p in [path[-1], *path]))})
+    save('things', {'sprites': pack(parts, 'things'), 'places': {**PLACES, **hands.get('places', {})}, 'poses': poses, 'path': path, 'fruit': list(dict.fromkeys(p[0] for p in [path[-1], *path]))})
 
 
 def films():

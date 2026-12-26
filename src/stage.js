@@ -5,7 +5,6 @@ import { write, width, stamp } from './letters.js'
 const INK = '#221521', HOT = '#ff9e0d'
 const FINGER = ['  ##', ' #oo#', ' #oo#', ' #oo###', ' #oo#oo###', ' #oo#oo#oo#', '##oo#oo#oo##', '#o#oooooooo#', '#oo#ooooooo#', ' #ooooooooo#', ' #ooooooooo#', '  #ooooooo#', '  #########']
 const grid = p => ({ x: p.x / 4, y: p.y / 4 })
-const DECK = { x: 129, y: 131 }, NEXT = { x: 92, y: 124 }, OWN = { x: 202, y: 126 }, HERS = { x: 88, y: 118 } // top left corners
 const WORDS = { x: 276, y: 8 }                                                                              // the dark window: nothing lies there that has to be seen
 const PILE = { x: 44, y: 146 }, HEAP = { x: 302, y: 133 }                                                  // middle of the lowest row, and the ground
 
@@ -19,6 +18,7 @@ const PILE = { x: 44, y: 146 }, HEAP = { x: 302, y: 133 }                       
  * @property {string[]} [steam]
  * @property {Array[]} [jump]
  * @property {Object<string, import('./hands.js').Pose>} [poses]
+ * @property {Object<string, number[]>} [places]
  * @property {Array[]} [path]
  * @property {string[]} [fruit]
  *
@@ -26,7 +26,7 @@ const PILE = { x: 44, y: 146 }, HEAP = { x: 302, y: 133 }                       
  * @param {{ things: Sheet, films: Sheet, sisters: Object<string, Sheet> }} art
  */
 export function stage(g, art) {
-  const { things } = art, told = new Set()
+  const { things } = art, told = new Set(), { own, hers, deck, nine, next, arrow } = things.places
   let sheet, steam = 0
   g.imageSmoothingEnabled = false
 
@@ -56,8 +56,8 @@ export function stage(g, art) {
 
   function cards(p) {
     if (['choice', 'enter', 'over'].includes(p.phase)) return                                // the round is over, the table is asked for something else
-    thing(`card${p.own}`, OWN.x, OWN.y - (p.slap && p.beat === 5 ? 5 : 0))
-    if (p.hers) thing(`card${p.hers}`, HERS.x, HERS.y - (p.slap && p.beat < 1 ? 6 : 0))
+    thing(`card${p.own}`, own[0], own[1] - (p.slap && p.beat === 5 ? 5 : 0))
+    if (p.hers) thing(`card${p.hers}`, hers[0], hers[1] - (p.slap && p.beat < 1 ? 6 : 0))
   }
 
   function hand(side, { pose, low, slide }, dx, dy) {
@@ -66,12 +66,12 @@ export function stage(g, art) {
   function hands(p) {
     const { left, right } = p, shadow = things.poses[right.pose].shadow
     if (left.pose === right.pose && !right.low && shadow) thing(shadow[0], shadow[1], shadow[2] + 5)
-    if (right.out > 0 || p.lead >= 0) thing('card9', DECK.x + (right.out || 4 + p.lead), DECK.y + 6)
-    thing('deck', DECK.x, DECK.y - right.lift)
-    if (p.roll >= 0) rolling(p.roll); else if (p.pile > 0 && !p.hers) thing(things.fruit[0], NEXT.x, NEXT.y)
+    if (right.out > 0 || p.lead >= 0) thing('card9', nine[0] + (right.out || 4 + p.lead), nine[1])
+    thing('deck', deck[0], deck[1] - right.lift)
+    if (p.roll >= 0) rolling(p.roll); else if (p.pile > 0 && !p.hers) thing(things.fruit[0], ...next)
     hand('left', { ...left, slide: 0 }, -18, 25)
     if (p.point && things.sprites[p.point]) thing(p.point, 0, 0); else hand('right', right, 24, 22)
-    if (p.lead >= 0) write(g, '>', DECK.x + 54 + p.lead, DECK.y + 12, '#ffda48')
+    if (p.lead >= 0) write(g, '>', arrow[0] + p.lead, arrow[1], '#ffda48')
   }
 
   // Two words at most in a line, and one below the other

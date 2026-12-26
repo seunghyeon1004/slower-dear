@@ -29,7 +29,7 @@ export const TUNE = {
   sisters: {
     name:   ['tiny', 'laugh', 'champion', 'queen'],
     hands:  [2, 1, 2, 1],                                   // hands you must win from her
-    play:   [10, 9.5, 8, 7],                                 // seconds until her tangerine is eaten and she reaches for your card
+    play:   [10, 9.5, 8, 6.7],                                 // seconds until her tangerine is eaten and she reaches for your card
     cards:  [[1, 7], [1, 7], [1, 7], [4, 8]],               // her card, from and to
     tau:    [0.2, 0.08, 0.11, 0.14],                        // how lazily her eyes move, seconds
     blink:  [0.32, 0.25, 0.2, 0.2],                         // warning before her eyes come back, seconds. Laugh: she stops dead, and her lids are still shut for so long
@@ -45,7 +45,7 @@ export const TUNE = {
     doubt:  [6, 2.4, 2.4, 4],                             // seconds of staring until she is sure
     her:    [[0, 0], [0], [2, 2], [1]],                     // how she cheats in each of her hands: 0 not, 1 sleeve, 2 lap. One way for each sister, as it is drawn
     chance: [0, 0, 0.8, 1],                                 // chance that she does
-    follow: [[0.8], [0.8, 0.6], [0.85], [0.65]], // your first, second, third flick at her: how long her eyes go with it. No number: she ignores it, and the last two fall for it only once
+    follow: [[0.8], [0.8, 0.4], [0.95], [0.65]], // your first, second, third flick at her: how long her eyes go with it. No number: she ignores it, and the last two fall for it only once
   },
   // ---- tangerines
   base: 10,            // the pile after the first sister. Every later one doubles it
@@ -76,7 +76,7 @@ export const TUNE = {
   danger: 223,         // px from the deck within which her eyes see your hand
   tell: [0.3, 0.5],    // seconds until her mouth shows what kind of stare it is
   beat: [0.4, 0.75],   // seconds between her changes of mind
-  rates: [0.5, 1, 1.5], queenRates: [-0.8, 0.6, 1.2, 2], // how fast doubt grows after each change
+  rates: [0.5, 1, 1.5], queenRates: [-0.8, 0.5, 1, 1.7], // how fast doubt grows after each change
   light: 0.7, serious: 1.2, // doubt grows at this pace in a light and in a serious stare
   more: [0.8, 0.4],    // and faster the more card is out: this much, and this much times the card
   longest: 7, hurry: 2, // after so many seconds the queen makes up her mind at this pace
@@ -103,9 +103,9 @@ export const TUNE = {
   // ---- the flight of a tangerine
   flight: 0.58, arc: 0, // seconds from your finger to the tea, and how high, px: it rolls along the table
   // ---- places, px. Her gaze is a point in this space: the deck, or screen right, never you and never the left
-  at: { deck: { x: 580, y: 612 }, card: { x: 590, y: 608 }, face: { x: 604, y: 165 }, hers: [{ x: 440, y: 370 }, { x: 790, y: 360 }],
-    right: { x: 1272, y: 430 }, heap: { x: 1168, y: 484 }, pile: { x: 250, y: 520 }, mine: { x: 872, y: 592 },
-    stay: { x: 236, y: 640 }, up: { x: 1044, y: 640 } },
+  at: { deck: { x: 580, y: 612 }, card: { x: 640, y: 620 }, face: { x: 604, y: 165 }, hers: [{ x: 440, y: 370 }, { x: 790, y: 360 }],
+    right: { x: 1272, y: 430 }, heap: { x: 1168, y: 484 }, pile: { x: 250, y: 520 }, mine: { x: 848, y: 616 },
+    stay: { x: 236, y: 88 }, up: { x: 1044, y: 88 } },
   size: { card: 104, hand: 80, body: [240, 440], pile: [230, 78], button: [204, 68] }, // how far from those places a click still counts
 }
 export const AT = TUNE.at
