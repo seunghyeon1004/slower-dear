@@ -291,7 +291,9 @@ def films():
         return {'hold': d['hold'], 'act': d.get('action', 'story'), **her, 'over': over, **({'say': d['say']} if 'say' in d else {})}
 
     def film(folder, exposures, name):
-        sound = cues.get(name, {})
+        sound, holds = cues.get(name, {}), [d['hold'] for d in exposures]
+        if sound.get('holds', holds) != holds or abs(sound.get('seconds', sum(holds) / 12) - sum(holds) / 12) > 0.01:
+            print(name, 'has sounds that were made for other holds')
         return {'shots': [shot(folder, d) for d in exposures], 'cues': sound.get('play', []), 'beds': sound.get('beds', {})}
 
     def seen_by(who, d):
@@ -302,9 +304,7 @@ def films():
     cards = {}
     for part in STORY:
         folder = ART / 'story' / part
-        if not (folder / 'story.json').exists():
-            continue
-        told = json.loads((folder / 'story.json').read_text())
+        told = json.loads((ART / 'story' / 'pauses' / f'{part}.json').read_text())  # its pictures are named from the folder of the part
         for n, scene in told['scenes'].items():
             if n not in STORY[part]:
                 continue
@@ -318,8 +318,6 @@ def films():
     # The end. The list is ours, the drawings and the sounds are theirs
     for name, scene in json.loads((HOME / 'tools' / 'endings.json').read_text()).items():
         made[name] = film(ART, scene['exposures'], name)
-        if cues[name]['holds'] != [d['hold'] for d in scene['exposures']]:
-            print(name, 'has sounds that were made for other holds')
     del made['under-table']  # it is part of the end now
     used = {name for f in made.values() for s in f['shots'] for name, *_ in s['over']} | {name for c in cards.values() for look in c.values() for name, *_ in look}
     save('films', {'sprites': pack({k: im for k, im in pieces.items() if k in used}, 'films'), 'films': made, 'cards': cards})
