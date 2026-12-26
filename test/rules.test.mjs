@@ -64,9 +64,28 @@ test('no hand of hers moves in the first three seconds, an honest one takes her 
       for (const e of now) if (e.e === 'act') { assert.ok(s.t - began > 2.99, `${kind} ${i}: after ${s.t - began}`); assert.equal(s.look.at, 'right'); if (!e.real) honest++ } }) }
   assert.ok(honest > 50); const s = create(1, { from: 1 }); s.step(idle); s.step({ ...AT.face, down: true }); assert.equal(s.n.wrong, 0); assert.equal(s.pile, TUNE.base)
 })
-test('one in three times the hand of the queen goes into her sleeve for nothing', () => {
-  let all = 0, honest = 0; for (let i = 1; i <= 1500; i++) watch(i, bot('nopoint', i), { from: 3 }, (s, now) => { for (const e of now) if (e.e === 'act') { all++; if (!e.real) honest++ } })
-  assert.ok(all > 1000 && Math.abs(honest / all - 1 / 3) < 0.08, `${honest} of ${all}`)
+test('at least every second time a hand of the champion or the queen goes away, it is for nothing', () => {
+  for (const from of [2, 3]) { let all = 0, honest = 0; for (let i = 1; i <= 900; i++) watch(i, bot('nopoint', i), { from }, (s, now) => { for (const e of now) if (e.e === 'act' && s.sis === from) { all++; if (!e.real) honest++ } })
+    assert.ok(all > 800 && honest / all > 0.45 && honest / all < 0.65, `${TUNE.sisters.name[from]}: ${honest} of ${all}`) }
+})
+test('who points at an honest hand loses the hand: her clean hand first, the tangerines a second and a half later, and the next hand after two', () => {
+  let seen = 0; const { lost, seconds } = TUNE.wrong
+  for (const from of [2, 3]) for (let i = 1; i <= 60; i++) for (const early of [false, true]) { let at = -1, was = null, struck = -1, hand = 0, lostBefore = 0                // early: before she has moved a hand at all
+    const press = s => was && s.phase === 'play' && at < 0 && (early || s.act && !s.act.real) ? { ...AT.hers[s.act?.hand ?? 0], down: true } : idle
+    watch(i, press, { from }, (s, now) => {
+      if (at < 0 && now.some(e => e.e === 'wrong')) { at = s.t; hand = s.hand; lostBefore = was.strikes; seen++; assert.equal(s.strikes, lostBefore); assert.equal(s.pile, was.pile); assert.ok(s.act && !s.act.real && !s.chew && !s.stare) }
+      if (at >= 0 && struck < 0) { if (now.some(e => e.e === 'strike')) { struck = s.t; assert.ok(Math.abs(struck - at - lost) < 0.04); assert.equal(s.strikes, lostBefore + 1); assert.equal(s.pile, 0); assert.equal(s.heap, Math.min(TUNE.cap, was.heap + was.pile)) } else assert.equal(s.pile, was.pile) }
+      if (at >= 0 && s.hand === hand + 1 && s.phase === 'deal' && was.hand === hand) assert.ok(Math.abs(s.t - at - seconds) < 0.04, `${s.t - at}`)
+      was = { pile: s.pile, heap: s.heap, hand: s.hand, strikes: s.strikes } }, 25)
+    if (at >= 0) assert.ok(struck > 0) }
+  assert.ok(seen > 150, `${seen}`)
+})
+test('she did cheat, and you point too late: nothing happens, for her hand was not clean', () => {
+  let late = 0; for (let i = 1; i <= 40; i++) { let done = -1, pile = 0
+    watch(i, s => done >= 0 && s.phase === 'play' && s.t > done + TUNE.late + 0.1 && !s.act && !s.pointed ? { ...AT.hers[0], down: true } : idle, { from: 3 }, (s, now) => {
+      if (now.some(e => e.e === 'cheated')) { done = s.t; pile = s.pile } if (now.some(e => e.e === 'deal')) done = -1
+      if (now.some(e => e.e === 'late')) { late++; assert.equal(s.phase, 'play'); assert.equal(s.pile, pile); assert.equal(s.strikes, 0); done = -1 } }, 12) }
+  assert.ok(late > 5, `${late}`)
 })
 test('never two ties in a row, so no endless ones', () => {
   let ties = 0; for (let i = 1; i <= 300; i++) { const l = watch(i, bot('nopoint', i, { ...kinds.sharp, point: null })).events.filter(e => e.e === 'show' || e.e === 'caught').map(e => e.result); l.forEach((x, j) => { if (x === 'tie') { ties++; assert.notEqual(l[j + 1], 'tie') } }) }

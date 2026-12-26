@@ -46,11 +46,15 @@ test('fear has three shapes, in thirds of her doubt. Each stays four twelfths, a
   assert.deepEqual(mine.step(at(2, { phase: 'deal' }), far, []).patches, [])
 })
 
+test('you point at an honest hand: the finger curls, the hand turns up empty and stays so to the end of the phase', () => {
+  const mine = acting(book), long = Math.round(TUNE.wrong.seconds * 12); mine.step(at(3), far, [])
+  assert.deepEqual(film(mine, long + 1, at(3, { phase: 'wrong' }), far, [{ e: 'wrong', hand: 0 }]), [[81, 6], [82, 8], [72, 2], [73, 2], [74, 7]])
+})
 test('letting go, the nine, the show: every hold as in the table', () => {
   const mine = acting(book); mine.step(at(1, { held: true, card: 0.5 }), on, [])
   assert.deepEqual(film(mine, 4, at(1), on), book.open.right)
   assert.deepEqual(film(mine, 12, at(1, { got: true }), on, [{ e: 'got' }]), [...book.tuck.right, [book.calm.right[0][0], 3]])
-  assert.deepEqual(film(mine, 17, at(1, { phase: 'show' }), far, [{ e: 'show', result: 'lose' }]), [...book.show.right, ...book.lose.right])
+  assert.deepEqual(film(mine, 17, at(1, { phase: 'show' }), far, [{ e: 'show', result: 'lose' }]), [...book.show.right, ...book.lose.right.slice(0, -1), [74, 6]])
   assert.deepEqual(film(mine, 17, at(1, { phase: 'show' }), far, [{ e: 'show', result: 'win', beaten: true }]), [...book.show.right, ...book.hug.right, ...book.vain.right])
   assert.equal(mine.step(at(1, { phase: 'choice' }), AT.up, []).right, book.up.right[0][0]); assert.equal(mine.step(at(1, { phase: 'choice' }), AT.stay, []).left, book.stay.left[0][0])
 })

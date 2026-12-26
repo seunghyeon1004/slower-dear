@@ -2,7 +2,7 @@
 // It runs on the steps of the rules, with the clock it is given: the page's own, or a silent one that renders a film.
 import { DT, TUNE } from './rules.js'
 
-const db = v => 10 ** (v / 20), FADE = 0.018, OFFBEAT = /near|strike|loop|chew$/
+const db = v => 10 ** (v / 20), FADE = 0.018, OFFBEAT = /near|strike|loop|tune|chew$/
 
 /**
  * @param {BaseAudioContext} ctx
@@ -47,7 +47,8 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
       const side = ctx.createStereoPanner(); level.connect(side); side.connect(entry.priority === 1 ? loud : soft)
       if (Array.isArray(pan)) { side.pan.setValueAtTime(pan[0], at); side.pan.linearRampToValueAtTime(pan[1], at + long) } else side.pan.value = pan
     } else level.connect(entry.priority === 1 ? loud : soft)
-    source.start(at, from, entry.cut ? entry.cut * source.playbackRate.value : undefined)
+    source.start(at, from)
+    if (entry.cut) { level.gain.setValueAtTime(volume, at + long - FADE); level.gain.linearRampToValueAtTime(0, at + long); source.stop(at + long) }  // a cut in the middle of a sound would click
     const crowd = voices.filter(v => v.priority > 1 && v.start <= now && v.end > now)
     if (crowd.length > 3 && at === now) end(crowd[0], now)
     voices.push({ name, group: group ?? entry.group ?? name, priority: entry.priority ?? 3, start: at, end: at + long, gain: volume, source, level })
@@ -122,10 +123,10 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     } else if (e.e === 'act') all(E[`kind ${e.kind}`], { group: 'act', pan: e.hand ? 0.4 : -0.4 })
     else if (e.e === 'cheated') stop('act')
     else if (e.e === 'found') tumble(e.won, lostHand['after caught'][0])
-    else if (e.e === 'wrong') { all(E.play); if (e.pay >= 8) play({ play: 'tumble_2', gain: -10, pan: 0.6, after: 0.7 })
-    } else if (e.e === 'reach') { hush(false); all(E.play)
+    else if (e.e === 'reach') { hush(false); all(E.play)
     } else if (e.e === 'caught') tumble(e.lost, lostHand['after caught'][0])
-    else if (e.e === 'strike') { if (v.phase === 'show') tumble(before.pile, lostHand['after show'][0], 0.5)
+    else if (e.e === 'strike') { if (v.phase === 'wrong') bed('steam', true); if (v.phase !== 'ouch') tumble(before.pile, lostHand['after show'][0], 0.5)
+    } else if (e.e === 'wrong') { hush(); stop('act'); all(E.play)
     } else if (e.e === 'show') { hush(false); stop('laugh'); all(E.play); if (e.beaten) all(E['win, beaten'])
     } else if (e.e === 'stand') { hush(false); all(E.play)
     } else if (e.e === 'over') { hush(false); bed('steam', true)

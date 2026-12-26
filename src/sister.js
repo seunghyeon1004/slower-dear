@@ -59,6 +59,7 @@ export function sister(book) {
   }
 
   function goal(v) {
+    if (v.phase === 'wrong') return v.pt < TUNE.wrong.eyes ? CHEAT : v.pt < TUNE.wrong.joy ? 'glare' : 'joy' // here, look: a clean hand
     if (v.phase === 'show' && v.result === 'lose') return 'joy'
     if (v.phase === 'show' && v.result === 'win' || v.phase === 'choice') return 'glare'
     if (v.phase === 'over') return v.end === 'up' ? 'stand' : at
@@ -79,13 +80,14 @@ export function sister(book) {
       if (stop) return a < b ? between.slice(a, b).flat() : between.slice(b, a).flat().reverse()
       return off ? [...book.back.slice(warned), ...between.slice(0, b).flat()] : []
     }
+    if (v.phase === 'wrong' && b === CHEAT) return off ? [] : book.toAway.slice(-1)          // your finger is out: her hand is there at once
     if (b === TURNED || b === CHEAT) {
       const go = stop ? (v.state === 'follow' ? book.snatch : book.off[a]) : off ? [] : book.toAway
       return b === CHEAT ? [...go, ...book.cheat.in] : go
     }
     if (b === ASIDE) return []
     if (b === FRONT) return stop ? book.drop[a] : off ? book.home.slice(warned) : a === REACH ? book.reach : []
-    return b === 'glare' ? [[stops[1].at, 1]] : book[b]                                     // reach, joy, stand
+    return b === 'glare' ? [...off ? book.back.slice(1) : [], [stops[1].at, 1]] : book[b]                                     // reach, joy, stand
   }
 
   const biting = n => {

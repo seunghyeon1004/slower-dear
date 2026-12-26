@@ -17,7 +17,8 @@
 //   landing { n, heap }              they are in the heap, at screen right, where her eyes have gone
 //   act     { hand, kind, real }     a hand of hers moves: a cheat of kind 1 or 2, or only a scratch (kind 0)
 //   cheated { hand }                 she has done it, and nobody said a word
-//   found   { hand, won }            you have found her out     wrong { pay } you pointed at nothing
+//   found   { hand, won }            you have found her out     late: she has done it, but you pointed too late, and nothing happens
+//   wrong   { hand }                 you pointed at an honest hand: she shows it to you, and the hand of cards is lost
 //   reach                            her tangerine is eaten, she reaches for your card
 //   caught  { by, lost }             by: moved, doubt, grab     strike { n } a lost hand, for whatever reason
 //   show    { result, beaten }       the cards are open: win, lose, tie
@@ -29,7 +30,7 @@ export const TUNE = {
   sisters: {
     name:   ['tiny', 'laugh', 'champion', 'queen'],
     hands:  [2, 1, 1, 1],                                   // hands you must win from her
-    play:   [10, 9.5, 8, 6],                                   // seconds until her tangerine is eaten and she reaches for your card
+    play:   [10, 9.5, 7, 5.8],                                   // seconds until her tangerine is eaten and she reaches for your card
     cards:  [[1, 7], [1, 7], [1, 7], [6, 8]],               // her card, from and to
     tau:    [0.2, 0.08, 0.11, 0.14],                        // how lazily her eyes move, seconds
     blink:  [0.32, 0.25, 0.2, 0.2],                         // warning before her eyes come back, seconds. Laugh: she stops dead, and her lids are still shut for so long
@@ -39,14 +40,15 @@ export const TUNE = {
     back:   [0, 0, 0.8, 1],                                 // chance that she feels the pull and looks back in the middle of it
     backAt: [[0.5, 0.5], [0.3, 0.8], [0.3, 0.8], [0.3, 0.8]], // and how much of the card is out when she does
     fake:   [0, 0, 0.5, 0],                                 // chance that a look away is a lie. Then her jaw is still: her mouth never says the opposite
-    grave:  [0, 0.4, 0.4, 0.88],                           // chance that a stare is a serious one
+    grave:  [0, 0.4, 0.1, 0.97],                           // chance that a stare is a serious one
     look:   [[0.9, 1.3], [0.6, 1.0], [0.8, 1.4], [0, 0]],   // length of a light stare. The queen has none: hers ends when the segment is eaten or put down
     heavy:  [[1.6, 2.2], [1.8, 2.6], [2.0, 3.0], [0, 0]],   // length of a serious one
     doubt:  [6, 2.4, 2.4, 4],                             // seconds of staring until she is sure
     her:    [[0, 0], [0], [2, 2], [1]],                     // how she cheats in each of her hands: 0 not, 1 sleeve, 2 lap. One way for each sister, as it is drawn
-    chance: [0, 0, 0.95, 0.67],                             // chance that she does. The champion: you have one hand to see it in
-    decoy:  [0, 0, 0.5, 1],                                 // and if she does not: chance that her hand goes there all the same, for a scratch
-    follow: [[0.8], [0.8, 0.4], [0.95], [0.65]], // your first, second, third flick at her: how long her eyes go with it. No number: she ignores it, and the last two fall for it only once
+    chance: [0, 0, 0.95, 0.5],                              // chance that she does. The champion: you have one hand to see it in
+    decoy:  [0, 0, 1, 1],                                   // and if she does not: chance that her hand goes there all the same, for a scratch
+    both:   [0, 0, 1, 0],                                   // and if she does: chance of a scratch in the same hand, before it or after it
+    follow: [[0.8], [0.8, 0.4], [0.95], [0.5]], // your first, second, third flick at her: how long her eyes go with it. No number: she ignores it, and the last two fall for it only once
   },
   // ---- tangerines
   base: 10,            // the pile after the first sister. Every later one doubles it
@@ -54,7 +56,7 @@ export const TUNE = {
   cap: 60,             // the heap holds no more
   price: [0.15, 0.3, 0.5], // part of your pile that the first, second, third flick at one sister costs, at least one tangerine
   calm: 0.5,           // part of her doubt that is left after a flick
-  wrong: 0.5,          // part of your pile you pay for pointing at an honest hand
+  wrong: { eyes: 4 / 12, joy: 14 / 12, lost: 18 / 12, seconds: 2 }, // you pointed at an honest hand. First you see that it was one, then she looks at you, then she laughs, then your tangerines go. In seconds, so many drawings
   strikes: 2,          // lost hands until you are out
   // ---- seconds between the hands
   deal: 0.7, enter: 1.2, show: 1.4, ouch: 0,                     // the strike itself is a film of its own, and the rules wait for it
@@ -88,7 +90,7 @@ export const TUNE = {
   // ---- her hands
   herTime: [0, 14 / 12, 18 / 12], // seconds for each way of cheating: so many drawings, twelve a second
   herAt: [3, 5], firstAt: [3, 3.8], // when she starts, never in the first three seconds, and when she does it for the first time in a run
-  decoyAt: [3, 6], decoyTime: [1.1, 1.7], // an innocent scratch: when, how long
+  decoyAt: [3, 6], decoyTime: [1.1, 1.7], apart: 0.8, before: 0.5, // an innocent scratch: when, how long, and so long between two movements of hers
   plain: 0.12,         // the card in her hand can be seen from here
   late: 0.25,          // pointing still counts so long after
   shame: 1.6,          // found out: she cannot meet your eye
@@ -139,14 +141,14 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     mine: 0, hers: 0, got: false, card: 0, held: false, left: 0, reach: 0, doubt: 0, stare: null, shut: false, blink: false, chew: true, watching: false, speed: 0, gaze: { ...AT.right }, look: { kind: 'watch', at: 'deck', left: 0 }, act: null, flick: null, flicks: 0, pointed: false,
     road: Q4.slice(0, from + 1).map((_, i) => ({ beat: i < from, clean: true })), events: [], log: [],
     n: { cheats: 0, letgo: 0, hers: 0, seen: 0, wrong: 0, caught: 0, wins: 0, losses: 0, ties: 0, looks: 0, freezes: 0, held: 0, let: 0, flick: 0, moved: 0, doubt: 0, grab: 0, reaches: 0, late: 0, flicks: 0, paid: 0, ignored: 0 } }
-  let was = false, eager = false, px = null, py = null, plan = {}, pulledAt = 0, clock = 0, last = null, taught = from > 2, quarter = 0
+  let was = false, eager = false, px = null, py = null, plan = {}, pulledAt = 0, clock = 0, rested = 0, last = null, taught = from > 2, quarter = 0
   const say = (e, more) => s.events.push({ e, ...more }), go = p => { s.phase = p; s.pt = 0 }
   const see = (kind, at, seconds, more) => { s.look = { kind, at, left: seconds, ...more }; say('her', { state: kind === 'fake' || kind === 'rest' ? 'away' : kind, lie: kind === 'fake', seconds }) }
   const toHeap = n => { s.heap = Math.min(T.cap, s.heap + n) }
 
   function deal() {
     const Q = s.her, tied = s.result === 'tie'
-    Object.assign(s, { got: false, card: 0, held: false, act: null, flick: null, doubt: 0, stare: null, reach: 0, left: Q.play, pointed: false, chew: true, result: null }); last = null; clock = 0; plan = {}; quarter = 0
+    Object.assign(s, { got: false, card: 0, held: false, act: null, flick: null, doubt: 0, stare: null, reach: 0, left: Q.play, pointed: false, chew: true, result: null }); last = null; clock = 0; rested = 0; plan = {}; quarter = 0
     s.lesson = s.sis === 0 && s.hand < 2 ? ['first', 'second'][s.hand] : null
     s.mine = whole(T.mine); do s.hers = whole(Q.cards); while (s.hers === s.mine)                      // never the same card from the start
     if (s.lesson) { s.mine = T[s.lesson].mine; s.hers = T[s.lesson].hers }
@@ -155,7 +157,10 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (s.lesson === 'second') plan.back = T.second.back; else if (r() < Q.back) plan.back = span(Q.backAt)
     const kind = Q.her[s.round], firstTime = kind && !taught                                            // the first cheat of a run is certain, and comes early
     if (kind && !tied && (firstTime || r() < Q.chance)) { plan.her = { at: span(firstTime ? T.firstAt : T.herAt), kind, time: T.herTime[kind], hand: r() < 0.5 ? 0 : 1, real: true }; taught = true }
-    else if (Q.decoy && r() < Q.decoy) plan.fake = { at: span(T.decoyAt), kind: 0, time: span(T.decoyTime), hand: r() < 0.5 ? 0 : 1, real: false }
+    if (Q.decoy && r() < (plan.her ? Q.both : Q.decoy)) {
+      plan.fake = { at: span(T.decoyAt), kind: 0, time: span(T.decoyTime), hand: r() < 0.5 ? 0 : 1, real: false }
+      if (plan.her) { const [one, two] = r() < T.before ? [plan.fake, plan.her] : [plan.her, plan.fake]; one.at = plan.her.at; two.at = one.at + one.time + T.apart + span(T.pause) }
+    }
   }
   function strike() { s.strikes++; s.n.losses++; s.road[s.sis].clean = false; toHeap(s.pile); s.pile = 0; s.result = 'lose'; say('strike', { n: s.strikes }) }
   function caught(by) {
@@ -181,13 +186,19 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (s.stare) { endLook('flick'); s.doubt *= T.calm }
     see('follow', 'heap', seconds)
   }
-  function landed() { const a = s.act; if (a.real) { last = { hand: a.hand, before: s.hers, ago: 0 }; s.hers = T.nine; s.n.hers++; s.log.push({ who: 'her', kind: a.kind, hand: a.hand, from: s.t - a.time, to: s.t }); say('cheated', { hand: a.hand }) } s.act = null }
+  const coming = () => [plan.her, plan.fake].filter(Boolean).sort((a, b) => a.at - b.at)               // what her hands will still do
+  function landed() { rested = clock + T.apart; const a = s.act; if (a.real) { last = { hand: a.hand, before: s.hers, ago: 0 }; s.hers = T.nine; s.n.hers++; s.log.push({ who: 'her', kind: a.kind, hand: a.hand, from: s.t - a.time, to: s.t }); say('cheated', { hand: a.hand }) } s.act = null }
   function point() {
-    const a = s.act, now = a?.real && a.t > T.plain, just = !a && last && last.ago < T.late; s.pointed = true
-    if (!now && !just) { const pay = Math.ceil(s.pile * T.wrong); s.pile -= pay; toHeap(pay); s.n.wrong++; return say('wrong', { pay }) }
-    if (now) landed()                                                                                   // she puts the card back, pays the heap and cannot meet your eye: an opening, not a won hand
+    const a = s.act; s.pointed = true
+    if (a ? !a.real : !last) return blame()
+    if (!a && last.ago >= T.late) return say('late')                                                    // she did do it: no price for being slow, or her clean hand would be a lie
+    if (a) landed()                                                                                   // she puts the card back, pays the heap and cannot meet your eye: an opening, not a won hand
     const { hand, before } = last, won = s.heap; s.hers = before; last = null; s.log.at(-1).seen = true; s.n.seen++; s.pile += won; s.heap = T.heap; say('found', { hand, won })
     see('shame', 'right', T.shame); s.left = Math.max(s.left, s.got ? T.grace : T.shame + T.grace); s.reach = 0
+  }
+  function blame() { // you see her honest hand first, and only then what it costs. A lost hand takes the whole pile, so nothing is paid on top
+    const hand = s.act?.hand ?? (px < (AT.hers[0].x + AT.hers[1].x) / 2 ? 0 : 1)
+    s.act = { hand, kind: 0, real: false, t: 0, time: 99 }; Object.assign(s, { stare: null, reach: 0, card: 0, held: false }); s.n.wrong++; say('wrong', { hand }); go('wrong')
   }
   function settle() {
     s.result = s.mine > s.hers ? 'win' : s.mine === s.hers ? 'tie' : 'lose'; s.beaten = false; go('show')
@@ -213,13 +224,14 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (playing) { play(down, press, p); return face() }
     if (s.phase === 'deal' || s.phase === 'enter') { if (s.pt > T[s.phase]) { go('play'); eager = down && onCard(p) } } // you were quicker than the cards: your hand is on them already
     else if (s.phase === 'ouch') { if (s.pt > T.ouch) s.strikes >= T.strikes ? finish('out') : again() }
+    else if (s.phase === 'wrong') { if (s.act && s.pt > T.wrong.lost) { s.act = null; strike() } if (s.pt > T.wrong.seconds) s.strikes >= T.strikes ? finish('out') : again() }
     else if (s.phase === 'show') { if (s.pt > T.show) s.beaten ? s.sis === Q4.length - 1 ? finish('all') : go('choice') : s.strikes >= T.strikes ? finish('out') : again() }
     else if (s.phase === 'choice') {
       if (s.pt > T.choice || (press && s.pt > T.ready && onButton(p, 'up'))) finish('up')
       else if (press && s.pt > T.ready && onButton(p, 'stay')) nextSister() }
   }
   function face() { // what her face shows now
-    const L = s.look, playing = s.phase === 'play', chew = s.stare ? s.stare.chew : L.kind !== 'fake'
+    const L = s.look, playing = s.phase === 'play', chew = s.phase !== 'wrong' && (s.stare ? s.stare.chew : L.kind !== 'fake')
     s.shut = playing && (L.kind === 'laugh' || L.lids > 0)
     s.blink = playing && (L.lids > 0 || L.at !== 'deck' && L.kind !== 'fake' && L.left < s.her.blink)
     if (chew !== s.chew) { s.chew = chew; say('chew', { on: chew }) }
@@ -248,9 +260,10 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (plan.back && s.card >= plan.back) { plan.back = 0; if (s.look.at !== 'deck' && !['act', 'follow'].includes(s.look.kind) && !s.reach) s.look.left = Math.min(s.look.left, s.her.blink) }
     if (s.card < 1) return
     s.stare = null; s.got = true; s.held = false; s.mine = T.nine; s.card = 0; s.n.cheats++; s.log.push({ who: 'you', from: pulledAt, to: s.t }); if (s.reach) s.n.late++; say('got', { late: s.reach > 0 })
-    if (s.reach) { s.left = T.lateTail; s.reach = 0; plan.her = null; return }
-    const wait = Math.max(T.herAt[0] - clock, span(T.pause)); if (plan.her) plan.her.at = Math.min(plan.her.at, clock + wait) // the same pause either way, or the pause would give her away
-    s.left = Math.min(s.left, wait + (plan.her ? plan.her.time : T.honest) + T.tail)
+    if (s.reach) { s.left = T.lateTail; s.reach = 0; plan = {}; return }
+    const wait = Math.max(T.herAt[0] - clock, span(T.pause)), left = coming(); let end = wait + T.honest   // the same pause whatever comes, or the pause would give her away
+    left.forEach((a, i) => { a.at = Math.min(a.at, clock + (i ? end + T.apart : wait)); end = a.at + a.time - clock })
+    s.left = Math.min(s.left, end + T.tail)
   }
   function endLook(how) { if (s.stare.t > T.count) { s.n.freezes++; s.n[how]++; say('freeze', { how }) } s.stare = null }
   function stare(p, down) { // her eyes are on your hand and the card is half out: the place where you hold your breath
@@ -280,14 +293,15 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
   }
   function play(down, press, p) {
     clock += DT
-    for (const w of ['her', 'fake']) if (plan[w] && !s.act && !s.stare && !s.reach && clock >= plan[w].at && !['follow', 'shame'].includes(s.look.kind)) {
-      s.act = { ...plan[w], t: 0 }; plan[w] = null; say('act', { hand: s.act.hand, kind: s.act.kind, real: s.act.real })
-      see('act', 'right', s.act.time) }                                                                 // an honest scratch takes her eyes off the deck as well: her head goes with her hand
+    const [next] = coming()
+    if (next && !s.act && !s.stare && !s.reach && clock >= Math.max(next.at, rested) && !['follow', 'shame'].includes(s.look.kind)) {
+      s.act = { ...next, t: 0 }; plan[next.real ? 'her' : 'fake'] = null; say('act', { hand: s.act.hand, kind: s.act.kind, real: s.act.real })
+      see('act', 'right', s.act.time); s.watching = false }                                                                 // an honest scratch takes her eyes off the deck as well: her head goes with her hand
     if (s.act && (s.act.t += DT) >= s.act.time) landed()
     if (press && s.her.chance && onHer(p) && !s.pointed) point()                                         // the first two never cheat, and a slip of the hand there costs nothing
     hand(down, press, p); stare(p, down); if (s.phase !== 'play') return
     // no clock runs out on you: she has eaten her tangerine and reaches for your card, eyes on that card. One last grab, or let her have it
-    if ((s.left -= DT) > 0 || s.act || s.stare || s.look.kind === 'follow') return
+    if ((s.left -= DT) > 0 || s.act || coming().length || s.stare || s.look.kind === 'follow') return    // and never before her own hands have done what they were going to do
     if (s.got) return settle()
     if (!s.reach) { s.n.reaches++; see('reach', 'mine', 99); say('reach') }
     if ((s.reach += DT) >= T.reach) s.held && s.card > T.visible ? caught('grab') : settle()

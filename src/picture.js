@@ -8,7 +8,7 @@ import { hands } from './hands.js'
 export const first = books => TUNE.sisters.name.findIndex((_, i, all) => all.slice(i).every(name => books[name]))
 
 const beats = seconds => Math.floor(Math.round(seconds / DT) / BEAT)
-const LATER = { caught: 0.5, lose: 0.5, beaten: 0.8, found: 0.5, wrong: 0.3 } // seconds until the tangerines have moved
+const LATER = { strike: 0.5, beaten: 0.8, found: 0.5 } // seconds until the tangerines have moved
 const SAY = { move: { pull: 'PULL', still: 'DON\'T MOVE', let: 'LET GO!' }, hold: { pull: 'PRESS', still: 'DON\'T PRESS', let: 'MOVE AWAY!' } }
 const LESSONS = ['pull', 'still', 'let', 'flick']                             // one at a time, in this order, and none after the second sister
 
@@ -51,10 +51,10 @@ export function picture(books, poses, cards = {}, { hold = false, calm = false }
 
   const lost = v => v.strikes > 1 ? 'OUT!' : 'LAST WARNING'
   function word(v, lesson) {
-    if (v.phase !== 'show') return SAY[hold ? 'hold' : 'move'][lesson] ?? ''
-    const beat = beats(v.pt)
+    if (v.phase !== 'show' && v.phase !== 'wrong') return SAY[hold ? 'hold' : 'move'][lesson] ?? ''
+    const beat = beats(v.pt) - (v.phase === 'wrong' ? beats(TUNE.wrong.joy) - 6 : 0)
     if (beat < 6) return ''
-    if (v.result === 'lose') return beat < 11 ? 'SHE WINS' : lost(v)
+    if (v.result === 'lose' || v.phase === 'wrong') return beat < 11 ? 'SHE WINS' : lost(v)
     return v.result === 'tie' ? 'SAME AGAIN' : v.sister < 2 ? 'YOU WIN' : ''
   }
 

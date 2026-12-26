@@ -22,7 +22,7 @@ function at(track, n) {
   const stays = track.at(-1)[1] === 0, all = sum(track); let left = stays ? n : n % all
   return (track.find(([, hold]) => hold === 0 || (left -= hold) < 0) ?? track.at(-1))[0]
 }
-const long = act => { const tracks = [act.right, act.left].filter(Boolean); return Math.max(...tracks.map(sum)) * (act.times ?? 1) || Infinity }
+const long = act => { const tracks = [act.right, act.left].filter(Boolean); return tracks.some(track => track.at(-1)[1] === 0) ? Infinity : Math.max(...tracks.map(sum)) * (act.times ?? 1) }
 
 /**
  * @param {Object<string, any>} book
@@ -56,7 +56,7 @@ export function acting(book, turn = 0) {
       if (e === 'freeze' && how === 'held') play(book.relief, ...resume(v.card))
       if (e === 'flick') thrown = clock
       if (e === 'found') play(book.point, book.pay, book.hug, book.vain)
-      if (e === 'wrong') play(book.point, book.wrong)
+      if (e === 'wrong') play(book.point, book.wrong, book.lose)
       if (e === 'caught') sore = true
       if (e === 'show') play(book.show, ...(beaten ? [book.hug, book.vain] : result === 'lose' ? [book.lose] : []))
     }

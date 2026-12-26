@@ -17,6 +17,8 @@ Four sisters have not lost a holiday card game in forty years. You are the grand
 | Flick a tangerine, her eyes go after it | click your pile, or the other button | tap your pile, or a second finger | space |
 | Point at a sister who cheats | click her | tap her | up arrow |
 
+The first two never cheat. The last two do, but every second time a hand of theirs goes away for nothing. Look for the card in it before you point: a clean hand costs you your own.
+
 ## At the booth
 
 Start the server, open the game in one window and `today.html` (Alt+T) on the second monitor. Both must run in the same browser on the same machine: the ranking lives in that browser and starts anew at midnight.

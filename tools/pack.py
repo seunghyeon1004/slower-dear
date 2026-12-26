@@ -252,14 +252,6 @@ def hands_into(out):
     print(len(pictures), 'pictures of our hands')
 
 
-def stand_in():
-    """The photograph, small, on bare wood."""
-    table = Image.new('RGBA', (320, 180), '#a85f39')
-    table.paste('#602b26', (22, 38, 150, 112))
-    table.paste(Image.open(ART / 'story' / 'girl' / 'px' / 'G.png').convert('RGBA').resize((124, 70), 0), (20, 34))
-    return table
-
-
 def films():
     """The films between the rules. What stands on the table is drawn live, so that heap, pile and room are the player's own; the rest are pieces."""
     play, pieces = json.loads((SOUND / 'play' / 'play.json').read_text()), {}
@@ -268,8 +260,7 @@ def films():
     def piece(file, at):
         name = file.resolve().relative_to(ART.resolve()).as_posix().replace('layers/', '')[:-4]
         if name not in pieces:
-            waits = 'hold' in file.parts and hands.waits()  # our own hands on the table: with the others or not at all
-            pieces[name] = stand_in() if waits else Image.open(file).convert('RGBA')
+            pieces[name] = Image.open(file).convert('RGBA')
         return [name, *at]
 
     def pile(folder, d):
@@ -341,7 +332,7 @@ def sounds():
     out = OUT / 'sounds'
     out.mkdir(exist_ok=True)
     play = json.loads((SOUND / 'play' / 'play.json').read_text())
-    del play['cutins']  # they travel with their films, and so do those of the story, but for the card: it stays as long as you wait
+    del play['cutins'], play['endings']  # they travel with their films, and so do those of the story, but for the card: it stays as long as you wait
     play['card'] = play.pop('story')['card']['play']
     found = [*sorted((SOUND / 'play' / 'sounds').glob('*.wav')), *sorted((SOUND / 'sounds').glob('*.wav')),
              SOUND / 'opening' / 'once.wav', SOUND / 'opening' / 'loop.wav']
