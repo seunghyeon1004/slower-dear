@@ -109,7 +109,13 @@ test('the queen is the hardest: a good reader beats the champion in half of the 
   const beats = n => good.filter(r => r.beat > n).length / good.filter(r => r.beat >= n).length, [champion, queen] = [beats(2), beats(3)]
   assert.ok(Math.abs(champion - 0.5) < 0.07 && Math.abs(queen - 0.4) < 0.07 && queen < champion, `beats the champion ${champion}, the queen ${queen}`)
   assert.ok(all >= 0.15 && all <= 0.25, `beats all four: ${all}`); assert.ok(past >= 0.8, `past the first: ${past}`); assert.ok(seconds > 45 && seconds < 100, `${seconds} seconds`)
-  const spam = mean(many('spammer', { stand: never }), r => +(r.end === 'all')); assert.ok(spam < all / 2, `who flicks at random beats all four: ${spam}`)
+  const spam = mean(many('spammer', { stand: never }, 900), r => +(r.end === 'all')); assert.ok(spam < all / 2, `who flicks at random beats all four: ${spam}`)
   const [saver, reader, spammer] = ['saver', 'reader', 'spammer'].map(kind => mean(many(kind), r => r.score))
   assert.ok(spammer < reader / 2 && saver > reader * 1.1, [saver, reader, spammer].map(n => n.toFixed(1)).join(' '))
+})
+
+test('looking what her hand holds beats pointing at every movement of it', { todo: 'numbers alone cannot do it: pointing at an honest hand costs tangerines, but never the hand' }, () => {
+  const road = kind => Array.from({ length: 300 }, (_, i) => run({ ...kinds[kind], stand: never }, i + 1, table)).filter(r => r.end === 'all').length / 300
+  const [reads, presses, sharp, sharpPresses] = ['saver', 'sleeve', 'sharpSaver', 'sharpSleeve'].map(road)
+  assert.ok(presses < reads * 0.8 && sharpPresses < sharp * 0.8, `ordinary eyes ${reads} against ${presses}, sharp ones ${sharp} against ${sharpPresses}`)
 })

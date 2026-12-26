@@ -64,6 +64,10 @@ test('no hand of hers moves in the first three seconds, an honest one takes her 
       for (const e of now) if (e.e === 'act') { assert.ok(s.t - began > 2.99, `${kind} ${i}: after ${s.t - began}`); assert.equal(s.look.at, 'right'); if (!e.real) honest++ } }) }
   assert.ok(honest > 50); const s = create(1, { from: 1 }); s.step(idle); s.step({ ...AT.face, down: true }); assert.equal(s.n.wrong, 0); assert.equal(s.pile, TUNE.base)
 })
+test('one in three times the hand of the queen goes into her sleeve for nothing', () => {
+  let all = 0, honest = 0; for (let i = 1; i <= 1500; i++) watch(i, bot('nopoint', i), { from: 3 }, (s, now) => { for (const e of now) if (e.e === 'act') { all++; if (!e.real) honest++ } })
+  assert.ok(all > 1000 && Math.abs(honest / all - 1 / 3) < 0.08, `${honest} of ${all}`)
+})
 test('never two ties in a row, so no endless ones', () => {
   let ties = 0; for (let i = 1; i <= 300; i++) { const l = watch(i, bot('nopoint', i, { ...kinds.sharp, point: null })).events.filter(e => e.e === 'show' || e.e === 'caught').map(e => e.result); l.forEach((x, j) => { if (x === 'tie') { ties++; assert.notEqual(l[j + 1], 'tie') } }) }
   assert.ok(ties > 5, `only ${ties} ties seen, the test shows nothing`)

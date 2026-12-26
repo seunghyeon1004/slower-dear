@@ -31,6 +31,8 @@ export function player(o, seed, look = view) {
     if (now.hand !== handNo) { handNo = now.hand; drop(); grab = null; lag = Math.round(((o.lag ?? 0.27) + (r() - 0.5) * 0.08) * 60) }
     if (o.point === 'always') { const h = AT.hers[Math.floor(clock / 1.5) % 2]; if (m.to(h)) m.down = clock % 0.7 < 0.1; if (now.hand > 0 || now.got) return out() }
     if (o.flick === 'spam' && can(now)) send()
+    if (o.point === 'sleeve') { if (!v.act) lastAct = null; else if (!lastAct) { lastAct = v.act; missAct = r() < (o.miss ?? 0.1) } }
+    if (o.point === 'sleeve' && v.act && !missAct && !(now.card > 0.6)) { if (m.to(AT.hers[v.act.hand], 1900)) m.down = clock % 0.2 < 0.1; drop(); return out() }
     if (o.point === 'read') {
       if (!v.act) { lastAct = null; missAct = false } else if (!lastAct) { lastAct = v.act; missAct = r() < (o.miss ?? 0.1) + (o.slope ?? 0.5) * Math.max(0, 2 - v.act.time); fooled = r() < (o.fooled ?? 0.12) }
       if (v.act && (v.act.white ? !missAct : fooled && !v.act.kind) && !(now.card > 0.6)) { if (m.to(AT.hers[v.act.hand], 1900)) m.down = clock % 0.2 < 0.1; drop(); return out() }
@@ -79,6 +81,8 @@ export const kinds = {
   statue: { ...reader, freeze: 'long', nerve: 1, stand: after(2) },     // never lets go
   greedy: { ...reader, freeze: 'no', nerve: 1, stand: never },
   nopoint: { freeze: 'read', stand: after(3) },                         // never points at her
+  sleeve: { ...reader, point: 'sleeve', flick: 'save', stand: after(3) }, // the saver, but points whenever a hand of hers goes away, and does not look what it holds
+  sharpSleeve: { ...reader, ...quick, point: 'sleeve', flick: 'save', stand: after(3) },
   // mindless: they do not look at her at all
   catcher: { cheat: false, point: 'read', stand: after(2) },
   honest: { cheat: false, stand: after(2) },
