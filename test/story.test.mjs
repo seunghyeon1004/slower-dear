@@ -24,7 +24,7 @@ test('the three pauses, picture by picture', () => {
       ['toe/B1', 3], ['toe/B2', 5], ['door/step-6 door/shoes', 3], ['door/step-7 door/shoes', 2], ['door/step-6b door/shoes', 3], ['door/step-7b door/shoes', 2]], name); assert.equal(long(name), 54, name)
   }
   assert.deepEqual(head('after-laugh', 19), [['shoes/S1', 8], ['photo/roll3', 5], ['photo/tilt photo/roll3', 3], ['photo/roll3', 1], ['photo/roll3', 2], ['photo/tilt photo/roll3', 2], ['photo/roll3', 1], ['photo/edge photo/roll2', 1], ['photo/edge photo/roll1', 1], ['photo/roll1', 1], ['photo/roll1', 1],
-    ['', 8], ['photo/peel', 5], ['half/Ca', 1], ['half/Cb', 2], ['half/C1', 4], ['half/Cc', 1], ['half/Cd', 1], ['half/C2', 7]]); assert.equal(long('after-laugh'), 55)
+    ['', 8], ['photo/peel', 5], ['half/Ca', 2], ['half/Cb', 2], ['half/C1', 3], ['half/Cc', 2], ['half/Cd', 1], ['half/C2', 6]]); assert.equal(long('after-laugh'), 55)
   assert.deepEqual(head('after-champion', 10), [['shoes/S2', 10], ['photo/10', 3], ['shoes/D0', 1], ['shoes/D', 2],
     ['girl/px/E_faces', 16], ['pauses/E1', 1], ['pauses/E2', 1], ['pauses/E3', 1], ['girl/px/E_hands', 12], ['photo/black', 2]]); assert.equal(long('after-champion'), 49)
 })
