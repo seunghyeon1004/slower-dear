@@ -74,4 +74,21 @@ Photographing every drawing the first time the real page shows it found four mis
 
 The won ending closes with two new pictures of the queen in place of her portrait, and the second one stays under the result. The picture of her standing up is now laid in the right order: table, her hand, our hands. None of today's drawings touch each other there, so nothing looks different yet; a test keeps the order for the drawings to come. The files were written with `create_new_file` and checked with `lint_files`.
 
-One idea was tried twice and is not in the game yet: letting the first trick of a run break off a stare. In 1200 played games it works, 62 instead of 48 of 100 newcomers see the trick in their first round with the third sister, and in 1200 others 61 instead of 48. The conditions for taking it were written down before the second test, and one failed: a bot that only points at hands won all four games in 14.6 of 100 runs, the bot that reads her in 12.2. That was so without the idea too, and in 6000 runs it is the other way round, 12.3 and 14.7. The first note about this said the idea had no effect; it had been read from the wrong column of the table.
+## Her first trick breaks off a stare
+
+Most newcomers never saw the third sister cheat, because she was busy staring at them. So the first trick of a run no longer waits for the end of a stare. The hand that sat still keeps its card, its tangerines and its chance.
+
+The first note here said the idea had no effect. That was wrong: it had been read from the wrong column of the table, the one for all rounds and not the one for the first. Then the conditions for taking the idea were written down, and bots that see only the picture played with seeds nobody had used, without the rule and with it. In 100 runs:
+
+| | 1200 runs each | 6000 runs each |
+|---|---|---|
+| newcomers who see the trick in the first round with her | 47.6, then 60.8 | 46.7, then 61.2 |
+| newcomers who meet the last sister | 29.0, then 31.5 | 28.6, then 31.4 |
+| all four beaten, by who reads her | 12.5, then 12.2 | 15.1, then 14.7 |
+| all four beaten, by who reads her and flicks | 20.2, then 20.1 | 20.1, then 19.6 |
+| all four beaten, by who only points at hands | 10.8, then 10.1 | 9.7, then 10.1 |
+| the same with quicker eyes | 14.7, then 14.6 | 12.6, then 12.3 |
+
+One condition failed in the 1200 runs: whoever only points at hands must win less often than whoever reads her. It failed without the rule as well, and at that length chance is as large as the difference. The 6000 runs were made after that, so they did not count as a pass. A last test was named beforehand, seeds from 40001, 6000 runs with the rule: reading her wins all four in 14.9 of 100, pointing in 8.9, pointing with quicker eyes in 13.0. The rule went in.
+
+The test that a flick for an opening gains nothing now plays 3000 runs instead of 600, with the same threshold, because 600 were too few to tell. The tests of the numbers moved into `test/numbers.test.mjs` and run beside the others: 46 seconds with the lint instead of 80 without. Files were written with `create_new_file` and checked with `lint_files`, no warning.

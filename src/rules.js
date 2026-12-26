@@ -156,7 +156,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     see('watch', 'deck', span(Q.watch) * T.early)
     if (s.lesson === 'second') plan.back = T.second.back; else if (r() < Q.back) plan.back = span(Q.backAt)
     const kind = Q.her[s.round], firstTime = kind && !taught                                            // the first cheat of a run is certain, and comes early
-    if (kind && !tied && (firstTime || r() < Q.chance)) { plan.her = { at: span(firstTime ? T.firstAt : T.herAt), kind, time: T.herTime[kind], hand: r() < 0.5 ? 0 : 1, real: true }; taught = true }
+    if (kind && !tied && (firstTime || r() < Q.chance)) { plan.her = { at: span(firstTime ? T.firstAt : T.herAt), kind, time: T.herTime[kind], hand: r() < 0.5 ? 0 : 1, real: true, first: firstTime }; taught = true }
     if (Q.decoy && r() < (plan.her ? Q.both : Q.decoy)) {
       plan.fake = { at: span(T.decoyAt), kind: 0, time: span(T.decoyTime), hand: r() < 0.5 ? 0 : 1, real: false }
       if (plan.her) { const [one, two] = r() < T.before ? [plan.fake, plan.her] : [plan.her, plan.fake]; one.at = plan.her.at; two.at = one.at + one.time + T.apart + span(T.pause) }
@@ -294,7 +294,8 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
   function play(down, press, p) {
     clock += DT
     const [next] = coming()
-    if (next && !s.act && !s.stare && !s.reach && clock >= Math.max(next.at, rested) && !['follow', 'shame'].includes(s.look.kind)) {
+    if (next && !s.act && (!s.stare || next.first) && !s.reach && clock >= Math.max(next.at, rested) && !['follow', 'shame'].includes(s.look.kind)) {
+      if (s.stare) endLook('held')                                                                      // the first trick of a run does not wait for the end of a stare, or most newcomers would never see it
       s.act = { ...next, t: 0 }; plan[next.real ? 'her' : 'fake'] = null; say('act', { hand: s.act.hand, kind: s.act.kind, real: s.act.real })
       see('act', 'right', s.act.time); s.watching = false }                                                                 // an honest scratch takes her eyes off the deck as well: her head goes with her hand
     if (s.act && (s.act.t += DT) >= s.act.time) landed()

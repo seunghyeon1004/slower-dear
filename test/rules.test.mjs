@@ -103,6 +103,15 @@ test('letting go is safe at any moment of a stare, with the mouse and on hold-on
     assert.equal(events.filter(e => e.e === 'caught' && e.by !== 'grab').length, 0, `seed ${i} sister ${from}`); let_ += events.filter(e => e.e === 'drop').length }
   assert.ok(let_ > 50)
 })
+test('the first trick of a run breaks off a stare, and who sat still through it loses nothing', () => {
+  let broken = 0; for (let i = 1; i <= 200; i++) { let anchor = null, before = null, left = 0, doubt = 0
+    watch(i, pullThen((s, y) => ({ x: C.x, y: anchor ??= y, down: true })), { from: 2 }, (s, now) => {
+      if (before && now.some(e => e.e === 'act')) { assert.ok(now.find(e => e.e === 'act').real, 'only a trick does that'); assert.equal(s.stare, null); broken++; left = 12; doubt = before.doubt
+        assert.ok(!s.watching && s.held && s.card >= before.card, 'the card stays where it was'); assert.equal(s.pile, before.pile); assert.equal(s.strikes, before.strikes) }
+      if (left && left--) { assert.equal(s.phase, 'play'); assert.ok(s.doubt <= doubt, 'her doubt only falls'); doubt = s.doubt; assert.ok(!s.watching, 'her eyes are off the deck') }
+      if (!s.stare) anchor = null; before = s.stare && s.phase === 'play' ? { card: s.card, pile: s.pile, strikes: s.strikes, doubt: s.doubt } : null }) }
+  assert.ok(broken > 20, `${broken} stares`)
+})
 test('trembling within what she lets pass does not pull the card on', () => {
   let n = 0; for (let i = 1; i <= 60; i++) { let before = 0, on = false; watch(i, pullThen((s, y) => { on = !!s.stare.anchor; before = s.card; return { x: C.x + Math.sin(s.t * 30) * 1.8, y, down: true } }), { from: 1 }, s => { if (on && s.stare) { n++; assert.equal(s.card, before) } on = false }) }
   assert.ok(n > 1000)
@@ -153,6 +162,6 @@ test('the ranking: more tangerines first, then the shorter run', () => { assert.
 // ---- what the numbers are for. These may fail after a change of TUNE, and then the change was a bad one
 test('a flick in the middle of a stare beats none, one just to make an opening gains nothing, and spamming is worst', () => {
   // on the whole road: since there is one hand to win from the champion, a flick earns its price at the queen's table. Whoever stands up before her must at least not lose by it
-  const worth = (stand, names) => names.map(k => score(many({ ...kinds[k], stand }, 600))), [saver, reader, opener, spammer] = worth(never, ['saver', 'reader', 'opener', 'spammer']), [early, quiet] = worth(after(3), ['saver', 'reader'])
+  const worth = (stand, names) => names.map(k => score(many({ ...kinds[k], stand }, 3000))), [saver, reader, opener, spammer] = worth(never, ['saver', 'reader', 'opener', 'spammer']), [early, quiet] = worth(after(3), ['saver', 'reader'])
   assert.ok(early > quiet * 0.95, `${early} ${quiet}`); assert.ok(saver > reader * 1.15 && opener < reader * 1.1 && spammer < reader * 0.5, [saver, reader, opener, spammer].map(x => x.toFixed(1)).join(' ')) })
 test('a flick in a stare pays whatever the input: mouse, trackpad, hold-only, slow person', () => { for (const [n, o, opt] of [['mouse', {}, {}], ['trackpad', { slow: 85 }, {}], ['hold', {}, { hold: true }], ['slow', { lag: 0.36, miss: 0.25 }, {}]]) { const [a, b] = ['saver', 'reader'].map(k => mean(many({ ...kinds[k], ...o, stand: never }, 300, opt).map(r => +(r.end === 'all')))); assert.ok(a > b * 1.5, `${n} ${a} ${b}`) } })

@@ -108,20 +108,6 @@ test('every film has its sounds, they all lie in the box, and each ends with its
   }
 })
 
-// What the numbers in TUNE are for. All of it seen through the picture, films included. These may fail after a change of TUNE, and then the change was a bad one
-test('one in four meets the queen, and she is the one who is hard: who reads her beats all four in 17 to 21 of 100, a little less without flicking and a little more with it. Flicking at random makes you worse than not flicking at all, and nine runs in ten are over after 100 seconds', () => {
-  const many = (kind, more = {}, length = 300) => Array.from({ length }, (_, i) => run({ ...kinds[kind], ...more }, i + 1, table)), mean = (l, f) => l.reduce((sum, r) => sum + f(r), 0) / l.length
-  const good = many('saver', { stand: never }, 1200), beats = n => good.filter(r => r.beat > n).length / good.filter(r => r.beat >= n).length, [champion, queen] = [beats(2), beats(3)]
-  const [first, second] = ['first', 'novice'].map(kind => many(kind, { stand: never })), met = runs => mean(runs, r => +(r.beat > 2)), all = mean(good, r => +(r.end === 'all'))
-  assert.ok(met(first) >= 0.2 && met(second) >= 0.25, `meets the queen: in the first run ${met(first)}, in the second ${met(second)}`); assert.ok(mean(first, r => +(r.beat > 0)) >= 0.8)
-  const plain = mean(many('reader', { stand: never }, 1200), r => +(r.end === 'all')), middle = (all + plain) / 2
-  assert.ok(queen < champion / 2, `beats the champion ${champion}, the queen ${queen}`); assert.ok(middle >= 0.17 && middle <= 0.21 && plain >= 0.14 && all <= 0.24, `beats all four: ${plain} and ${all}`)
-  const seconds = good.map(r => r.seconds).sort((a, b) => a - b); assert.ok(mean(good, r => r.seconds) > 45 && seconds[good.length * 0.9] < 100, `${seconds[good.length * 0.9]} seconds`)
-  const spam = mean(many('spammer', { stand: never }, 900), r => +(r.end === 'all')); assert.ok(spam < plain * 0.8, `who flicks at random beats all four: ${spam}, who never flicks ${plain}`)
-  const [saver, reader, spammer] = ['saver', 'reader', 'spammer'].map(kind => mean(many(kind, { stand: never }, 600), r => r.score))
-  assert.ok(spammer < reader / 2 && saver > reader * 1.1, [saver, reader, spammer].map(n => n.toFixed(1)).join(' '))
-})
-
 // There is one hand to win from her, so this is the only chance to see what she is about. A tie and the hand after it are one round: there she plays honestly, or the two of you would tie for ever
 test('the champion always cheats before a round is over, unless you lose it first, and never in the first three seconds. A good reader sees it in nine rounds of ten', () => {
   for (const kind of ['novice', 'saver']) {
@@ -156,10 +142,4 @@ test('you point at an honest hand: she holds it out clean, looks at you, laughs,
     assert.equal(at(beat(lost) - 1).moving, null); if (film[0].pile) { assert.equal(at(beat(lost) + 1).moving.from, 'pile'); assert.equal(at(beat(lost) + 1).pile, film[0].pile) }
   }
   assert.ok(seen > 10, `${seen}`)
-})
-
-test('looking what her hand holds beats pointing at every movement of it, by half at least', () => {
-  const road = kind => Array.from({ length: 300 }, (_, i) => run({ ...kinds[kind], stand: never }, i + 1, table)).filter(r => r.end === 'all').length / 300
-  const [reads, presses, sharp, sharpPresses] = ['saver', 'sleeve', 'sharpSaver', 'sharpSleeve'].map(road)
-  assert.ok(presses < reads * 2 / 3 && sharpPresses < sharp * 2 / 3, `ordinary eyes ${reads} against ${presses}, sharp ones ${sharp} against ${sharpPresses}`)
 })

@@ -17,7 +17,7 @@ Four sisters have not lost a holiday card game in forty years. You are the grand
 | Flick a tangerine, her eyes go after it | click your pile, or the other button | tap your pile, or a second finger | space |
 | Point at a sister who cheats | click her | tap her | up arrow |
 
-The first two never cheat. The last two do, but every second time a hand of theirs goes away for nothing. Look for the card in it before you point: accuse a clean hand and she shows it to you, and the round is hers. The third sister also scratches herself in every hand, sometimes before her trick and sometimes after it, so the first thing she does tells you nothing. And as long as she still has something in mind, she does not reach for your card.
+The first two never cheat. The last two do, but every second time a hand of theirs goes away for nothing. Look for the card in it before you point: accuse a clean hand and she shows it to you, and the round is hers. The third sister also scratches herself in every hand, sometimes before her trick and sometimes after it, so the first thing she does tells you nothing. Her very first trick cannot wait: she breaks off a stare for it. And as long as she still has something in mind, she does not reach for your card.
 
 ## At the booth
 
