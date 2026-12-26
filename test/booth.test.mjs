@@ -84,8 +84,8 @@ test('whoever has met the last sister sees the long end, won or lost, everybody 
     assert.equal(film.shots.map(shot => shot.hold).reduce((sum, hold) => sum + hold), twelfths)
     while (!film.shot.say) { film.step(true); assert.ok(++steps < 30, `${name}: the words come late`) }
     film.step(true); assert.ok(film.done)
-    // Four hands push a nine under your deck, one after the other, and the last one stays
-    assert.deepEqual(film.shots.filter(shot => shot.act === 'home').map(shot => [shot.over[0][0].split('/').at(-1), shot.hold]), name === 'early' ? [] : [['T0', 7], ['T1', 2], ['T2', 2], ['T3', 3], ['L0', 3], ['L2', 2], ['L3', 3], ['C0', 3], ['C2', 2], ['C3', 2], ['F0', 3], ['F1', 2], ['F2', 2], ['F3', 9]])
+    // Four hands push a nine under your deck, each on her own table, and the last one stays
+    assert.deepEqual(film.shots.filter(shot => shot.act === 'home').map(shot => [shot.over[0][0].split('/').at(-1), shot.hold]), name === 'early' ? [] : [['T0', 7], ['T1', 2], ['T2', 2], ['T3', 3], ['L0', 3], ['L2', 2], ['L3', 3], ['C0', 3], ['C2', 2], ['C3', 2], ['Q0', 3], ['Q1', 2], ['Q2', 2], ['Q3', 9]])
     if (name === 'early') assert.deepEqual(film.shots.map(shot => shot.hold), [2, 1, 1, 12, 3, 9, 20])
   }
 })
