@@ -2,8 +2,9 @@
 // It knows no drawing by its number, no place and no count: a pull of thirty drawings is chosen like one of nine.
 //
 //   const mine = acting(book, turn)  turn: the count of runs on this machine. The second blow ends a run, so what comes by turns after a blow goes by runs
-//   mine.step(v, pointer, events)    { right, left, front, patches, out }   drawings by number, 0 is none; front: the hand that lies over the other; out: px of the nine that can be seen
-//   mine.struck(n)                   the right hand n twelfths after she has seen it move
+//   mine.step(v, pointer, events)    { right, left, front, patches, out, slide, still, roll }   drawings by number, 0 is none; front: the hand that lies over the other; out: px of the nine
+//                                    that can be seen; slide: px from where the right hand is drawn; still: it hides the card; roll: twelfths of a tangerine on its way to the tea, or -1
+//   mine.struck(n)                   the right hand n twelfths after she has seen it move, and the nine under it
 //
 // The state decides, at every step. A gesture is only what fills the time until something is asked of the hand: a press cuts it, and the pointer coming to the card.
 import { AT, TUNE, onPile, onButton } from './rules.js'
@@ -13,6 +14,8 @@ const FAR = 225, NEAR = 0.5                            // px around the card in 
 const COMES = 10                                       // px gained on the card of late, which a trembling hand never does
 const LEAST = 4                                        // twelfths that a shape of fear stays, unless your hand has given you away
 const FIRST = TUNE.tell[1]                             // seconds in which only her mouth speaks
+const ROLLS = Math.round(TUNE.flight * 12)             // twelfths from your finger to the tea
+const SLIPS = [9, 4]                                   // px of the nine that are left when the struck hand has sprung open: it slides back under the deck
 
 /** @typedef {{ right?: number[][], left?: number[][], patch?: number[][], times?: number, near?: boolean, front?: string }} Act  near: the pointer beside the card does not cut it. front: the hand that lies over the other */
 
@@ -22,7 +25,8 @@ function at(track, n) {
   const stays = track.at(-1)[1] === 0, all = sum(track); let left = stays ? n : n % all
   return (track.find(([, hold]) => hold === 0 || (left -= hold) < 0) ?? track.at(-1))[0]
 }
-const long = act => { const tracks = [act.right, act.left].filter(Boolean); return tracks.some(track => track.at(-1)[1] === 0) ? Infinity : Math.max(...tracks.map(sum)) * (act.times ?? 1) }
+// a track of one drawing only lies there while the other one moves. One that ends in a drawing that stays has no end
+const long = act => { const tracks = [act.right, act.left].filter(Boolean); return tracks.some(track => track.length > 1 && !track.at(-1)[1]) ? Infinity : Math.max(...tracks.map(sum)) * (act.times ?? 1) || Infinity }
 
 /**
  * @param {Object<string, any>} book
@@ -30,7 +34,7 @@ const long = act => { const tracks = [act.right, act.left].filter(Boolean); retu
  */
 export function acting(book, turn = 0) {
   /** @type {Act[]} */ let queue = []
-  let clock = 0, since = 0, name = '', own = book.against.tiny, card = 0, held = false, still = 0, last = 0
+  let clock = 0, since = 0, name = '', own = book.against.tiny, card = 0, held = false, still = 0, opened = 0, last = { right: 0, left: 0, out: 0, slide: 0 }
   let way = 0, path = [], pulls = 0, stare = 0, level = -1, turned = 0, doubt = 0, drip = -1, thrown = -1, aim = 0, idle = 0, waits = turn, sore = false, phase = '', gap = NaN, closing = 0, along = null
   const twelfths = from => Math.floor((clock - from) / BEAT)
   const play = (...acts) => { queue = acts; since = clock }
@@ -117,11 +121,20 @@ export function acting(book, turn = 0) {
     if (aim) left = at(book.aim, Math.floor(aim / BEAT))
     if (thrown >= 0) { if (twelfths(thrown) < long(book.flick)) left = at(book.flick.left, twelfths(thrown)); else thrown = -1 }
 
+    // between two drawings of the pull hand and card go along pixel by pixel: the card under the finger is always where the rules have it. An open hand stays where it has let go
+    const step = Math.max(book.pull.indexOf(right), book.fist.indexOf(right)), out = v.got || v.phase !== 'play' ? 0 : Math.round(v.card * book.out), open = right === book.open.right[0][0]
+    if (!open) opened = out
+    const slide = step >= 0 ? out - Math.round(step / (book.pull.length - 1) * book.out) : open ? opened - book.nine : 0, flies = thrown < 0 ? 0 : twelfths(thrown)
+
     const patches = [act?.patch && at(act.patch, n), drip >= 0 && at(book.drop, twelfths(drip))].filter(Boolean)
-    card = v.card; held = v.held; doubt = v.doubt; last = right
-    return { right, left, front: act?.front ?? 'right', patches, out: Math.round(v.card * book.out) }
+    card = v.card; held = v.held; doubt = v.doubt; if (!events.some(e => e.e === 'caught')) last = { right, left, out, slide }                // the picture that she has seen stays until she hits it
+    return { right, left, front: act?.front ?? 'right', patches, out, slide, still: book.fear.includes(act), roll: flies > 0 && flies < ROLLS ? flies : -1 }
   }
 
-  const struck = n => n < 1 ? last : at(book.struck, n - 1)
+  function struck(n) { // it stays flat until she has hit it, and then it springs open
+    if (n < 1) return last
+    const right = at(book.struck, n - 1), open = n - 1 - book.struck[0][1]
+    return { right, out: open < 0 ? last.out : Math.min(last.out, SLIPS[Math.min(open, SLIPS.length - 1)]), slide: 0 }
+  }
   return { step, struck }
 }

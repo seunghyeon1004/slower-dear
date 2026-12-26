@@ -17,32 +17,32 @@ const PILE = { x: 44, y: 146 }, HEAP = { x: 302, y: 133 }                       
  * @property {import('./sister.js').Book} [book]
  * @property {string[]} [steam]
  * @property {Array[]} [jump]
- * @property {Object<string, import('./hands.js').Pose>} [poses]
  * @property {Object<string, number[]>} [places]
  * @property {Array[]} [path]
  * @property {string[]} [fruit]
- * @property {Object<string, string>} [shade]
  *
  * @param {CanvasRenderingContext2D} g
- * @param {{ things: Sheet, films: Sheet, sisters: Object<string, Sheet> }} art
+ * @param {{ things: Sheet, hands: any, films: Sheet, sisters: Object<string, Sheet> }} art
  */
 export function stage(g, art) {
-  const { things } = art, told = new Set(), { own, hers, deck, nine, next, arrow } = things.places
+  const { things, hands } = art, told = new Set(), { own, hers, next, arrow } = things.places
   let sheet, steam = 0
   g.imageSmoothingEnabled = false
 
   const blit = (from, name, x, y) => { const [u, v, w, h, dx, dy] = from.sprites[name]; g.drawImage(from.image, u, v, w, h, Math.round(x) + dx, Math.round(y) + dy, w, h) }
   const thing = (name, x, y) => blit(things, name, x, y)
 
-  // The shadow of a hand is one flat colour. On darker wood it takes another one, so it is a small picture of its own for each
+  // Our hands, by number, x px from where they are drawn
+  const ours = (name, x = 0) => blit(hands, name, x, 0)
+  // Their shadow is one flat colour. On darker wood it takes another one, so it is a small picture of its own for each
   const shades = new Map()
-  function shade(name, x, y) {
-    const [u, v, w, h, dx, dy] = things.sprites[name], colour = things.shade[sheet.name], key = name + colour
+  function shade(n, slide) {
+    const [u, v, w, h, x, y] = hands.sprites[`shadow ${n}`], colour = hands.shade[sheet.name], key = n + colour
     if (!shades.has(key)) {
       const c = document.createElement('canvas'), dark = c.getContext('2d'); c.width = w; c.height = h
-      dark.drawImage(things.image, u, v, w, h, 0, 0, w, h); dark.globalCompositeOperation = 'source-in'; dark.fillStyle = colour; dark.fillRect(0, 0, w, h); shades.set(key, c)
+      dark.drawImage(hands.image, u, v, w, h, 0, 0, w, h); dark.globalCompositeOperation = 'source-in'; dark.fillStyle = colour; dark.fillRect(0, 0, w, h); shades.set(key, c)
     }
-    g.drawImage(shades.get(key), x + dx, y + dy)
+    g.drawImage(shades.get(key), x + slide, y)
   }
 
   // A drawing that is not made yet: the nearest one, said once
@@ -72,21 +72,22 @@ export function stage(g, art) {
     if (p.hers) thing(`card${p.hers}`, hers[0], hers[1] - (p.slap && p.beat < 1 ? 6 : 0))
   }
 
-  function hand(side, { pose, low, slide }, dx, dy) {
-    for (const [part, at] of Object.entries(things.poses[pose])) if (part.startsWith(side) || side === 'right' && part === 'turn') thing(at[0], at[1] + low * dx + slide, at[2] + 5 + low * dy)
+  function shadows({ left, right, slide }) {
+    if (left) shade(left, 0)
+    if (right) shade(right, slide)
   }
-  function shadow({ left, right }) {
-    const fall = things.poses[right.pose].shadow
-    if (left.pose === right.pose && !right.low && fall) shade(fall[0], fall[1], fall[2] + 5)
+  function fingers(p) {
+    for (const side of p.front === 'left' ? ['right', 'left'] : ['left', 'right']) if (p[side]) ours(`${p.name} ${p[side]}`, side === 'right' ? p.slide : 0)
   }
-  function hands(p) {
-    const { left, right } = p
-    if (right.out > 0 || p.lead >= 0) thing('card9', nine[0] + (right.out || 4 + p.lead), nine[1])
-    thing('deck', deck[0], deck[1] - right.lift)
-    if (p.roll >= 0) rolling(p.roll); else if (p.pile > 0 && !p.hers) thing(things.fruit[0], ...next)
-    hand('left', { ...left, slide: 0 }, -18, 25)
-    if (p.point && things.sprites[p.point]) thing(p.point, 0, 0); else hand('right', right, 24, 22)
-    if (p.lead >= 0) write(g, '>', arrow[0] + p.lead, arrow[1], '#ffda48')
+  function table(p) {
+    const { left, right } = p, out = p.lead < 0 ? p.out : Math.max(p.out, 4 + p.lead), { under, box, colour } = hands.dark
+    if (out) ours('nine', out - hands.nine)
+    ours(hands.deck.includes(left) ? 'deck' : 'deck_clean')                                 // the shade of the left hand is drawn on the deck, and goes with it
+    if (hands.next.includes(left)) thing(things.fruit[0], ...next); else if (p.roll >= 0) rolling(p.roll)
+    if (out && under.includes(right)) { g.fillStyle = colour; g.fillRect(...box) }           // no nine between thumb and finger of a flat hand
+    fingers(p)
+    for (const drop of p.patches) ours(`${p.name} ${drop}`)
+    if (p.lead >= 0) write(g, '>>', arrow[0] + p.lead, arrow[1], '#ffda48')
   }
 
   // Two words at most in a line, and one below the other
@@ -109,7 +110,7 @@ export function stage(g, art) {
     g.fillStyle = INK; g.fillRect(x - w / 2, y - 8, w, 22); g.fillStyle = '#633849'; g.fillRect(x - w / 2 + 1, y - 7, w - 2, 17 + down); write(g, key, x, y - 7 + down, HOT)
   }
 
-  function table(p) {
+  function room(p) {
     const name = find(p.draw), base = p.draw.replace(/_(chew|clean|jaw)$/, ''), over = [p.draw, name, base].map(n => n + '_over').find(n => sheet.sprites[n])
     const number = name.slice(0, 2), front = sheet.book.front.includes(name.replace(/_.*/, '')), jump = sheet.jump[p.hit]
     her('stage_back'); her(name)
@@ -120,7 +121,7 @@ export function stage(g, art) {
     if (!front && over) her(over)
     heap(HEAP, p.heap); heap(PILE, p.pile - 1)
     if (p.moving) for (let i = 0; i < 3; i++) if (p.moving.beat - i >= 0) rolling(p.moving.beat - i, p.moving.from === 'heap')
-    shadow(p); cards(p); hands(p)
+    shadows(p); cards(p); table(p)
     if (front && over) her(over)
     if (p.pile && !p.choice) write(g, String(p.pile), PILE.x, 126)
     write(g, String(p.heap), HEAP.x - 4, 114, '#ffdb96')
@@ -137,9 +138,10 @@ export function stage(g, art) {
     if (p.bare) { g.fillStyle = INK; g.fillRect(0, 0, 320, 180) }
     else if (p.full) her(p.draw)
     else if (p.portrait) { her(sheet.sprites.stage_portrait ? 'stage_portrait' : 'wall'); her(p.draw) }
-    else table(p)
+    else room(p)
     for (const [piece, x, y] of p.over) blit(art.films, piece, x, y)
     if (p.choice) {
+      if (p.bare) fingers(p)
       plaque(AT.stay, 'STAY', `${p.pile} > ${p.pile * 2}`, onButton(p.choice, 'stay')); plaque(AT.up, 'STAND UP', `KEEP ${p.pile}`, onButton(p.choice, 'up'))
     }
     if (p.tap) tap(p.tap)

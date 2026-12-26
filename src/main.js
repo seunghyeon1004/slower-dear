@@ -15,9 +15,9 @@ const options = new URLSearchParams(location.search), manual = Number(options.ge
 const canvas = document.querySelector('canvas'), g = canvas.getContext('2d', { alpha: false })
 
 const names = await json('sisters'), hand = input(canvas)
-const [title, things, films, ...sheets] = await Promise.all(['opening', 'things', 'films', ...names].map(sheet))
-const art = { things, films, sisters: Object.fromEntries(sheets.map(s => [s.name, s])) }, books = Object.fromEntries(sheets.map(s => [s.name, s.book]))
-const table = { books, poses: things.poses, films: films.films, cards: films.cards, from: first(books) }, show = stage(g, art), today = board()
+const [title, things, hands, films, ...sheets] = await Promise.all(['opening', 'things', 'hands', 'films', ...names].map(sheet))
+const art = { things, hands, films, sisters: Object.fromEntries(sheets.map(s => [s.name, s])) }, books = Object.fromEntries(sheets.map(s => [s.name, s.book]))
+const table = { books, hands, films: films.films, cards: films.cards, from: first(books) }, show = stage(g, art), today = board()
 
 // ---- sound: loaded beside the picture, awake after the first press, never in the way
 const kit = await json('sounds'), rate = 48000

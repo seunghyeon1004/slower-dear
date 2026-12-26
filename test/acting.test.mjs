@@ -50,6 +50,12 @@ test('you point at an honest hand: the finger curls, the hand turns up empty and
   const mine = acting(book), long = Math.round(TUNE.wrong.seconds * 12); mine.step(at(3), far, [])
   assert.deepEqual(film(mine, long + 1, at(3, { phase: 'wrong' }), far, [{ e: 'wrong', hand: 0 }]), [[81, 6], [82, 8], [72, 2], [73, 2], [74, 7]])
 })
+test('what has an end comes to it: the sore wrist, the vain finger', () => {
+  const all = track => track.reduce((sum, [, n]) => sum + n, 0), rubs = book.sore[0], mine = acting(book); mine.step(at(1), far, []); mine.step(at(1, { phase: 'ouch' }), far, [{ e: 'caught' }])
+  film(mine, all(book.shake.right) * book.shake.times + all(rubs.left) * rubs.times + 1, at(1, { phase: 'deal' }), far); assert.equal(mine.step(at(1, { phase: 'deal' }), far, []).right, book.rest.right[0][0])
+  const vain = acting(book); vain.step(at(1), far, []); film(vain, all(book.show.right) + all(book.hug.right) + all(book.vain.right) + 1, at(1, { phase: 'show' }), far, [{ e: 'show', result: 'win', beaten: true }])
+  assert.equal(vain.step(at(1, { phase: 'show' }), far, []).right, book.rest.right[0][0])
+})
 test('letting go, the nine, the show: every hold as in the table', () => {
   const mine = acting(book); mine.step(at(1, { held: true, card: 0.5 }), on, [])
   assert.deepEqual(film(mine, 4, at(1), on), book.open.right)
@@ -68,14 +74,26 @@ test('the hand squares the deck twice against tiny, and never against the queen,
 })
 
 test('nothing but drawings of the table, and every one of them has its moment', () => {
-  const { about, out, between, against, again, dark, ...acts } = book, seen = new Set()
-  const all = new Set(listed(acts)); assert.ok(about && out && between && against && all.has(again) && dark.under.every(n => all.has(n)))
+  const { about, out, nine, deck, next, between, against, again, dark, ...acts } = book, seen = new Set()
+  const all = new Set(listed(acts)); assert.ok(about && out && between && against && all.has(again) && nine && [...dark.under, ...deck, ...next].every(n => all.has(n)))
   const look = ({ right, left, patches }) => { for (const n of [right, left, ...patches]) { assert.ok(!n || all.has(n), `no drawing ${n}`); seen.add(n) } }
   for (const where of [i => i, i => i.down ? i : far]) for (const kind of ['saver', 'novice', 'nopoint', 'pointer']) for (let seed = 1; seed <= 60; seed++) watch(kind, seed, look, where)
   // what the bots never do: load a finger over the pile, stand up. And the blow, which is a film
   const mine = acting(book); for (let i = 0; i < 2 * BEAT; i++) look(mine.step(at(1), AT.pile, []))
-  look(mine.step(at(1, { phase: 'choice' }), AT.up, [])); [1, 5, 6, 20].map(mine.struck).forEach((n, i) => { assert.equal(n, book.struck[i > 1 ? 1 : 0][0]); seen.add(n) })
+  look(mine.step(at(1, { phase: 'choice' }), AT.up, [])); [1, 5, 6, 20].map(n => mine.struck(n).right).forEach((n, i) => { assert.equal(n, book.struck[i > 1 ? 1 : 0][0]); seen.add(n) })
   assert.deepEqual([...all].filter(n => n && !seen.has(n)), [])
+})
+
+test('the fingers are where the nine is, to the pixel, and an open hand stays where it has let go', () => {
+  const mine = acting(book), drawnAt = n => Math.round(Math.max(book.pull.indexOf(n), book.fist.indexOf(n)) / (book.pull.length - 1) * book.out); let last = null
+  for (let card = 0; card <= 1; card += 0.004) { last = mine.step(at(1, { held: true, card }), on, []); assert.equal(drawnAt(last.right) + last.slide, last.out); assert.equal(last.out, Math.round(card * book.out)) }
+  for (let card = 0.8; card > 0.3; card -= 0.05) { const { right, slide } = mine.step(at(1, { card }), on, []); if (right === book.open.right[0][0]) assert.equal(slide + book.nine, last.out) }
+  assert.equal(mine.step(at(1, { card: 0.1, phase: 'show' }), on, []).out, 0); assert.equal(mine.step(at(1, { got: true, card: 1 }), on, [{ e: 'got' }]).out, 0)
+})
+
+test('what she has seen lies there until she hits it: the same hand, the same nine', () => {
+  const mine = acting(book), { right, left, out, slide } = mine.step(at(3, { held: true, card: 0.6 }), on, []); mine.step(at(3, { phase: 'ouch' }), on, [{ e: 'caught' }])
+  assert.deepEqual(mine.struck(0), { right, left, out, slide }); assert.ok(out > 9 && mine.struck(3).out === out && mine.struck(9).out < 9)
 })
 
 test('in whole runs the hand is never late and never plays while she looks', () => {

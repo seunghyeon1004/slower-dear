@@ -16,7 +16,7 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
   master.gain.value = db(3); limit.threshold.value = -1.5; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.001; limit.release.value = 0.08
   soft.connect(master); loud.connect(master); master.connect(limit); limit.connect(out); out.connect(ctx.destination)
   out.gain.value = db(-1.5)                                                                  // the limiter of a browser makes up for what it takes away
-  let voices = [], who = '', ducked = false, tune = 0, tuneFrom = 0, laughing = false, dice = 1, before = { card: 0, doubt: 0, blink: false, draw: '', pose: '' }, marks = [0, 0, 0], covered = false, lit = false, runs = ['', ''], held = false, amused = 0, quiet = 0, playing = null, heard = 0, owed = []
+  let voices = [], who = '', ducked = false, tune = 0, tuneFrom = 0, laughing = false, dice = 1, before = { card: 0, doubt: 0, blink: false, draw: '' }, marks = [0, 0, 0], covered = false, lit = false, runs = ['', ''], held = false, amused = 0, quiet = 0, playing = null, heard = 0, owed = []
   /** @type {any} */ const beds = {}
   const chance = () => { dice = dice * 16807 % 2147483647; return dice / 2147483647 }
 
@@ -176,7 +176,7 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     if (v.blink && !before.blink) { if (v.held && v.card > TUNE.visible) hush(); else { organ(false); pot(false) } }
     stare(v); laughter(v); chuckle(v)
     if (quiet > 0 && (quiet -= DT) <= 0 && v.phase === 'play' && v.state === 'watch') pot(true)
-    if (v.stare && !covered && /freeze.-0/.test(p.right.pose)) { covered = true; all(values['your hand comes to rest during a stare'], { gain: who === 'tiny' || who === 'laugh' ? -7 : 0 }) }
+    if (v.stare && !covered && p.still) { covered = true; all(values['your hand comes to rest during a stare'], { gain: who === 'tiny' || who === 'laugh' ? -7 : 0 }) }
     if (p.draw !== before.draw) drawn(v, p)
     if (p.wink && !before.wink) for (const cue of kit.play.card) play({ ...cue, after: 0 })   // the eye under the next card blinks
     const speed = (v.card - before.card) * 60 / 0.49, pulling = speed > 0.1

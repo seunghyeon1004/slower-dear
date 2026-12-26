@@ -6,7 +6,6 @@ What the game must know about her (which drawing after which, and for how long) 
 """
 import json
 import re
-import runpy
 import shutil
 import sys
 from itertools import groupby, takewhile
@@ -171,7 +170,8 @@ def sister(name):
     if missing:
         print(name, 'stays out, missing', missing)
         return False
-    pictures = {p.stem: Image.open(p).convert('RGBA') for p in sorted(folder.glob('*.png')) if p.stem not in ('player', 'point', 'point_in')}
+    pictures = {p.stem: Image.open(p).convert('RGBA') for p in sorted(folder.glob('*.png')) if p.stem not in ('player', 'point', 'point_in', 'stage_sleeves')}
+    pictures |= {'standup_back': hands.close('106', name), 'standup_ours': Image.new('RGBA', pictures['01'].size, CLEAR)}  # she stands up behind our arms as they are today
     for n, d in anim.get('drawings', {}).items():
         if isinstance(d, dict) and 'browsFrom' in d:  # one drawing wears the brows of another
             strip = pictures[key(d['browsFrom'])].crop((144, 34, 183, 41))
@@ -199,13 +199,14 @@ def sister(name):
     return True
 
 
-# Top left corners on the grid. Cards never move: hands/acting.md, section 6. Deck, nine, next tangerine and arrow belong to the hands
-# of today and change with them: as soon as hands.json has `places`, they come from there.
-PLACES = {'own': [196, 134], 'hers': [160, 114], 'deck': [129, 131], 'nine': [129, 137], 'next': [92, 124], 'arrow': [183, 165]}
+# The cut-ins that show our own hand, one for each sister: hands/acting.md, section 9
+LARGE = {'1.png': '104', '2.png': '105'}
+# Top left corners on the grid, hands/acting.md, section 6. Cards never move. The arrow lies in front of the nine, between her card and ours
+PLACES = {'own': [196, 134], 'hers': [160, 114], 'next': [100, 119], 'arrow': [175, 157]}
 
 
 def things():
-    """What belongs to the player: hands, cards, one tangerine."""
+    """What lies on the table: cards, tangerines."""
     former = json.loads((ART / 'hands' / 'hands.json').read_text())
     atlas = Image.open(ART / 'hands' / 'hands.png').convert('RGBA')
 
@@ -213,19 +214,11 @@ def things():
         x, y, w, h = former['sprites'][i]
         return atlas.crop((x, y, x + w, y + h))
 
-    parts, poses = {}, {}
-    for pose, d in former['drawings'].items():
-        poses[pose] = {}
-        for part, i, x, y in d['layers']:
-            if part == 'tableCards':
-                poses[pose]['lift'] = 126 - y
-            elif part != 'scratcher':
-                parts[f'h{i}'] = cut(i)
-                poses[pose][part] = [f'h{i}', x, y]
-    deck = next(la for la in former['drawings']['rest0']['layers'] if la[0] == 'tableCards')
-    out = next(la for la in former['drawings']['pull8']['layers'] if la[0] == 'tableCards')
-    parts['deck'] = cut(deck[1])
-    nine = cut(out[1]).crop((38, 6, 70, 46))
+    def layer(pose, name):
+        return next((la for la in former['drawings'][pose]['layers'] if la[0] == name), None)
+
+    parts = {}
+    nine = cut(layer('pull8', 'tableCards')[1]).crop((38, 6, 70, 46))
     paper = nine.getpixel((16, 14))
     # The faces of all cards come from the one drawn nine: take tangerines away, never draw new ones.
     faces = {1: '4', 2: '26', 3: '246', 4: '0268', 5: '02468', 6: '023568', 7: '0234568', 8: '01235678', 9: '012345678'}
@@ -236,17 +229,14 @@ def things():
                 x, y = 4 + p % 3 * 9, 5 + p // 3 * 11
                 card.paste(paper, (x, y, x + 7, y + 9))
         parts[f'card{n}'] = card
-    point = ART / 'models' / 'queen' / 'anim'
-    for n in ('point_in', 'point'):
-        if (point / f'{n}.png').exists():
-            parts[n] = Image.open(point / f'{n}.png').convert('RGBA')
     rolls = ['flick2', 'flick3', 'flick4', 'flick5', 'pull-4', 'pull-3', 'pull-2', 'pull-1', 'pull0']
-    path = [[f'h{la[1]}', la[2], la[3]] for p in rolls for la in former['drawings'][p]['layers'] if la[0] == 'bait']
-    save('things', {'sprites': pack(parts, 'things'), 'places': {**PLACES, **former.get('places', {})}, 'poses': poses, 'shade': runpy.run_path(str(hands.TRACE / 'shadow.py'))['COLOURS'], 'path': path, 'fruit': list(dict.fromkeys(p[0] for p in [path[-1], *path]))})
+    path = [[f'fruit{la[1]}', la[2], la[3]] for la in (layer(p, 'bait') for p in rolls)]
+    parts |= {name: cut(int(name[5:])) for name, *_ in path}
+    save('things', {'sprites': pack(parts, 'things'), 'places': PLACES, 'path': path, 'fruit': list(dict.fromkeys(p[0] for p in [path[-1], *path]))})
 
 
 def hands_into(out):
-    """The new hands, as far as they are drawn."""
+    """Our hands, in four ages."""
     pictures, book = hands.ours()
     save('hands', {**book, 'sprites': pack(pictures, 'hands', out=out)}, out)
     print(len(pictures), 'pictures of our hands')
@@ -258,9 +248,10 @@ def films():
     cues = {**play['cutins'], **play['story'], **play['endings']}
 
     def piece(file, at):
-        name = file.resolve().relative_to(ART.resolve()).as_posix().replace('layers/', '')[:-4]
+        ours = file.parent.name == 'close'
+        name = f'close/{file.name}' if ours else file.resolve().relative_to(ART.resolve()).as_posix().replace('layers/', '')[:-4]
         if name not in pieces:
-            pieces[name] = Image.open(file).convert('RGBA')
+            pieces[name] = hands.close(*file.name.split()) if ours else Image.open(file).convert('RGBA')
         return [name, *at]
 
     def pile(folder, d):
@@ -288,8 +279,11 @@ def films():
         sound = cues.get(name, {})
         return {'shots': [shot(folder, d) for d in exposures], 'cues': sound.get('play', []), 'beds': sound.get('beds', {})}
 
+    def seen_by(who, d):
+        return {**d, 'layers': [f'close/{LARGE[file]} {who}' if file in LARGE else file for file in d['layers']]}
+
     folder = ART / 'cutins'
-    made = {name: film(folder, d['exposures'], name) for name, d in json.loads((folder / 'cutins.json').read_text())['sequences'].items()}
+    made = {name: film(folder, [seen_by(name.partition('-')[2], d) for d in scene['exposures']], name) for name, scene in json.loads((folder / 'cutins.json').read_text())['sequences'].items()}
     cards = {}
     for part in STORY:
         folder = ART / 'story' / part
@@ -349,17 +343,17 @@ def sounds():
 
 if __name__ == '__main__':
     if waits := hands.waits():
-        print('our new hands: the game waits for', *waits)
+        sys.exit(f'our hands are not all drawn: {waits}')
+    if missing := hands.missing():
+        print('our hands: tones without lines, for these are not drawn yet:', *missing)
     if sys.argv[1:2] == ['hands']:
         hands_into(Path(sys.argv[2]))
         sys.exit()
     OUT.mkdir(exist_ok=True)
     ready = [n for n in SISTERS if sister(n)]
     things()
-    # The opening is drawn with the new hands: it waits for them, or the visitor would sit down with other hands than the ones that play
-    if not waits:
-        hands_into(OUT)
-        opening()
+    hands_into(OUT)
+    opening()
     films()
     sounds()
     save('sisters', ready)

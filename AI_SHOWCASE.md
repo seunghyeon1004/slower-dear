@@ -63,3 +63,9 @@ Outside JetBrains tools: a grey prototype of the rules in a plain page, played b
 Until now a wrong accusation cost tangerines, and a bot that points at every movement of her hands beat the one that looks what the hand holds. The new rule was written as tests first, in files created through `create_new_file`: her clean hand is shown, then her eyes, then her laughter, and only then the tangerines go. The tests found two mistakes of the first version. She went on chewing for the length of one drawing, and a stare could begin in the very step in which her own hand moved.
 
 The rule alone was not enough: the bot that points blindly still won more often than the reader, because her real trick always came first. Now an honest movement comes before it or after it by chance, and she does not reach for the card before both are done. In 1200 runs each, the reader who never flicks beats all four sisters in 16 of 100, with flicks in 21, and whoever points at everything in 9. `lint_files` over all changed files: no warning.
+
+## The new hands sit down at the table
+
+All 88 drawings of our hands are in the game, chosen by `src/acting.js` from the table in `tools/acting.json`; the packer (`tools/hands.py`) puts them on one sheet and makes the shadows. The two large pictures of the blow and the one of standing up are built from three layers each. All files were written with `create_new_file` and checked with `lint_files`, which found one unresolved name in a test.
+
+Photographing every drawing the first time the real page shows it found four mistakes that no test had seen: at the blow the nine vanished one step too early, in a lost show it stuck out by one pixel, the hands were missing at the choice between staying and standing up, and the arrow of the first lesson was half hidden. The first two have a test now. 120 visitors one after the other: no message in the console, 2.7 MB of memory.

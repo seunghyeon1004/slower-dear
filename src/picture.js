@@ -2,7 +2,7 @@
 // tools/reader.mjs plays from it and gets nothing else. So whatever wins there can be won by looking.
 import { DT, TUNE, onButton } from './rules.js'
 import { sister, BEAT } from './sister.js'
-import { hands } from './hands.js'
+import { acting } from './acting.js'
 
 // The road starts at the first sister from whom on everybody has her drawings
 export const first = books => TUNE.sisters.name.findIndex((_, i, all) => all.slice(i).every(name => books[name]))
@@ -14,12 +14,12 @@ const LESSONS = ['pull', 'still', 'let', 'flick']                             //
 
 /**
  * @param {Object<string, import('./sister.js').Book>} books
- * @param {Object<string, import('./hands.js').Pose>} poses
+ * @param {any} hands
  * @param {Object<string, { stay: Array, hand: Array, blink?: Array }>} cards  the next sister under her card
  * @param {{ hold?: boolean, calm?: boolean }} [ways]  hold: down pulls, up holds still, leaving the card lets go. calm: reduced motion
  */
-export function picture(books, poses, cards = {}, { hold = false, calm = false } = {}) {
-  const mine = hands(poses), known = new Set()
+export function picture(books, hands, cards = {}, { hold = false, calm = false, turn = 0 } = {}) {
+  const mine = acting(hands, turn), known = new Set()
   let her = null, name = '', own = 0, told = { pile: 0, heap: 0 }, due = 0, bitten = false, warning = ''
 
   // What you have done once, you are never told again
@@ -95,8 +95,8 @@ export function picture(books, poses, cards = {}, { hold = false, calm = false }
     const { who, hit = -1, act, over, say = [] } = shot, draw = shot.draw ?? (hit < 0 ? up : books[who].contact), mouth = ['you', 'chew'].includes(act)
     return {
       ...table, ...(who ? face(who, draw) : {}), hit, over, say, bare: !who, film: act, beat,
-      ...(shots.some(s => s.act === 'strike') ? { right: mine.struck(beat) } : {}),
-      word: mouth ? warning : '', lead: -1, tap: null, choice: null, slap: false, moving: null, point: '',
+      ...(shots.some(s => s.act === 'strike') ? { ...mine.struck(beat), patches: [] } : {}),
+      word: mouth ? warning : '', lead: -1, tap: null, choice: null, slap: false, moving: null,
     }
   }
   // The last word is hers: she looks at you from close up. said: so many lines of it

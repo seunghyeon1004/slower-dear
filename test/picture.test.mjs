@@ -8,7 +8,7 @@ import { kinds, never } from '../tools/bots.mjs'
 import { director, reel } from '../src/film.js'
 import { packed, run } from '../tools/reader.mjs'
 
-const table = await packed(), { sheets, books, poses, sprites, from } = table
+const table = await packed(), { sheets, books, hands, from } = table
 const plain = draw => draw.replace(/_.*/, '')
 
 function watch(each, seeds = 40) { // every kind of player, every step
@@ -70,11 +70,11 @@ test('a press jumps to the light, or to the end, and never into the hit', () => 
   r.step(true); assert.equal(r.shot.act, 'turn')
 })
 
-test('every drawing and every pose that is asked for is there, or its plain one is', () => {
+test('every drawing that is asked for is there, or its plain one is, and of our hands every one with its shadow', () => {
   watch((p, v, last, where) => {
     assert.ok(sheets[p.name].sprites[p.draw] || sheets[p.name].sprites[plain(p.draw)], where)
-    for (const hand of [p.left, p.right]) assert.ok(poses[hand.pose], `${where}, hand ${hand.pose}`)
-    if (p.point) assert.ok(sprites[p.point], where)
+    for (const hand of [p.left, p.right]) if (hand) assert.ok(hands.sprites[`${p.name} ${hand}`] && hands.sprites[`shadow ${hand}`], `${where}, hand ${hand}`)
+    for (const drop of p.patches) assert.ok(hands.sprites[`${p.name} ${drop}`], `${where}, ${drop}`)
   }, 15)
 })
 

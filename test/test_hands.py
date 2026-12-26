@@ -57,8 +57,33 @@ class Hands(unittest.TestCase):
                 again.paste(sheet.crop((u, v, u + w, v + h)), (x, y))
                 self.assertTrue((np.array(again)[solid(picture)] == np.array(picture)[solid(picture)]).all() and (solid(again) == solid(picture)).all(), name)
 
-    def test_the_game_has_none_of_them_before_all_are_approved(self):
-        self.assertEqual((pack.OUT / 'hands.png').exists(), not hands.waits())
+    def test_the_years_lie_on_skin_and_nowhere_else(self):
+        for n in hands.files().keys() - set(hands.DROP):
+            if n > hands.LAST:
+                continue
+            young, drawn = np.array(self.pictures[f'tiny {n}']), {s: np.array(self.pictures[f'{s} {n}']) for s in MASTERS}
+            skin = hands.where(young, *hands.SKIN)
+            for sister, old in drawn.items():
+                self.assertTrue((solid(old) == solid(young)).all(), f'{sister} {n}: another outline')
+                other = (old != young).any(-1) & ~skin
+                self.assertLessEqual(int(other.sum()), 5 if sister == 'queen' else 0, f'{sister} {n}: more than the stitch')
+
+    def test_every_sister_sees_the_same_large_hand_in_another_age(self):
+        for number in ('104', '105', '106'):
+            young, *older = [np.array(hands.close(number, sister)) for sister in MASTERS]
+            skin = hands.where(np.array(Image.open(hands.TRACE / 'close' / f'{number}_hand.png').convert('RGBA')), *hands.SKIN)
+            for sister, old in zip(list(MASTERS)[1:], older):
+                changed = (old != young).any(-1)
+                self.assertTrue(changed[skin].any(), f'{number} {sister}')
+                if number != '106':  # behind our arms every sister has her own room
+                    self.assertLessEqual(int((changed & ~skin).sum()), 20 if sister == 'queen' else 0, f'{number} {sister}: more than the stitch')
+
+    def test_all_drawings_are_there(self):
+        self.assertEqual(hands.waits(), [])
+
+    def test_all_lines_are_there(self):
+        if missing := hands.missing():
+            self.skipTest(f'tones only, for these lines are not drawn yet: {missing}')
 
 
 if __name__ == '__main__':

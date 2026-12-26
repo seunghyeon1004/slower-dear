@@ -1,4 +1,4 @@
-// Does the picture tell the truth? A player who gets nothing but the picture: names of drawings, the poses of the hands, the numbers on the table.
+// Does the picture tell the truth? A player who gets nothing but the picture: names of drawings, the drawings of the hands, the numbers on the table.
 // eyes() turns that into the little a person would understand of it, and the bots of bots.mjs play on that instead of on the rules.
 //   node tools/reader.mjs [seeds]     how they do beside the same bots who are told everything
 import { view, AT, TUNE } from '../src/rules.js'
@@ -11,7 +11,8 @@ const SECOND = 60, BEAT = 5
 /** @param {Object<string, import('../src/sister.js').Book>} books */
 const BLANK = { gaze: AT.deck, state: 'watch', chew: true, pile: 0, price: 1, flicks: 0, doubt: 0 } // before the first hand
 const LOST = ['SHE WINS', 'LAST WARNING', 'OUT!']
-export function eyes(books) {
+export function eyes(books, hands) {
+  const flat = hands.fear.flatMap(act => act.right.map(([n]) => n)), pulls = [...hands.pull, ...hands.fist, ...flat, ...hands.relief.right.map(([n]) => n)], hides = hands.tuck.right.map(([n]) => n)
   let phase = 'play', since = 0, early = false, stop = -1, waited = 0, hand = 0, flicks = 0, name = '', off = false, calm = false, bitten = false, coming = false, going = false, shown = false, stare = false, bite = 0, reach = 0, act = null, got = false, rolling = false, last = BLANK
   const base = name => /^\d/.test(name) ? name.replace(/_.*/, '') : name                       // 12_chew is still the look of 12
   return p => {
@@ -42,13 +43,13 @@ export function eyes(books) {
     if (act && !act.white && b.cheat.rub.some(([n]) => n === draw)) act = { ...act, kind: 1, white: true }
 
     // ---- the hands and the table
-    const pose = p.right.pose, pulling = /^(pull[1-8]|freeze)/.test(pose), step = pulling ? Number(pose.match(/\d/)[0]) : 0
-    if (pose.startsWith('tuck')) got = true
+    const pulling = pulls.includes(p.right), step = Math.round(p.out / hands.out * 8)                         // an eighth of the card is as much as an eye can tell
+    if (hides.includes(p.right)) got = true
     const marks = [...b.stops.map(s => s.doubt), 1], low = marks[early && level === 1 ? 0 : level], sat = level === stop ? ++waited : waited = 0 // looking up from her work she skips stop one
     stop = level
     return last = {
       phase, pt: since / SECOND, hand, sister: TUNE.sisters.name.indexOf(p.name), pile: p.pile, price: Math.max(1, Math.round(p.pile * TUNE.price[Math.min(flicks, 2)])), flicks, flick: rolling || null,
-      card: pulling ? step === 1 ? 0.05 : Math.min(0.95, step / 8) : 0, held: pulling, got, reach: Math.min(1, reach / SECOND / TUNE.reach),
+      card: pulling ? step <= 1 ? 0.05 : Math.min(0.95, step / 8) : 0, held: pulling, got, reach: Math.min(1, reach / SECOND / TUNE.reach),
       gaze: off ? AT.right : AT.deck, shut: false, blink: coming, state: off ? 'away' : stare ? 'stare' : 'watch', stare,
       chew: stare ? bite <= b.stare[1] * BEAT + 1 : !b.lies || calm || bitten, doubt: stare && level >= 0 ? Math.min(marks[level + 1], low + 0.8 * sat / SECOND) : stare ? 0.5 : 0, act,                                              // the longer she sits at one stop, the nearer the next
     }
@@ -59,10 +60,10 @@ export function eyes(books) {
  * One run without a page
  * @param {Object} kind  one of the bots
  * @param {number} seed
- * @param {{ books: any, poses: any, films: any, cards?: any, from: number, told?: boolean, each?: function(Object, Object, Object, Object): void, hold?: boolean, turn?: number, enter?: function(Object): number, toTheEnd?: boolean }} options  told: plays from the rules; each: sees every step; toTheEnd: hears her last word too
+ * @param {{ books: any, hands: any, films: any, cards?: any, from: number, told?: boolean, each?: function(Object, Object, Object, Object): void, hold?: boolean, turn?: number, enter?: function(Object): number, toTheEnd?: boolean }} options  told: plays from the rules; each: sees every step; toTheEnd: hears her last word too
  */
 export function run(kind, seed, options) {
-  const { told = false, each = () => {}, toTheEnd = false, ...table } = options, guest = visit(seed, table), s = guest.run, see = eyes(table.books)
+  const { told = false, each = () => {}, toTheEnd = false, ...table } = options, guest = visit(seed, table), s = guest.run, see = eyes(table.books, table.hands)
   let i = { ...AT.up, down: false }, seen = null
   const look = () => { guest.step(i); each(guest.scene, s, guest.seen, guest); seen = see(guest.scene) }
   look()
@@ -75,7 +76,7 @@ export function run(kind, seed, options) {
 export async function packed() {
   const { readFile } = await import('node:fs/promises'), load = async n => JSON.parse(await readFile(new URL(`../assets/${n}.json`, import.meta.url), 'utf8'))
   /** @type {any} */ const sheets = Object.fromEntries(await Promise.all((await load('sisters')).map(async n => [n, await load(n)]))), books = Object.fromEntries(Object.entries(sheets).map(([n, s]) => [n, s.book]))
-  return { sheets, books, from: first(books), ...await load('things'), ...await load('films').then(({ films, cards, sprites }) => ({ films, cards, pieces: sprites })) }
+  return { sheets, books, from: first(books), hands: await load('hands'), ...await load('things'), ...await load('films').then(({ films, cards, sprites }) => ({ films, cards, pieces: sprites })) }
 }
 
 const node = import.meta.filename ? (await import('node:process')).default : { argv: [] }                      // a page may import this file too
