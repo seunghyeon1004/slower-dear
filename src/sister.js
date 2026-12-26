@@ -9,9 +9,10 @@
 import { TUNE } from './rules.js'
 
 export const BEAT = 5 // steps of the rules in one drawing: sixty a second, twelve a second
-const FRONT = 'front', TURNED = 'turned', CHEAT = 'cheat', REACH = 'reach' // where she can be. The three stops of a stare are 0, 1 and 2
+const FRONT = 'front', TURNED = 'turned', CHEAT = 'cheat', REACH = 'reach', ASIDE = 'aside' // where she can be. The three stops of a stare are 0, 1 and 2
 const FALL = 0.1 // a mark of doubt that was passed stays passed until her doubt is so much lower
-const steps = lines => lines.map(([name, beats]) => [name, beats * BEAT])
+const steps = line => line.map(([name, beats]) => [name, beats * BEAT])
+const around = (line, beat) => { let n = beat % line.reduce((sum, d) => sum + d[1], 0); return line.find(d => (n -= d[1]) < 0)[0] }
 
 /**
  * What tools/pack.py knows of one sister. A line is a list of [drawing, beats it stays]
@@ -31,7 +32,11 @@ const steps = lines => lines.map(([name, beats]) => [name, beats * BEAT])
  * @property {Array[]} snatch        line from a stop to away, after a flick
  * @property {Array[]} peel          her work, from in front
  * @property {Array[]} toAway        line
- * @property {Array[]} back          line, from away to the first stop
+ * @property {Array[]} back          line, from away to the first stop, with her warning in it
+ * @property {Array[]} [laugh]       line, round and round: laugh does not turn away, she shuts her eyes
+ * @property {string} [follow]       only her eyes go with your tangerine, not her head
+ * @property {string} [slap]         the drawing in which her hand shakes the table
+ * @property {string[]} dark         her eyes before the lamp is on: open, shut
  * @property {Array[]} home          line, from away to her work
  * @property {Array[]} reach         line
  * @property {Array[]} strike        line
@@ -68,13 +73,14 @@ export function sister(book) {
     const out = v.held && v.card > TUNE.visible
     if (v.state === 'watch' || v.state === 'stare') return out && at !== FRONT ? 0 : FRONT   // stare without one: the nine is gone, and she still looks
     if (v.blink) return out ? 0 : FRONT
+    if (v.state === 'follow' && book.follow) return ASIDE
     // an honest scratch is drawn only while her eyes are truly off you: all her drawings of it look away
     return v.act && v.chew && book.cheat ? CHEAT : TURNED
   }
 
   // the drawings in between
   function way(a, b, v) {
-    const stop = typeof a === 'number', off = a === TURNED || a === CHEAT, warned = v.blink ? 0 : 1 // no blink before it: she was pretending, and is here at once
+    const stop = typeof a === 'number', off = a === TURNED || a === CHEAT, warned = v.blink || book.laugh ? 0 : 1 // no blink before it: she was pretending, and is here at once. A laugh stops dead instead
     if (typeof b === 'number') {
       if (stop) return a < b ? between.slice(a, b).flat() : between.slice(b, a).flat().reverse()
       return off ? [...book.back.slice(warned), ...between.slice(0, b).flat()] : []
@@ -83,6 +89,7 @@ export function sister(book) {
       const go = stop ? (v.state === 'follow' ? book.snatch : book.off[a]) : off ? [] : book.toAway
       return b === CHEAT ? [...go, ...book.cheat.in] : go
     }
+    if (b === ASIDE) return []
     if (b === FRONT) return stop ? book.drop[a] : off ? book.home.slice(warned) : a === REACH ? book.reach : []
     if (b === 'sit') return [...book.sit, [stops[1].at, 1]]
     return b === 'glare' ? [[stops[1].at, 1]] : book[b]                                     // reach, strike, joy, stand
@@ -104,6 +111,7 @@ export function sister(book) {
       return [bite ? stops[at].chew : stops[at].at, 0]
     }
     if (at === TURNED) {
+      if (book.laugh) return [around(book.laugh, beat), 0]
       if (!v.chew) return [book.away, 0]                                                    // a lie holds everything still, not only her jaw
       const strip = book.strips.length > 1 ? book.strips[[0, 0, 0, 0, 0, 1, 1, 2, 2, 2][beat % 10]] : ''
       return [(biting(beat) ? book.bite : book.away) + strip, 0]
@@ -111,11 +119,10 @@ export function sister(book) {
     if (at === CHEAT) {
       const { rub, out: [last] } = book.cheat, rest = (v.act.time - v.act.t - (v.act.kind ? TUNE.sisters.blink[v.sister] : 0)) * 60 / BEAT
       if (rest <= last[1]) return [last[0], 0]
-      let n = beat % rub.reduce((sum, d) => sum + d[1], 0)
-      const [name] = rub.find(d => (n -= d[1]) < 0)
-      return [v.act.white ? name : name + '_clean', 0]
+      return [around(rub, beat) + (v.act.white ? '' : '_clean'), 0]
     }
     if (at === REACH) return [book.reaching, 0]
+    if (at === ASIDE) return [book.follow, 0]
     if (at !== FRONT) return [now, 0]                                                       // the last drawing of a scene stays
     const [name, beats] = book.peel[dish++ % book.peel.length]
     if (name.startsWith('04')) peels = Math.min(2, peels + 1)                               // she pats one more peel onto the stack

@@ -46,11 +46,10 @@ export function picture(books, poses) {
     const { draw, peels } = her.step(v), book = books[name], beat = beats(v.pt), open = v.phase === 'show' || v.phase === 'choice', said = word(v, draw)
     const hit = v.phase === 'ouch' ? beat - book.contact : -1
     return {
-      name, draw, peels, hit, portrait: book.portrait.includes(draw), dark: draw.startsWith('40'), phase: v.phase, beat,
+      name, draw, peels, hit, portrait: book.portrait.includes(draw), dark: book.dark.includes(draw), full: v.phase === 'over' && book.stand.some(([n]) => n === draw), phase: v.phase, beat,
       ...mine.step(v, pointer, events),
       pile: told.pile, heap: told.heap, moving: due > 0 && due < 0.5 && v.pile !== told.pile ? { from: v.pile < told.pile ? 'pile' : 'heap', beat: 6 - beats(due) } : null,
-      own: open && (v.phase === 'choice' || beat > 5) ? v.mine : own, hers: open ? v.hers : 0, slap: v.phase === 'show' && (beat < 1 || beat === 5),
-      lure: v.act?.kind === 3 ? v.act.t / v.act.time : -1,
+      own: open && (v.phase === 'choice' || beat > 5) ? v.mine : own, hers: v.hers, slap: v.phase === 'show' && (beat < 1 || beat === 5),
       word: said, lead: said === 'PULL' ? [0, 1, 3, 6, 8, 8, 8, 8][beats(v.t) % 8] : -1, key: !!v.stare && !known.flick && v.pile > v.price,
       choice: v.phase === 'choice' ? pointer : null, score: v.phase === 'over' ? v.pile : null,
     }

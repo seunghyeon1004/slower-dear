@@ -67,9 +67,9 @@ export function stage(g, art) {
     if (right.out > 0 || p.lead >= 0) thing('card9', DECK.x + (right.out || 4 + p.lead), DECK.y + 6)
     thing('deck', DECK.x, DECK.y - right.lift)
     if (p.roll >= 0) rolling(p.roll); else if (p.pile > 0 && !p.hers) thing(things.fruit[0], NEXT.x, NEXT.y)
-    if (p.lead >= 0) write(g, '>', DECK.x + 54 + p.lead, DECK.y + 12, '#ffda48')
     hand('left', { ...left, slide: 0 }, -18, 25)
     if (p.point && things.sprites[p.point]) thing(p.point, 0, 0); else hand('right', right, 24, 22)
+    if (p.lead >= 0) write(g, '>', DECK.x + 54 + p.lead, DECK.y + 12, '#ffda48')
   }
 
   function plate(text, y, colour) {
@@ -81,12 +81,11 @@ export function stage(g, art) {
     const name = find(p.draw), base = p.draw.replace(/_(chew|clean|jaw)$/, ''), over = [p.draw, name, base].map(n => n + '_over').find(n => sheet.sprites[n])
     const number = name.slice(0, 2), front = sheet.book.front.includes(name.replace(/_.*/, '')), jump = sheet.jump[p.hit]
     her('stage_back'); her(name)
-    if (jump) for (const [n, x, y] of jump) her(n, x, y); else her('stage_table')
+    if (jump) for (const [n, x, y] of jump) her(n, x, y); else her(name === sheet.book.slap ? 'stage_slap' : 'stage_table')
     her('shadow' + number, 90, 109)
     if (p.peels) her('peels' + p.peels, 146, 98)
     her(sheet.steam[Math.floor(steam / 20) % sheet.steam.length], 247, 69)
     if (!front && over) her(over)
-    if (p.lure >= 0) thing(things.fruit[Math.floor(p.lure * 12) % things.fruit.length], 184 + 150 * p.lure, 97)
     heap(HEAP, p.heap); heap(PILE, p.pile - 1)
     if (p.moving) for (let i = 0; i < 3; i++) if (p.moving.beat - i >= 0) rolling(p.moving.beat - i, p.moving.from === 'heap')
     cards(p); hands(p)
@@ -104,6 +103,7 @@ export function stage(g, art) {
   function draw(p) {
     sheet = art.sisters[p.name]; steam++
     if (p.dark) { g.fillStyle = INK; g.fillRect(0, 0, 320, 180); her('dark'); her(find(p.draw)) }
+    else if (p.full) her(p.draw)
     else if (p.portrait) { her(sheet.sprites.stage_portrait ? 'stage_portrait' : 'wall'); her(p.draw) }
     else table(p)
     if (p.choice) {

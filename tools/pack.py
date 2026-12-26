@@ -6,24 +6,25 @@ What the game must know about her (which drawing after which, and for how long) 
 import json
 import re
 import shutil
-from itertools import groupby
+from itertools import groupby, takewhile
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 HOME = Path(__file__).resolve().parents[1]
 ART = HOME.parent / 'animation'
 SOUND = HOME.parent / 'direction' / 'sound'
 OUT = HOME / 'assets'
 SISTERS = ['tiny', 'laugh', 'champion', 'queen']
-NEEDED = ['Peel', 'Away', 'Back', 'Let go', 'Strike', 'Reach']
+NEEDED = ['Peel', ('Away', 'Laugh'), 'Back', 'Let go', 'Strike', 'Reach', 'Sit down']  # one of a pair is enough
+DARK = [('dark_open', 'dark_shut'), ('eyes_open', 'eyes_shut'), ('40', '40_shut')]        # her eyes before the lamp is on
 CLEAR = (0, 0, 0, 0)
 
 
 def key(n):
     """3 -> 03, '16b' -> 16b, '3b' -> 03b: the way the files are named."""
-    digits = ''.join(c for c in str(n) if c.isdigit())
-    return digits.zfill(2) + str(n)[len(digits):]
+    digits, rest = re.match(r'(\d*)(.*)', str(n)).groups()
+    return (digits.zfill(2) if digits else '') + rest
 
 
 def pack(pictures, name, width=1024):
@@ -62,10 +63,11 @@ def ticks(anim):
     if 'frames' in anim:
         return [next(layer[0] for layer in frame if layer[0] not in ('stage_back', 'wall')) for frame in anim['frames']]
     names, since = [], 0
+    chews = {*anim.get('peelJawTicks', []), *(i for i, j in enumerate(anim.get('jawTrack', [])) if type(j) is int)}
     for i, n in enumerate(anim['shot']):
         since = since + 1 if i and anim['shot'][i - 1] == n else 0
         chewing = since in anim['drawings'][str(n)].get('chewTicks', [])
-        names.append(key(n) + ('_chew' if chewing else ''))
+        names.append(key(n) + ('_chew' if chewing else '_jaw' if i in chews and n in anim['states']['Peel'] else ''))
     return names
 
 
@@ -80,17 +82,26 @@ def book(anim, has, rhythm):
         return [key(n), h if isinstance(h, int) else 2]
 
     def line(numbers):
-        return [held(n, numbers[:i].count(n)) for i, n in enumerate(numbers)]
+        pairs = []
+        for i, n in enumerate(numbers):
+            patches = anim.get('drawings', {}).get(str(n), {}).get('patches')  # tiny's eyes cross behind her glasses in four steps
+            pairs += [[Path(p).stem, h] for p, h in zip(patches, holds[str(n)])] if patches else [held(n, numbers[:i].count(n))]
+        return pairs
 
     film = ticks(anim)
-    away, back, let_go = states['Away'], states['Back'], states['Let go']
-    warn, half, one, step, two, elbow, grip, three = back
-    leaving = [n for n in let_go if n not in back and n != away[2]]
-    off = leaving if leaving[-1] == away[1] else away[:2]
+    laughs = 'Laugh' in states  # she does not turn away, she laughs with her eyes shut, and stops dead
+    away, back, let_go = states['Laugh' if laughs else 'Away'], states['Back'], states['Let go']
+    *warn, one, step, two, elbow, grip, three = back
+    turned = warn[0] if laughs else away[2]
+    enter = away[:away.index(turned)]
+    leaving = [n for n in let_go if n not in back and n != turned]
+    off = leaving if leaving[-1] == enter[-1] else enter
+    tell = line(warn)[-2::-1] if 'reverseTell' in anim.get('variants', {}) else []  # and back the same way
     branches, variants = anim.get('branches', {}), anim.get('variants', {})
     # Let go of the card and she goes on watching: no drawing on the way home may show her eyes leaving you.
     home = branches.get('Let go after drop') or [grip, elbow, *variants['cardDropped']]
     drop = [n for n in home[:-1] if n not in away and n != leaving[0]]
+    dark = next(list(pair) for pair in DARK if pair[0] in has)
     settle = [n for n in drop if n not in (grip, elbow)]
     first = film.index(key(states['Strike'][0]))
     strike = film[first:first + 35]
@@ -98,39 +109,48 @@ def book(anim, has, rhythm):
     chew = anim.get('chew', {})
     cheat = states.get('Cheat', [])
     rub = cheat[1:-1] if len(cheat) > 4 else cheat[1:2]
+    bite = jaw.get('away') or jaw.get('Away')
     return {
         'lies': bool(states.get('Lie')), 'stare': rhythm,
-        'peel': runs(film[:film.index(key(away[0]))]),
-        'toAway': line(away[:2]), 'away': key(away[2]), 'bite': key(jaw.get('away') or jaw['Away']),
+        'peel': runs(takewhile(lambda n: n not in (key(away[0]), key(states.get('Follow', [0])[0])), film)),
+        'toAway': line(enter), 'away': key(turned), 'bite': key(bite) if bite else '',
+        'laugh': [[key(n), h] for n, h in zip(away, anim['stateHolds']['Laugh'])][len(enter):] if laughs else None,
+        'follow': key(states['Follow'][0]) if 'Follow' in states else None, 'slap': key(away[-1]) if laughs else None,
         'gaps': jaw.get('awayGaps') or jaw['gaps'],
-        'strips': [s for s in ('', '_2', '_3') if key(away[2]) + s in has],
-        'back': line([warn, half]), 'home': line([warn, away[1]]),
+        'strips': [s for s in ('', '_2', '_3') if key(turned) + s in has],
+        'back': line(warn), 'home': line([warn[0], enter[-1]]),
         'stops': [{'at': key(n), 'chew': chew.get(str(n), key(n)), 'doubt': s.get('doubt', 0)}
                   for n, s in zip((one, two, three), anim['stops'])],
         'between': [line([step]), line([elbow, grip])],
-        'off': [line(branches['Let go from one'][:-1] if branches else leaving), line(leaving), line([grip, elbow, *leaving])],
-        'snatch': line([off[0], away[1]]),
+        'off': [[*line(branches['Let go from one'][:-1] if branches else leaving), *tell], [*line(leaving), *tell], [*line([grip, elbow, *leaving]), *tell]],
+        'snatch': line([off[0], enter[-1]]),
         'drop': [line([step, *[n for n in settle if n != step]]), line(settle), line([grip, elbow, *settle])],
         'strike': runs(strike), 'contact': strike.index(key(states['Strike'][2])),
         'portrait': [key(n) + s for n in states['Strike'][-2:] for s in ('', '_chew') if key(n) + s in has],
         'reach': line(states['Reach'][:1]), 'reaching': key(states['Reach'][1]),
         'cheat': {'in': line(cheat[:1]), 'rub': [held(n, rub[:i].count(n)) for i, n in enumerate(rub)], 'out': [held(cheat[1 + len(rub)])]} if cheat else None,
         'joy': line(states.get('Joy', [])),
-        'sit': [['40', 1], ['40_shut', 1], ['41', 4]] if '40_shut' in has else [],
-        'stand': line(states.get('Stand up', [])),
-        'front': [key(n) for n in [*states['Strike'][:4], *states['Reach'], *states.get('Stand up', [])] if n not in states['Peel']],
+        'dark': dark, 'sit': [*[[n, 1] for n in dark], *line(states['Sit down'][-2:-1])],
+        'stand': [['up1', 1], ['up2', 1], ['up3', 1], ['up4', 17]],
+        'front': [key(n) for n in [*states['Strike'][:4], *states['Reach']] if n not in states['Peel'] and n not in back],
     }
 
 
 def jump(anim, has):
     """The bowl for nine twelfths after the hit: every tangerine in the air, each landing in its own time."""
-    if 'frames' in anim:
+    frames = anim.get('frames') or anim.get('layers')
+    if frames:
         hit = ticks(anim).index(key(anim['states']['Strike'][2]))
-        return [[layer for layer in anim['frames'][hit + t] if str(layer[0]).startswith(('fruit', 'rim', 'stage_bowl'))] for t in range(9)]
+        flight = [[[*layer, 0, 0][:3] for layer in frames[hit + t] if str(layer[0]).startswith(('fruit', 'rim', 'stage_bowl', 'stage_flight'))] for t in range(9)]
+        return [layers or None for layers in flight]
     flight = []
     for t in range(1, 9):
         layers = [['stage_flight', 0, 0]]
         for f in anim['fruit']:
+            if t < f['land'] and 'air' in f:
+                image, x, y = f['air'][t - 1]
+                layers.append([Path(image).stem, x, y])
+                continue
             u = min(1, t / f['land'])
             arc = 4 * u * (1 - u)
             layers.append([f['image'], f['x'] + round(f['drift'] * arc), f['y'] - round(f['height'] * arc)])
@@ -144,7 +164,8 @@ def sister(name):
     if not file.exists():
         return False
     anim = json.loads(file.read_text())
-    missing = [n or f'the state {s}' for s in NEEDED for n in anim['states'].get(s, [None]) if n is None or not (folder / f'{key(n)}.png').exists()]
+    asked = [next((s for s in need if s in anim['states']), need[0]) if isinstance(need, tuple) else need for need in NEEDED]
+    missing = [n or f'the state {s}' for s in asked for n in anim['states'].get(s, [None]) if n is None or not (folder / f'{key(n)}.png').exists()]
     if missing:
         print(name, 'stays out, missing', missing)
         return False
@@ -153,8 +174,22 @@ def sister(name):
         if isinstance(d, dict) and 'browsFrom' in d:  # one drawing wears the brows of another
             strip = pictures[key(d['browsFrom'])].crop((144, 34, 183, 41))
             pictures[key(n)].alpha_composite(strip, (144, 34))
+    # Cheeks that move while she peels lie over whatever her hands are doing
+    if 'jaw04' in pictures:
+        cheeks = pictures['jaw04']
+    else:
+        cheeks = Image.new('RGBA', pictures['01'].size, CLEAR)
+        cheeks.paste(pictures['05'], mask=ImageChops.difference(pictures['05'], pictures['01']).convert('RGB').convert('L').point(lambda v: 255 if v else 0))
+    for n in {n for n in ticks(anim) if n.endswith('_jaw')} - pictures.keys():
+        pictures[n] = Image.alpha_composite(pictures[n[:2]], cheeks)
+    for i, layers in enumerate(frame for n in anim['states']['Stand up'] for frame in anim['standUpLayers'][str(n)]):
+        full = Image.new('RGBA', pictures['01'].size, CLEAR)
+        for layer in layers:
+            full.alpha_composite(pictures[Path(layer).stem])
+        pictures[f'up{i + 1}'] = full
+    pictures = {k: im for k, im in pictures.items() if not k.startswith('standup')}
     # The loop of her chewing in a stare is cut to this beat: down so many drawings, up so many
-    beat = json.loads((SOUND / 'play' / 'play.json').read_text())['events']['chew']['in a stare']['jaw'].get(name, 'for 2, up for 3')
+    beat = json.loads((SOUND / 'play' / 'play.json').read_text())['events']['chew']['in a stare']['jaw'].get(name, 'for 1, up for 0')  # laugh holds her grin open
     rhythm = [int(n) for n in re.search(r'for (\d+), up for (\d+)', beat).groups()]
     steam = sorted((k for k in pictures if k.startswith('steam')), key=lambda k: int(k[5:]))
     save(name, {'sprites': pack(pictures, name), 'book': book(anim, pictures, rhythm), 'steam': steam, 'jump': jump(anim, pictures)})
