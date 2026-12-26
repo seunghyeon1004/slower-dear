@@ -78,6 +78,19 @@ test('a line that stands on the screen stays where it is when another one comes'
   assert.ok(['SIXTY YEARS', 'SLOWER, DEAR.', 'BEST TODAY!', 'DON\'T TELL THE NEXT ONE.'].every(text => words.has(text)) && [...words].some(text => /^WE SAW/.test(text)), [...words].join(' '))
 })
 
+test('under the last words nothing of the picture looks out: they stand on the frame, or on the edge of the screen, and the longest of them stays inside the frame', () => {
+  const g = paper(), draw = on(g), names = new Set(), seconds = new Set(), frame = 177, results = new Set()                                                                                      // the first row of cutins/3 at the bottom
+  const plates = p => { g.boxes.length = 0; draw(p); return g.boxes.filter(([, , , high]) => high === 22) }
+  for (const [kind, from, stand] of [['saver', 0, never], ['careful', 0, never], ['careful', 0, after(1)], ['reader', 0, after(1)], ['reader', 3, never]]) for (let seed = 1; seed <= 30; seed++) run({ ...kinds[kind], stand }, seed, { ...table, from, enter: () => 3, toTheEnd: true, each: p => {
+    if (p.lines.length && p.film !== 'end' && !results.has(p.lines.length)) { const [, y, , high] = plates(p).at(-1); assert.equal(y + high, 180, p.lines.join(' ')); results.add(p.lines.length) }
+    if (p.film !== 'end' || !p.lines[1] || names.has(p.name) && seconds.has(p.lines[1])) return
+    const [upper, lower] = plates(p); names.add(p.name); seconds.add(p.lines[1])
+    assert.equal(lower[1] + lower[3], frame, `${p.name}: ${p.lines[1]}`); assert.ok(upper[1] + upper[3] >= lower[1])
+    const [[x, , wide]] = plates({ ...p, lines: ['YOU CHEATED 12 TIMES.', 'WE SAW 12.'] }); assert.ok(x > 2 && x + wide < 318)
+  } })
+  assert.equal(names.size, 4); assert.deepEqual([...results].sort(), [1, 2, 3]); assert.ok(['ARE YOU ILL, DEAR?', 'WE SAW IT.', 'WE SAW 4.', 'THE NINE?', 'THE NINES?'].every(text => seconds.has(text)), [...seconds].join(' '))
+})
+
 test('everything is drawn on whole pixels, or it smears', () => {
   const g = paper(), draw = on(g), taps = new Set()
   for (const kind of ['first', 'sharpSaver', 'sleeve']) for (let seed = 1; seed <= 12; seed++) run({ ...kinds[kind], stand: v => v.sister === seed % 4 }, seed, { ...table, each: (p, s, v) => {

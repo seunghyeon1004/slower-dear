@@ -8,6 +8,7 @@ import json
 import re
 import shutil
 import sys
+from functools import partial
 from itertools import groupby, takewhile
 from pathlib import Path
 
@@ -34,6 +35,13 @@ def key(n):
     return (digits.zfill(2) if digits else '') + rest
 
 
+def put(path, write):
+    """Written beside its place and then moved there: whoever reads meanwhile gets the old file or the new one, never half of one."""
+    new = path.with_name('.' + path.name)
+    write(new)
+    new.replace(path)
+
+
 def pack(pictures, name, width=1024, out=OUT):
     """Cuts the empty edges off, lays the rest out in rows, and remembers where each piece belongs in the picture."""
     pieces = {}
@@ -53,12 +61,12 @@ def pack(pictures, name, width=1024, out=OUT):
     sheet = Image.new('RGBA', (width, y + row), CLEAR)
     for u, v, im in seen.values():
         sheet.paste(im, (u, v))
-    sheet.save(out / f'{name}.png', optimize=True)
+    put(out / f'{name}.png', lambda new: sheet.save(new, optimize=True))
     return places
 
 
 def save(name, data, out=OUT):
-    (out / f'{name}.json').write_text(json.dumps(data, separators=(',', ':')) + '\n')
+    put(out / f'{name}.json', lambda new: new.write_text(json.dumps(data, separators=(',', ':')) + '\n'))
 
 
 def runs(names):
@@ -329,7 +337,7 @@ def opening():
     read = json.JSONDecoder().raw_decode
     frames = read(page, page.index('frames=[') + 7)[0]
     cues = read(page, page.index('cues={') + 5)[0]
-    shutil.copy(ART / 'opening' / 'opening.png', OUT / 'opening.png')
+    put(OUT / 'opening.png', lambda new: shutil.copy(ART / 'opening' / 'opening.png', new))
     again = int(re.search(r'cues\.title\+2 \? (\d+)', page).group(1))
     save('opening', {'frames': frames, 'cues': cues, 'again': again})
 
@@ -344,7 +352,7 @@ def sounds():
     found = [*sorted((SOUND / 'play' / 'sounds').glob('*.wav')), *sorted((SOUND / 'sounds').glob('*.wav')),
              SOUND / 'opening' / 'once.wav', SOUND / 'opening' / 'loop.wav']
     for f in found:
-        shutil.copy(f, out / f.name)
+        put(out / f.name, partial(shutil.copy, f))
     for f in out.glob('*.wav'):  # what the director has taken back
         if f.name not in {g.name for g in found}:
             f.unlink()

@@ -59,6 +59,19 @@ class Hands(unittest.TestCase):
                 again.paste(sheet.crop((u, v, u + w, v + h)), (x, y))
                 self.assertTrue((np.array(again)[solid(picture)] == np.array(picture)[solid(picture)]).all() and (solid(again) == solid(picture)).all(), name)
 
+    def test_whoever_reads_while_we_pack_gets_a_whole_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+
+            def write(size):
+                pack.save('a', pack.pack({'a': Image.new('RGBA', (size, size), 'red')}, 'a', out=out), out)
+                return {f.name: f.read_bytes() for f in out.iterdir()}
+            old = write(5)
+            with open(out / 'a.png', 'rb') as sheet, open(out / 'a.json', 'rb') as book:
+                new = write(50)
+                self.assertEqual({'a.png': sheet.read(), 'a.json': book.read()}, old)
+            self.assertNotEqual(new, old)
+
     def test_the_years_lie_on_skin_and_nowhere_else(self):
         for n in hands.files().keys() - set(hands.DROP):
             if n > hands.LAST:

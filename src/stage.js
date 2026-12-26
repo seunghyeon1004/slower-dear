@@ -157,7 +157,8 @@ export function stage(g, art) {
     if (p.tap) tap(p.tap)
     if (p.word) words(p.word)
     for (const [text, x, y] of p.say) plate(text, y, '#fff2ce', x)
-    p.lines.forEach((line, i) => line && plate(line, 178 - (p.lines.length - i) * 20, i ? '#ffda48' : '#fff2ce'))
+    const floor = p.film === 'end' ? 177 : 180                                               // the lowest line stands on the frame of the close-up or on the edge of the screen, or her white collar looks out below it
+    p.lines.forEach((line, i) => line && plate(line, floor + 3 - (p.lines.length - i) * 21, i ? '#ffda48' : '#fff2ce'))
   }
   // For the people who run the table
   const note = text => plate(text, 6, HOT)
