@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { TUNE } from '../src/rules.js'
 import { board } from '../src/board.js'
 import { ending, reel } from '../src/film.js'
+import { BEAT } from '../src/sister.js'
 import { visit } from '../src/visit.js'
 import { kinds, after, never } from '../tools/bots.mjs'
 import { packed, run } from '../tools/reader.mjs'
@@ -31,6 +32,20 @@ test('what she says at the end is true, and only who keeps something gets a plac
     assert.ok(said.has(r.cheats === 1 ? 'WE SAW IT.' : r.cheats ? `WE SAW ${r.cheats}.` : 'ARE YOU ILL, DEAR?')); assert.equal(said.has('3RD TODAY'), r.score > 0); assert.deepEqual(entered, r.score ? [r.score] : [])
   }
   assert.deepEqual([...ends].sort(), ['all', 'out', 'up'])
+})
+
+test('whoever reaches the last sister and has cheated is asked one more thing, after her count and never together with it, and nobody else is', () => {
+  const asked = nines => ['WHO GAVE YOU', nines].join(' '), seen = new Set(), all = [...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(seed => [seed, 0]), ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(seed => [seed, 3])]
+  for (const kind of ['saver', 'honest', 'careful']) for (const [seed, from] of all) for (const stand of [after(1), never]) {
+    const twelfths = new Map(); let longest = 0
+    const r = run({ ...kinds[kind], stand }, seed, { ...table, from, toTheEnd: true, each: (p, s, v, guest) => { longest = guest.seconds; if (p.film === 'end' && !guest.film) { const text = p.lines.join(' '); twelfths.set(text, (twelfths.get(text) ?? 0) + 1 / BEAT) } } })
+    const many = Math.min(2, r.cheats), long = r.met === 4, count = ['YOU NEVER CHEATED.', 'YOU CHEATED ONCE.', `YOU CHEATED ${r.cheats} TIMES.`][many], where = `${kind} ${seed} from ${from}: ${r.met} met, ${r.cheats} cheats`
+    const hers = `${count} ${['ARE YOU ILL, DEAR?', 'WE SAW IT.', `WE SAW ${r.cheats}.`][many]}`, question = asked(['', 'THE NINE?', 'THE NINES?'][many]), words = [...twelfths.keys()].filter(text => text && !/TANGERINE|NEXT ONE/.test(text)); seen.add(`${long ? 'long' : 'early'} ${many}`)
+    assert.deepEqual(words, [`${count} `, hers, ...(long && many ? [question] : [])], where)
+    assert.equal(Math.round(twelfths.get(`${count} `) + twelfths.get(hers)), long && many ? 34 : 40, where); if (long && many) assert.equal(Math.round(twelfths.get(question)), 20, where)
+    assert.ok(longest < 180, `${where}: ${longest} seconds`)
+  }
+  assert.deepEqual([...seen].sort(), ['early 0', 'early 1', 'early 2', 'long 0', 'long 1', 'long 2'])
 })
 
 test('one lesson at a time, in order, each gone for good once it is done, and none after the second sister', () => {
@@ -64,11 +79,14 @@ test('whoever has met the last sister sees the long end, won or lost, everybody 
     assert.equal(lines.has('DON\'T TELL THE NEXT ONE.'), kind !== 'early')
   }
   assert.ok(seen.early && seen.won && seen.lost, JSON.stringify(seen))
-  for (const [name, twelfths] of [['early', 48], ['lost', 81], ['won', 99]]) {
+  for (const [name, twelfths] of [['early', 48], ['lost', 116], ['won', 134]]) {
     const film = reel(ending(table.films, { met: name === 'early' ? 1 : 4, end: name === 'won' ? 'all' : 'out' })); let steps = 0
     assert.equal(film.shots.map(shot => shot.hold).reduce((sum, hold) => sum + hold), twelfths)
     while (!film.shot.say) { film.step(true); assert.ok(++steps < 30, `${name}: the words come late`) }
     film.step(true); assert.ok(film.done)
+    // Four hands push a nine under your deck, one after the other, and the last one stays
+    assert.deepEqual(film.shots.filter(shot => shot.act === 'home').map(shot => [shot.over[0][0].split('/').at(-1), shot.hold]), name === 'early' ? [] : [['T0', 7], ['T1', 2], ['T2', 2], ['T3', 3], ['L0', 3], ['L2', 2], ['L3', 3], ['C0', 3], ['C2', 2], ['C3', 2], ['F0', 3], ['F1', 2], ['F2', 2], ['F3', 9]])
+    if (name === 'early') assert.deepEqual(film.shots.map(shot => shot.hold), [2, 1, 1, 12, 3, 9, 20])
   }
 })
 

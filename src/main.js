@@ -58,7 +58,7 @@ function step(by) {
   if (!i.down || press) released = true                                                                 // the press that sat you down does not touch the cards
   guest.step(released ? { ...i, press } : { ...i, press, down: false })
   ears?.step(guest.seen, guest.scene, guest.events, guest.film)
-  if (guest.done || still > IDLE / DT) leave()                                                         // somebody has walked away in the middle of a hand
+  if (guest.done || still > IDLE / DT && guest.seen.phase !== 'over') leave()                          // somebody has walked away in the middle of a hand. The end needs no hand, and it does end
 }
 
 function draw() {
