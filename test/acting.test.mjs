@@ -51,10 +51,17 @@ test('you point at an honest hand: the finger curls, the hand turns up empty and
   assert.deepEqual(film(mine, long + 1, at(3, { phase: 'wrong' }), far, [{ e: 'wrong', hand: 0 }]), [[81, 6], [82, 8], [72, 2], [73, 2], [74, 7]])
 })
 test('what has an end comes to it: the sore wrist, the vain finger', () => {
-  const all = track => track.reduce((sum, [, n]) => sum + n, 0), rubs = book.sore[0], mine = acting(book); mine.step(at(1), far, []); mine.step(at(1, { phase: 'ouch' }), far, [{ e: 'caught' }])
+  const all = track => track.reduce((sum, [, n]) => sum + n, 0), rubs = { times: 1, ...book.sore[0] }, mine = acting(book); mine.step(at(1), far, []); mine.step(at(1, { phase: 'ouch' }), far, [{ e: 'caught' }])
   film(mine, all(book.shake.right) * book.shake.times + all(rubs.left) * rubs.times + 1, at(1, { phase: 'deal' }), far); assert.equal(mine.step(at(1, { phase: 'deal' }), far, []).right, book.rest.right[0][0])
   const vain = acting(book); vain.step(at(1), far, []); film(vain, all(book.show.right) + all(book.hug.right) + all(book.vain.right) + 1, at(1, { phase: 'show' }), far, [{ e: 'show', result: 'win', beaten: true }])
   assert.equal(vain.step(at(1, { phase: 'show' }), far, []).right, book.rest.right[0][0])
+})
+test('the hand that goes to the sore wrist comes from below, in one drawing more, and this takes no longer than before', () => {
+  const mine = acting(book), hit = at(1, { phase: 'deal' }), track = []; mine.step(at(1), far, []); mine.step(at(1, { phase: 'ouch' }), far, [{ e: 'caught' }])
+  film(mine, book.shake.right.length * book.shake.times, hit, far)
+  for (let i = 0; i < 20; i++) { const { left, shift } = mine.step(hit, far, []); track.push(`${left} ${shift}`); for (let j = 1; j < BEAT; j++) assert.equal(`${mine.step(hit, far, []).shift}`, `${shift}`) }
+  const rub = ['55 0,0', '55 0,0', '55 0,0', '56 0,0', '56 0,0', '56 0,0']
+  assert.deepEqual(track, ['55 -34,20', ...rub.slice(1), ...rub, ...rub, '2 0,0', '2 0,0'])
 })
 test('letting go, the nine, the show: every hold as in the table', () => {
   const mine = acting(book); mine.step(at(1, { held: true, card: 0.5 }), on, [])
@@ -82,8 +89,8 @@ test('the hand squares the deck twice against tiny, and never against the queen,
 })
 
 test('nothing but drawings of the table, and every one of them has its moment', () => {
-  const { about, out, nine, deck, next, between, against, again, dark, ...acts } = book, seen = new Set()
-  const all = new Set(listed(acts)); assert.ok(about && out && between && against && all.has(again) && nine && [...dark.under, ...deck, ...next].every(n => all.has(n)))
+  const { about, out, nine, deck, next, between, against, again, dark, above, ...acts } = book, seen = new Set()
+  const all = new Set(listed(acts)); assert.ok(about && out && between && against && above && all.has(again) && nine && [...dark.under, ...deck, ...next].every(n => all.has(n)))
   const look = ({ right, left, patches }) => { for (const n of [right, left, ...patches]) { assert.ok(!n || all.has(n), `no drawing ${n}`); seen.add(n) } }
   for (const where of [i => i, i => i.down ? i : far]) for (const kind of ['saver', 'novice', 'nopoint', 'pointer']) for (let seed = 1; seed <= 60; seed++) watch(kind, seed, look, where)
   // what the bots never do: load a finger over the pile, stand up. And the blow, which is a film
@@ -100,8 +107,8 @@ test('the fingers are where the nine is, to the pixel, and an open hand stays wh
 })
 
 test('what she has seen lies there until she hits it: the same hand, the same nine', () => {
-  const mine = acting(book), { right, left, out, slide } = mine.step(at(3, { held: true, card: 0.6 }), on, []); mine.step(at(3, { phase: 'ouch' }), on, [{ e: 'caught' }])
-  assert.deepEqual(mine.struck(0), { right, left, out, slide }); assert.ok(out > 9 && mine.struck(3).out === out && mine.struck(9).out < 9)
+  const mine = acting(book), { right, left, out, slide, shift } = mine.step(at(3, { held: true, card: 0.6 }), on, []); mine.step(at(3, { phase: 'ouch' }), on, [{ e: 'caught' }])
+  assert.deepEqual(mine.struck(0), { right, left, out, slide, shift }); assert.ok(out > 9 && mine.struck(3).out === out && mine.struck(9).out < 9)
 })
 
 test('in whole runs the hand is never late and never plays while she looks', () => {

@@ -1,5 +1,5 @@
 {
-  "about": "animation/hands/acting.md as data, as tools/hands.py puts it into hands.json. A track is a list of [drawing, hold in twelfths]; hold 0 stays; drawing 0 is nothing. An act runs `times` rounds of its longest track, a shorter one goes round inside it",
+  "about": "animation/hands/acting.md as data, as tools/hands.py puts it into hands.json. A track is a list of [drawing, hold in twelfths]; hold 0 stays; drawing 0 is nothing. Two numbers more move the drawing by so many px, right and down. An act runs `times` rounds of its longest track, a shorter one goes round inside it",
   "rest":   { "right": [[1, 0]], "left": [[2, 0]] },
   "come":   [5, 6, 7, 8],
   "feint":  [7, 6],
@@ -21,6 +21,7 @@
     { "right": [[32, 1], [33, 2], [34, 1], [33, 1]], "left": [[4, 0]] }
   ],
   "drop":   [[35, 1], [36, 1], [37, 0]],
+  "above":  { "laugh": ["19", "20", "21"] },
   "dark":   { "under": [28, 29, 30, 31], "box": [156, 164, 8, 3], "colour": "#80422d" },
   "relief": { "right": [[63, 4]], "near": true },
   "again":  12,
@@ -35,7 +36,7 @@
   "struck": [[51, 5], [52, 0]],
   "shake":  { "right": [[53, 1], [54, 1]], "times": 4 },
   "sore": [
-    { "right": [[57, 0]], "left": [[55, 3], [56, 3]], "times": 3, "front": "left" },
+    { "right": [[57, 0]], "left": [[55, 1, -34, 20], [55, 2], [56, 3], [55, 3], [56, 3], [55, 3], [56, 3]], "front": "left" },
     { "right": [[58, 10], [59, 4]], "left": [[0, 0]] }
   ],
   "show":   { "right": [[60, 5], [61, 1], [62, 1]] },

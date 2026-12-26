@@ -32,17 +32,17 @@ export function stage(g, art) {
   const blit = (from, name, x, y) => { const [u, v, w, h, dx, dy] = from.sprites[name]; g.drawImage(from.image, u, v, w, h, Math.round(x) + dx, Math.round(y) + dy, w, h) }
   const thing = (name, x, y) => blit(things, name, x, y)
 
-  // Our hands, by number, x px from where they are drawn
-  const ours = (name, x = 0) => blit(hands, name, x, 0)
+  // Our hands, by number, so many px from where they are drawn
+  const ours = (name, x = 0, y = 0) => blit(hands, name, x, y)
   // Their shadow is one flat colour. On darker wood it takes another one, so it is a small picture of its own for each
   const shades = new Map()
-  function shade(n, slide) {
+  function shade(n, dx, dy) {
     const [u, v, w, h, x, y] = hands.sprites[`shadow ${n}`], colour = hands.shade[sheet.name], key = n + colour
     if (!shades.has(key)) {
       const c = document.createElement('canvas'), dark = c.getContext('2d'); c.width = w; c.height = h
       dark.drawImage(hands.image, u, v, w, h, 0, 0, w, h); dark.globalCompositeOperation = 'source-in'; dark.fillStyle = colour; dark.fillRect(0, 0, w, h); shades.set(key, c)
     }
-    g.drawImage(shades.get(key), x + slide, y)
+    g.drawImage(shades.get(key), x + dx, y + dy)
   }
 
   // A drawing that is not made yet: the nearest one, said once
@@ -54,6 +54,11 @@ export function stage(g, art) {
     return near
   }
   const her = (name, x = 0, y = 0) => { if (sheet.sprites[name]) blit(sheet, name, x, y) }
+  // Only what of it lies to the right of the deck
+  function beyond(name) {
+    const [u, v, w, h, x, y] = sheet.sprites[name], [, , wide, , from] = hands.sprites.deck, cut = Math.max(0, from + wide - x)
+    if (cut < w) g.drawImage(sheet.image, u + cut, v, w - cut, h, x + cut, y, w - cut, h)
+  }
 
   // Many tangerines are shown by few: the number says how many, the heap says how it feels
   function heap({ x, y }, n) {
@@ -72,12 +77,15 @@ export function stage(g, art) {
     if (p.hers) thing(`card${p.hers}`, hers[0], hers[1] - (p.slap && p.beat < 1 ? 6 : 0))
   }
 
-  function shadows({ left, right, slide }) {
-    if (left) shade(left, 0)
-    if (right) shade(right, slide)
+  function shadows({ left, right, slide, shift }) {
+    if (left) shade(left, ...shift)
+    if (right) shade(right, slide, 0)
   }
   function fingers(p) {
-    for (const side of p.front === 'left' ? ['right', 'left'] : ['left', 'right']) if (p[side]) ours(`${p.name} ${p[side]}`, side === 'right' ? p.slide : 0)
+    for (const side of p.front === 'left' ? ['right', 'left'] : ['left', 'right']) {
+      const [x, y] = side === 'right' ? [p.slide, 0] : p.shift
+      if (p[side]) ours(`${p.name} ${p[side]}`, x, y)
+    }
   }
   function table(p) {
     const { left, right } = p, out = p.lead < 0 ? p.out : Math.max(p.out, 4 + p.lead), { under, box, colour } = hands.dark
@@ -112,17 +120,18 @@ export function stage(g, art) {
 
   function room(p) {
     const name = find(p.draw), base = p.draw.replace(/_(chew|clean|jaw)$/, ''), over = [p.draw, name, base].map(n => n + '_over').find(n => sheet.sprites[n])
-    const number = name.slice(0, 2), front = sheet.book.front.includes(name.replace(/_.*/, '')), jump = sheet.jump[p.hit]
+    const number = name.slice(0, 2), plain = name.replace(/_.*/, ''), jump = sheet.jump[p.hit]
+    const front = sheet.book.front.includes(plain), under = hands.above[p.name]?.includes(plain) // under: her right hand lies under our left one, while her stick lies over the other
     her('stage_back'); her(name)
     if (jump) for (const [n, x, y] of jump) her(n, x, y); else her(name === sheet.book.slap ? 'stage_slap' : 'stage_table')
     her('shadow' + number, 90, 109)
     if (p.peels) her('peels' + p.peels, 146, 98)
     her(sheet.steam[Math.floor(steam / 20) % sheet.steam.length], 247, 69)
-    if (!front && over) her(over)
+    if (over && (!front || under)) her(over)
     heap(HEAP, p.heap); heap(PILE, p.pile - 1)
     if (p.moving) for (let i = 0; i < 3; i++) if (p.moving.beat - i >= 0) rolling(p.moving.beat - i, p.moving.from === 'heap')
     shadows(p); cards(p); table(p)
-    if (front && over) her(over)
+    if (over && front) under ? beyond(over) : her(over)
     if (p.pile && !p.choice) write(g, String(p.pile), PILE.x, 126)
     write(g, String(p.heap), HEAP.x - 4, 114, '#ffdb96')
   }
@@ -147,7 +156,7 @@ export function stage(g, art) {
     if (p.tap) tap(p.tap)
     if (p.word) words(p.word)
     for (const [text, x, y] of p.say) plate(text, y, '#fff2ce', x)
-    p.lines.forEach((line, i) => plate(line, 178 - (p.lines.length - i) * 20, i ? '#ffda48' : '#fff2ce'))
+    p.lines.forEach((line, i) => line && plate(line, 178 - (p.lines.length - i) * 20, i ? '#ffda48' : '#fff2ce'))
   }
   // For the people who run the table
   const note = text => plate(text, 6, HOT)

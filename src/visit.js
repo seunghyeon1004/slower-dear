@@ -19,8 +19,8 @@ export function visit(seed, { books, hands, films, cards, from = 0, hold = false
   let film = null, table = null, scene = null, seen = view(run), events = [], was = false, steps = 0, up = ''
   let left = null, since = 0, sum = null, place = 0                                          // left: what is still to come after the last hand
 
-  // Nobody has to believe her: the number is true, and they have seen every one
-  const said = () => [times(sum.cheats), sum.cheats > 1 ? `WE SAW ${sum.cheats}.` : sum.cheats ? 'WE SAW IT.' : 'ARE YOU ILL, DEAR?'].slice(0, since < PAUSE * BEAT ? 1 : 2)
+  // Nobody has to believe her: the number is true, and they have seen every one. The second line has its place before it is said
+  const said = () => [times(sum.cheats), since < PAUSE * BEAT ? '' : sum.cheats > 1 ? `WE SAW ${sum.cheats}.` : sum.cheats ? 'WE SAW IT.' : 'ARE YOU ILL, DEAR?']
   const ranked = () => [...(place ? [`${sum.score} TANGERINE${sum.score === 1 ? '' : 'S'}`, place === 1 ? 'BEST TODAY!' : `${nth(place)} TODAY`] : []), ...(sum.met === TUNE.sisters.name.length ? ['DON\'T TELL THE NEXT ONE.'] : [])]
 
   function end(press) {

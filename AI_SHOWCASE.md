@@ -98,3 +98,9 @@ The test that a flick for an opening gains nothing now plays 3000 runs instead o
 The sisters have new hands, 58 drawings, packed under the same names. For the film every call that draws was written down, the packed pictures were laid together again from that list by a second program, and each frame was held against the result. That found two mistakes nobody had seen by eye. The small hand that says where to point stood on half a pixel and was smeared into stripes. And our own hand flickered on its way to the card: it feints there, back and forth, and a quick pointer drove it through those drawings thirty times a second. Now a feint is only for a pointer that takes its time, and each of its drawings stands a whole beat.
 
 Both have a test that failed before the change. Files were written with `create_new_file` and checked with `lint_files`, no warning.
+
+## What lies over what, once more
+
+Three things the film had shown. When the second sister strikes, her other hand lay on top of ours and hid a finger; now ours, with the deck, lies over it, while her stick still lies over our other hand, so one drawing of hers is laid down in two parts. The hand that goes to the sore wrist used to be there at once; now it comes from below in one drawing more, taken from the one that follows, so the gesture is as long as before. And the last words stand where they will stay: the first line no longer jumps up when the second one comes.
+
+Four new tests, on what the stage draws and in which order, failed before the change. `lint_files` found one argument in `src/stage.js` whose type did not fit; the line was rewritten, no warning is left.
