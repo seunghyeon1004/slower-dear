@@ -169,7 +169,7 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     who = v.name
     const now = clock(); voices = voices.filter(o => o.end > now)
     if (film) { cut(film, list); duck(); return }
-    if (playing) { playing = null; bed('steam', v.end !== 'all'); if (v.phase !== 'play') pot(false); list = [...owed, ...list] }
+    if (playing) { playing = null; bed('steam', true); if (v.phase !== 'play') pot(false); list = [...owed, ...list] }
     if (!lit) { lit = true; bed('steam', true) }
     for (const e of list) event(e, v, list)
     if (v.blink && !before.blink) { if (v.held && v.card > TUNE.visible) hush(); else { organ(false); pot(false) } }

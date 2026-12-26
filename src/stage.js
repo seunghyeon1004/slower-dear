@@ -81,9 +81,9 @@ export function stage(g, art) {
     g.fillStyle = INK; g.fillRect(Math.round(x - wide / 2), WORDS.y - 4, wide, lines.length * 18 + 4)
     lines.forEach((line, i) => write(g, line, x, WORDS.y + i * 18, colour))
   }
-  function plate(text, y, colour) {
-    const w = width(text) + 12, x = Math.round(160 - w / 2)
-    g.fillStyle = INK; g.fillRect(x, y - 4, w, 22); write(g, text, 160, y, colour)
+  function plate(text, y, colour, x = 160) {
+    const w = width(text) + 12
+    g.fillStyle = INK; g.fillRect(Math.round(x - w / 2), y - 4, w, 22); write(g, text, x, y, colour)
   }
 
   // What to touch: a small hand that taps it, or the key that does it
@@ -129,8 +129,8 @@ export function stage(g, art) {
     }
     if (p.tap) tap(p.tap)
     if (p.word) words(p.word)
-    p.lines.forEach((line, i) => plate(line, 138 + i * 20, i ? '#ffda48' : '#fff2ce'))
-    if (p.score != null) plate(`${p.score} TANGERINE${p.score === 1 ? '' : 'S'}`, 162, HOT)
+    for (const [text, x, y] of p.say) plate(text, y, '#fff2ce', x)
+    p.lines.forEach((line, i) => plate(line, 178 - (p.lines.length - i) * 20, i ? '#ffda48' : '#fff2ce'))
   }
   // For the people who run the table
   const note = text => plate(text, 6, HOT)

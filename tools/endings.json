@@ -1,0 +1,47 @@
+{
+  "end-early": { "sound": {"of": "under-table", "until": 4}, "exposures": [
+    {"layers": ["story/photo/layers/black.png", "cutins/layers/call0.png"], "hold": 2, "action": "call"},
+    {"layers": ["story/photo/layers/black.png", "cutins/layers/call1.png"], "hold": 1, "action": "call"},
+    {"layers": ["story/photo/layers/black.png", "cutins/layers/call2.png"], "hold": 1, "action": "call"},
+    {"layers": ["story/why/E_faces.png"], "hold": 12, "action": "photo"},
+    {"layers": ["story/why/E_hands.png"], "hold": 3, "action": "photo"},
+    {"layers": ["story/why/E_lit.png"], "hold": 9, "action": "photo"},
+    {"layers": ["story/why/E_lit.png"], "hold": 20, "action": "word", "say": [["WHOSE HAND?", 72, 150]]}
+  ] },
+  "end-lost": { "sound": {"of": "under-table", "until": 4, "at": 12}, "exposures": [
+    {"layers": [], "hold": 3, "action": "joy", "her": "queen-38"},
+    {"layers": [], "hold": 7, "action": "joy", "her": "queen-39"},
+    {"layers": [], "hold": 2, "action": "joy", "her": "queen-38"},
+    {"layers": ["cutins/layers/queen-37.png", "cutins/layers/call0.png"], "hold": 2, "action": "call"},
+    {"layers": ["cutins/layers/queen-37.png", "cutins/layers/call1.png"], "hold": 1, "action": "call"},
+    {"layers": ["cutins/layers/queen-37.png", "cutins/layers/call2.png"], "hold": 1, "action": "call"},
+    {"layers": ["story/why/F0.png"], "hold": 3, "action": "home"},
+    {"layers": ["story/why/F1.png"], "hold": 1, "action": "home"},
+    {"layers": ["story/why/F2.png"], "hold": 1, "action": "home"},
+    {"layers": ["story/why/F3.png"], "hold": 5, "action": "home"},
+    {"layers": ["story/photo/layers/black.png", "cutins/layers/call2.png"], "hold": 1, "action": "photo"},
+    {"layers": ["story/why/E_lit.png"], "hold": 4, "action": "photo"},
+    {"layers": ["story/why/G.png"], "hold": 18, "action": "photo", "quiet": true},
+    {"layers": ["story/why/I.png"], "hold": 6, "action": "word", "say": [["SIXTY YEARS", 238, 112], ["ALREADY?", 238, 134]]},
+    {"layers": ["story/why/I.png"], "hold": 6, "action": "word", "say": [["SIXTY YEARS", 238, 112], ["ALREADY?", 238, 134]]},
+    {"layers": ["story/why/I.png"], "hold": 14, "action": "word", "say": [["SIXTY YEARS", 238, 112], ["ALREADY?", 238, 134], ["SLOWER, DEAR.", 238, 156]]}
+  ] },
+  "end-won": { "sound": {"of": "under-table", "until": 20}, "exposures": [
+    {"layers": ["cutins/layers/queen-37.png", "cutins/layers/call0.png"], "hold": 2, "action": "slap"},
+    {"layers": ["cutins/layers/queen-37.png", "cutins/layers/call1.png"], "hold": 1, "action": "lift"},
+    {"layers": ["cutins/layers/queen-37.png", "cutins/layers/call2.png"], "hold": 1, "action": "edge"},
+    {"layers": ["cutins/4.png"], "hold": 5, "action": "pass", "quiet": true},
+    {"layers": ["cutins/5.png"], "hold": 5, "action": "lamp", "quiet": true},
+    {"layers": ["cutins/5.png", "cutins/6.png"], "hold": 6, "action": "caught looking", "quiet": true},
+    {"layers": ["story/why/F0.png"], "hold": 3, "action": "home"},
+    {"layers": ["story/why/F1.png"], "hold": 1, "action": "home"},
+    {"layers": ["story/why/F2.png"], "hold": 1, "action": "home"},
+    {"layers": ["story/why/F3.png"], "hold": 5, "action": "home"},
+    {"layers": ["story/photo/layers/black.png", "cutins/layers/call2.png"], "hold": 1, "action": "photo"},
+    {"layers": ["story/why/E_lit.png"], "hold": 4, "action": "photo"},
+    {"layers": ["story/why/G.png"], "hold": 18, "action": "photo", "quiet": true},
+    {"layers": ["story/why/I.png"], "hold": 6, "action": "word", "say": [["SIXTY YEARS", 238, 112], ["ALREADY?", 238, 134]]},
+    {"layers": ["story/why/I.png"], "hold": 16, "action": "word", "say": [["SIXTY YEARS", 238, 112], ["ALREADY?", 238, 134]]},
+    {"layers": [], "hold": 18, "action": "word", "her": "queen-26", "say": [["SLOWER, DEAR.", 160, 158]]}
+  ] }
+}

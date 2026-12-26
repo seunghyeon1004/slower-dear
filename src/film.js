@@ -6,9 +6,9 @@ import { BEAT } from './sister.js'
 const NAMES = TUNE.sisters.name, TWELFTH = BEAT * DT
 
 /**
- * @typedef {{ hold: number, act: string, who?: string, draw?: string, hit?: number, over: [string, number, number][] }} Shot
- *   hold: twelfths. act: what it is for. who, draw, hit: a sister at the table, her drawing (none: the one that is up), twelfths since her stick hit. over: pieces laid over it, and where
- * @typedef {{ shots: Shot[], cues: Object[], beds: Object<string, number[][]>, free?: number, marks?: number[] }} Film
+ * @typedef {{ hold: number, act: string, who?: string, draw?: string, hit?: number, over: [string, number, number][], say?: [string, number, number][] }} Shot
+ *   hold: twelfths. act: what it is for. who, draw, hit: a sister at the table, her drawing (none: the one that is up), twelfths since her stick hit. over: pieces laid over it, and where. say: words, their middle and their top
+ * @typedef {{ shots: Shot[], cues: Object[], beds: Object<string, number[][]>, free?: number, marks?: number[], final?: boolean }} Film
  *   cues, beds: as in play.json, seconds from the first drawing. A press from `free` on jumps to the next of `marks`, in twelfths
  */
 
@@ -37,13 +37,31 @@ function join(...films) {
   return all
 }
 
+/** @type {function(any, number, ...number): any} the film, and where a press leads */
+const press = (film, free, ...marks) => film && { ...film, free, marks: [...marks, long(film.shots)] }
+
+// Before the first hand, over her table: two seconds in which nothing has begun yet
+const ADVICE = press({ shots: [{ hold: 24, act: 'advice', who: NAMES[0], over: [], say: [['NEVER WATCH', 160, 8], ['YOUR OWN HAND.', 160, 28]] }], cues: [], beds: { steam: [[0, 2]] } }, 6)
+
+/**
+ * The film after the last word: one for whoever has met the last sister, lost or won, and a short one for everybody else. A press goes to its words, the next one past them
+ * @param {Object<string, Film>} films
+ * @param {{ end: string, met: number }} sum
+ * @returns {Film | null}
+ */
+export function ending(films, { end, met }) {
+  const film = films[`end-${met < NAMES.length ? 'early' : end === 'all' ? 'won' : 'lost'}`]
+  if (!film) return null
+  return press({ ...film, final: true }, 4, long(film.shots.slice(0, start(film, 'word'))))
+}
+
 /**
  * Which film follows what has just happened. A film without files is left out, and nothing waits for it
  * @param {Object<string, Film>} films  made by tools/pack.py
  * @param {number} turn                 so many runs were played at this machine: the first story ends another way each time
  */
 export function director(films, turn = 0) {
-  const press = (film, free, ...marks) => film && { ...film, free, marks: [...marks, long(film.shots)] }
+  let begun = false
   const story = name => { const ends = Object.keys(films).filter(f => f === name || f.startsWith(name + '-')); return films[ends[turn % ends.length]] }
 
   // She pulls the cord, the dark covers what we may see, then a corner of the dark bends up and the next one is there
@@ -55,19 +73,14 @@ export function director(films, turn = 0) {
     return press(join(cover, part(way, light)), long(way.shots.slice(0, dark - 2)), long(cover.shots))
   }
 
-  function end() {
-    const under = films['under-table'], answer = story('answer')
-    return under && press(answer ? join(under, answer) : under, 4, long(under.shots))
-  }
-
   /** @returns {Film | null} */
   return (events, v) => {
+    if (!begun) { begun = true; if (v.sister === 0) return ADVICE }
     for (const e of events) {
       if (e.e === 'caught') return press(films[`caught-${v.name}`], 8)                       // the hit itself cannot be pressed away
       if (e.e === 'found') return press(films[`found-${v.name}`], 5)
       if (e.e === 'sister') return change(NAMES[e.index - 1], e.name)
       if (e.e === 'stand') return press({ shots: [{ hold: 2, act: 'drop', who: v.name, over: [['cutins/call0', 0, 0]] }], cues: [], beds: { steam: [[0, 1]] } }, 0) // the corner of the card falls shut
-      if (e.e === 'over' && e.end === 'all') return end()
     }
     return null
   }

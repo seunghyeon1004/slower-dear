@@ -80,29 +80,29 @@ export function picture(books, poses, cards = {}, { hold = false, calm = false }
     if (due <= 0) told = { pile: v.pile, heap: v.heap }
     const { draw, peels } = her.step(v), beat = beats(v.pt), open = v.phase === 'show' || v.phase === 'choice', lesson = hint(v, draw)
     return {
-      ...face(name, draw), peels, hit: -1, over: [], bare: false, film: '', lines: [], phase: v.phase, beat,
+      ...face(name, draw), peels, hit: -1, over: [], bare: false, film: '', lines: [], say: [], phase: v.phase, beat,
       ...mine.step(v, pointer, events),
       pile: told.pile, heap: told.heap, moving: due > 0 && due < 0.5 && v.pile !== told.pile ? { from: v.pile < told.pile ? 'pile' : 'heap', beat: 6 - beats(due) } : null,
       own: open && (v.phase === 'choice' || beat > 5) ? v.mine : own, hers: v.hers, slap: v.phase === 'show' && (beat < 1 || beat === 5),
       word: word(v, lesson), lead: lesson !== 'pull' ? -1 : calm ? 8 : [0, 1, 3, 6, 8, 8, 8, 8][beats(v.t) % 8],
       tap: lesson === 'flick' || lesson === 'accuse' ? { at: lesson, keys: !!pointer.keys, down: !calm && beats(v.t) % 6 < 2 } : null,
-      choice: v.phase === 'choice' ? pointer : null, score: v.phase === 'over' ? v.pile : null, ...card(v, pointer),
+      choice: v.phase === 'choice' ? pointer : null, ...card(v, pointer),
     }
   }
 
   // One moment of a film: the table as it was, with her in the drawing of the film, or no table at all. up: the drawing that was up when it began
   function cut(table, { shot, beat, shots }, up) {
-    const { who, hit = -1, act, over } = shot, draw = shot.draw ?? (hit < 0 ? up : books[who].contact), mouth = ['you', 'chew'].includes(act)
+    const { who, hit = -1, act, over, say = [] } = shot, draw = shot.draw ?? (hit < 0 ? up : books[who].contact), mouth = ['you', 'chew'].includes(act)
     return {
-      ...table, ...(who ? face(who, draw) : {}), hit, over, bare: !who, film: act, beat,
+      ...table, ...(who ? face(who, draw) : {}), hit, over, say, bare: !who, film: act, beat,
       ...(shots.some(s => s.act === 'strike') ? { right: mine.struck(beat) } : {}),
-      word: mouth ? warning : '', lead: -1, tap: null, choice: null, score: null, slap: false, moving: null, point: '',
+      word: mouth ? warning : '', lead: -1, tap: null, choice: null, slap: false, moving: null, point: '',
     }
   }
   // The last word is hers: she looks at you from close up. said: so many lines of it
   function close(table, lines) {
     const { portrait } = books[table.name], you = portrait.filter(n => !n.includes('_')).at(-1)
-    return { ...table, ...face(table.name, you), over: [['cutins/3', 0, 0]], bare: false, film: 'end', lines, word: '', score: null, moving: null, tap: null, choice: null }
+    return { ...table, ...face(table.name, you), over: [['cutins/3', 0, 0]], say: [], bare: false, film: 'end', lines, word: '', moving: null, tap: null, choice: null }
   }
   return { step, cut, close }
 }

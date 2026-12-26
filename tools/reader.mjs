@@ -9,15 +9,16 @@ import { kinds, player, never } from './bots.mjs'
 const SECOND = 60, BEAT = 5
 
 /** @param {Object<string, import('../src/sister.js').Book>} books */
+const BLANK = { gaze: AT.deck, state: 'watch', chew: true, pile: 0, price: 1, flicks: 0, doubt: 0 } // before the first hand
 export function eyes(books) {
-  let phase = 'play', since = 0, early = false, stop = -1, waited = 0, hand = 0, flicks = 0, name = '', off = false, calm = false, bitten = false, coming = false, going = false, shown = false, stare = false, bite = 0, reach = 0, act = null, got = false, rolling = false, last = null
+  let phase = 'play', since = 0, early = false, stop = -1, waited = 0, hand = 0, flicks = 0, name = '', off = false, calm = false, bitten = false, coming = false, going = false, shown = false, stare = false, bite = 0, reach = 0, act = null, got = false, rolling = false, last = BLANK
   const base = name => /^\d/.test(name) ? name.replace(/_.*/, '') : name                       // 12_chew is still the look of 12
   return p => {
-    if (p.film) { phase = 'film'; since = 0; return { ...last, phase, stare: false, act: null, held: false, card: 0 } }   // nothing to do but watch
+    if (p.film) { if (p.film === 'advice') hand = -1; phase = 'film'; since = 0; return { ...last, phase, stare: false, act: null, held: false, card: 0 } }   // nothing to do but watch
     const b = books[p.name], draw = p.draw, plain = base(draw), has = line => line.some(([n]) => base(n) === plain)
     if (p.name !== name) { name = p.name; flicks = 0; off = calm = coming = stare = going = false }
     shown = !!p.hers && (shown || p.slap)          // her card may lie open from the start
-    const now = p.choice ? 'choice' : p.score != null ? 'over' : shown ? 'show' : 'play'
+    const now = p.choice ? 'choice' : p.lines.length || p.full ? 'over' : shown ? 'show' : 'play'
     if (now !== phase) { if (now === 'play') { hand++; got = false } phase = now; since = 0 } else since++
     if (p.roll >= 0 && !rolling) flicks++
     rolling = p.roll >= 0

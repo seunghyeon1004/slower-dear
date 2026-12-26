@@ -53,14 +53,14 @@ test('while a film runs the rules wait, and it always gives them back', () => {
   const names = new Set()
   for (let seed = 1; seed <= 60; seed++) {
     let frozen = null
-    run({ ...kinds.sharpSaver, stand: never }, seed, { ...table, turn: seed, each: (p, s, v, guest) => {
+    run({ ...kinds.sharpSaver, stand: never }, seed, { ...table, turn: seed, toTheEnd: true, each: (p, s, v, guest) => {
       if (guest.film && frozen !== null) assert.equal(s.t, frozen)
       frozen = guest.film ? s.t : null
       if (guest.film) names.add(p.film)
       for (const [piece] of p.over) assert.ok(table.pieces[piece], piece)
     } })
   }
-  for (const act of ['strike', 'you', 'nine', 'freeze', 'pull', 'story', 'turn', 'landing', 'caught looking']) assert.ok(names.has(act), `${act} was never shown`)
+  for (const act of ['strike', 'you', 'nine', 'freeze', 'pull', 'story', 'turn', 'landing', 'caught looking', 'home', 'photo', 'word']) assert.ok(names.has(act), `${act} was never shown`)
 })
 
 test('a press jumps to the light, or to the end, and never into the hit', () => {
@@ -99,6 +99,13 @@ test('every film has its sounds, they all lie in the box, and each ends with its
     for (const cue of film.cues) { assert.ok(kit.files.includes(cue.play), `${name}: ${cue.play}`); assert.ok(cue.after < long, `${name}: ${cue.play} after the end`) }
   }
   for (const cue of kit.play.card) assert.ok(kit.files.includes(cue.play))
+  // Whoever has met the last sister: nothing sounds while the photograph lies open, and the steam comes back with the line
+  for (const name of ['end-lost', 'end-won']) {
+    const { shots, cues, beds } = table.films[name], line = shots.findIndex(shot => shot.act === 'word'), from = i => shots.slice(0, i).reduce((sum, shot) => sum + shot.hold, 0) / 12
+    const open = from(line - 1), back = from(line), steam = s => beds.steam.some(([a, b]) => s > a && s < b)
+    assert.ok(steam(open - 0.05) && !steam(open + 0.05) && !steam(back - 0.05) && steam(back + 0.05), name)
+    assert.ok(cues.every(cue => cue.after < open), name)
+  }
 })
 
 // What the numbers in TUNE are for. All of it seen through the picture, films included. These may fail after a change of TUNE, and then the change was a bad one

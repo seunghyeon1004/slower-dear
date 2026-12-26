@@ -18,7 +18,7 @@ OUT = HOME / 'assets'
 SISTERS = ['tiny', 'laugh', 'champion', 'queen']
 EVERY = ['Peel', 'Back', 'Let go', 'Strike', 'Reach', 'Joy', 'Stand up']
 STATES = {'tiny': ['Away'], 'laugh': ['Laugh', 'Follow'], 'champion': ['Away', 'Lie', 'Cheat'], 'queen': ['Away', 'Cheat']}  # laugh never turns away
-STORY = {'door': {'1': 'after-tiny'}, 'photo': {'2': 'after-laugh', '3': 'after-champion', '4': 'answer'}}
+STORY = {'door': {'1': 'after-tiny'}, 'photo': {'2': 'after-laugh', '3': 'after-champion'}}
 CLEAR = (0, 0, 0, 0)
 
 
@@ -35,7 +35,7 @@ def pack(pictures, name, width=1024):
         box = im.getbbox() or (0, 0, 1, 1)
         pieces[k] = (im.crop(box), box)
     places, seen, x, y, row = {}, {}, 0, 0, 0
-    for k, (im, box) in sorted(pieces.items(), key=lambda p: -p[1][0].height):
+    for k, (im, box) in sorted(pieces.items(), key=lambda p: (-p[1][0].height, p[0])):  # by name too, or two runs give two files
         same = (im.size, im.tobytes())
         if same not in seen:
             if x + im.width > width:
@@ -239,6 +239,17 @@ def things():
     save('things', {'sprites': pack(parts, 'things'), 'places': {**PLACES, **hands.get('places', {})}, 'poses': poses, 'path': path, 'fruit': list(dict.fromkeys(p[0] for p in [path[-1], *path]))})
 
 
+def stand_in(file):
+    """For the one drawing of the end that is not made yet: the photograph, small, on bare wood."""
+    if file.stem != 'I':
+        raise FileNotFoundError(file)
+    print('stand-in for', file.name)
+    table = Image.new('RGBA', (320, 180), '#a85f39')
+    table.paste('#602b26', (22, 38, 150, 112))
+    table.paste(Image.open(file.with_name('G.png')).convert('RGBA').resize((124, 70), 0), (20, 34))
+    return table
+
+
 def films():
     """The films between the rules. What stands on the table is drawn live, so that heap, pile and room are the player's own; the rest are pieces."""
     play, pieces = json.loads((SOUND / 'play' / 'play.json').read_text()), {}
@@ -246,7 +257,8 @@ def films():
 
     def piece(file, at):
         name = file.resolve().relative_to(ART.resolve()).as_posix().replace('layers/', '')[:-4]
-        pieces.setdefault(name, Image.open(file).convert('RGBA'))
+        if name not in pieces:
+            pieces[name] = Image.open(file).convert('RGBA') if file.exists() else stand_in(file)
         return [name, *at]
 
     def pile(folder, d):
@@ -255,6 +267,9 @@ def films():
     def shot(folder, d):
         """One exposure: a sister at the table with her drawing, or nothing of the table, and what lies over it."""
         her, over = {}, []
+        if 'her' in d:  # a drawing of hers that needs no file of its own
+            who, _, drawing = d['her'].partition('-')
+            her = {'who': who, 'draw': drawing}
         for file, laid in zip(d['layers'], pile(folder, d)):
             who, _, drawing = Path(file).stem.partition('-')
             if who not in SISTERS or 'layers/dark.png' in d['layers']:
@@ -265,7 +280,7 @@ def films():
                 her = {'who': who}
             elif drawing != 'wall':
                 her = {'who': who, 'draw': drawing}
-        return {'hold': d['hold'], 'act': d.get('action', 'story'), **her, 'over': over}
+        return {'hold': d['hold'], 'act': d.get('action', 'story'), **her, 'over': over, **({'say': d['say']} if 'say' in d else {})}
 
     def film(folder, exposures, name):
         sound = cues.get(name, {})
@@ -280,6 +295,8 @@ def films():
             continue
         told = json.loads((folder / 'story.json').read_text())
         for n, scene in told['scenes'].items():
+            if n not in STORY[part]:
+                continue
             whole = scene['exposures']
             ends = scene.get('endings', {'': whole[-1:]})  # the last picture comes in several ways, by turns
             for end, last in ends.items():
@@ -287,6 +304,23 @@ def films():
                 made[name] = film(folder, whole[:-1] + last, name)
         for who, looks in told.get('card', {}).get('states', {}).items():
             cards[who] = {look: pile(folder, d) for look, d in looks.items()}
+    # The end. A list of our own until the drawing side has one: story/why/story.json with the same names goes before it
+    theirs = ART / 'story' / 'why' / 'story.json'
+    for name, scene in json.loads((theirs if theirs.exists() else HOME / 'tools' / 'endings.json').read_text()).items():
+        made[name] = film(ART, scene['exposures'], name)
+        if name in cues:
+            continue
+        # Until it has a sound of its own: the first `until` twelfths of another film, heard from `at` on, and the steam wherever a drawing is not `quiet`
+        lent = scene['sound']
+        late = lent.get('at', 0)
+        made[name]['cues'] = [{**c, 'on drawing': c['on drawing'] + late, 'after': round(c['after'] + late / 12, 3)} for c in made[lent['of']]['cues'] if c['on drawing'] < lent['until']]
+        steam, now = [], 0
+        for d in scene['exposures']:
+            if not d.get('quiet'):
+                steam.append([round(now / 12, 3), round((now + d['hold']) / 12, 3)])
+            now += d['hold']
+        made[name]['beds'] = {'steam': steam}
+    del made['under-table']  # it is part of the end now
     used = {name for f in made.values() for s in f['shots'] for name, *_ in s['over']} | {name for c in cards.values() for look in c.values() for name, *_ in look}
     save('films', {'sprites': pack({k: im for k, im in pieces.items() if k in used}, 'films'), 'films': made, 'cards': cards})
     print(len(made), 'films,', len(used), 'pieces')
