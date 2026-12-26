@@ -89,8 +89,8 @@ test('the hand squares the deck twice against tiny, and never against the queen,
 })
 
 test('nothing but drawings of the table, and every one of them has its moment', () => {
-  const { about, out, nine, deck, next, between, against, again, dark, above, ...acts } = book, seen = new Set()
-  const all = new Set(listed(acts)); assert.ok(about && out && between && against && above && all.has(again) && nine && [...dark.under, ...deck, ...next].every(n => all.has(n)))
+  const { about, out, nine, deck, next, between, against, again, dark, ...acts } = book, seen = new Set()
+  const all = new Set(listed(acts)); assert.ok(about && out && between && against && all.has(again) && nine && [...dark.under, ...deck, ...next].every(n => all.has(n)))
   const look = ({ right, left, patches }) => { for (const n of [right, left, ...patches]) { assert.ok(!n || all.has(n), `no drawing ${n}`); seen.add(n) } }
   for (const where of [i => i, i => i.down ? i : far]) for (const kind of ['saver', 'novice', 'nopoint', 'pointer']) for (let seed = 1; seed <= 60; seed++) watch(kind, seed, look, where)
   // what the bots never do: load a finger over the pile, stand up. And the blow, which is a film

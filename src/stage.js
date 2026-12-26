@@ -121,17 +121,17 @@ export function stage(g, art) {
   function room(p) {
     const name = find(p.draw), base = p.draw.replace(/_(chew|clean|jaw)$/, ''), over = [p.draw, name, base].map(n => n + '_over').find(n => sheet.sprites[n])
     const number = name.slice(0, 2), plain = name.replace(/_.*/, ''), jump = sheet.jump[p.hit]
-    const front = sheet.book.front.includes(plain), under = hands.above[p.name]?.includes(plain) // under: her right hand lies under our left one, while her stick lies over the other
+    const front = sheet.book.front.includes(plain), hit = sheet.book.hit.includes(plain)      // when she hits, our left hand and the deck lie over everything of hers, and her stick over our right hand
     her('stage_back'); her(name)
     if (jump) for (const [n, x, y] of jump) her(n, x, y); else her(name === sheet.book.slap ? 'stage_slap' : 'stage_table')
     her('shadow' + number, 90, 109)
     if (p.peels) her('peels' + p.peels, 146, 98)
     her(sheet.steam[Math.floor(steam / 20) % sheet.steam.length], 247, 69)
-    if (over && (!front || under)) her(over)
+    if (over && !front) her(over)
     heap(HEAP, p.heap); heap(PILE, p.pile - 1)
     if (p.moving) for (let i = 0; i < 3; i++) if (p.moving.beat - i >= 0) rolling(p.moving.beat - i, p.moving.from === 'heap')
     shadows(p); cards(p); table(p)
-    if (over && front) under ? beyond(over) : her(over)
+    if (over && front) her(over); else if (over && hit) beyond(over)
     if (p.pile && !p.choice) write(g, String(p.pile), PILE.x, 126)
     write(g, String(p.heap), HEAP.x - 4, 114, '#ffdb96')
   }

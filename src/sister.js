@@ -6,7 +6,7 @@
 // Her eyes and her mouth are the only interface, so one law stands above grace: a drawing never says "her eyes are off you" while the rules
 // see your hand, and her jaw moves exactly as long as `chew` is on. Where a graceful way home would break it, the way home is shorter.
 // A change of mind cuts the drawing that is up and starts the twelfths anew.
-import { TUNE } from './rules.js'
+import { DT, TUNE } from './rules.js'
 
 export const BEAT = 5 // steps of the rules in one drawing: sixty a second, twelve a second
 const FRONT = 'front', TURNED = 'turned', CHEAT = 'cheat', REACH = 'reach', ASIDE = 'aside' // where she can be. The three stops of a stare are 0, 1 and 2
@@ -42,6 +42,7 @@ const around = (line, beat) => { let n = beat % line.reduce((sum, d) => sum + d[
  * @property {Array[]} stand         line
  * @property {{ in: Array[], rub: Array[], out: Array[] }} cheat  lines
  * @property {string[]} portrait     drawings that fill the screen
+ * @property {string[]} hit          from the drawing before the hit to its end
  * @property {string[]} front        drawings whose hands lie over yours
  *
  * @param {Book} book
@@ -133,6 +134,7 @@ export function sister(book) {
       line = steps(way(here, to, v)); long = line.length; from = here; at = to; left = since = dish = 0
     }
     if (left > 0 && --left > 0) return { draw: now, peels }
+    if (v.laughs && v.laughs <= (BEAT - 1) * DT) return { draw: now, peels }                 // she stops within a beat: what is up stays, a new drawing would only flash
     if (line.length) { [now, left] = line.shift(); since = 0 } else { [now, left] = stay(v); since++ }
     return { draw: now, peels }
   }

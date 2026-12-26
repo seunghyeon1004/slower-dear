@@ -124,11 +124,11 @@ export const onHer = p => AT.hers.some(h => far(p, h) < TUNE.size.hand) || (Math
 export const price = s => Math.max(1, Math.round(s.pile * s.tune.price[Math.min(s.flicks, s.tune.price.length - 1)]))   // what the next flick costs
 const tangerine = ({ t, flight, arc }) => { const u = Math.min(1, t / flight); return { x: AT.pile.x + (AT.heap.x - AT.pile.x) * u, y: AT.pile.y + (AT.heap.y - AT.pile.y) * u - Math.sin(u * Math.PI) * arc } }
 
-// what can be seen. A false look away is not marked here: only her mouth gives it away
+// what can be seen. A false look away is not marked here: only her mouth gives it away. laughs: seconds until her laugh stops, for her drawings alone
 export const view = s => { const open = s.lesson === 'first' || s.phase === 'show' || s.phase === 'choice', { kind, at } = s.look
   return { phase: s.phase, pt: s.pt, t: s.t, end: s.end, hand: s.hand, sister: s.sis, name: s.her.name, road: s.road, strikes: s.strikes, pile: s.pile, heap: s.heap, price: price(s), flicks: s.flicks,
     mine: s.mine, hers: open ? s.hers : 0, got: s.got, card: s.card, held: s.held, eaten: 1 - Math.max(0, s.left) / s.her.play, reach: Math.min(1, s.reach / s.tune.reach), beaten: !!s.beaten, result: s.result,
-    state: kind === 'fake' || kind === 'rest' ? 'away' : kind, side: typeof at === 'string' ? at : '', gaze: { ...s.gaze }, shut: s.shut, blink: s.blink, chew: s.chew, doubt: s.doubt, stare: !!s.stare, ashamed: kind === 'shame',
+    state: kind === 'fake' || kind === 'rest' ? 'away' : kind, side: typeof at === 'string' ? at : '', gaze: { ...s.gaze }, shut: s.shut, blink: s.blink, chew: s.chew, doubt: s.doubt, stare: !!s.stare, ashamed: kind === 'shame', laughs: kind === 'laugh' ? s.look.left : 0,
     act: s.act && { hand: s.act.hand, kind: s.act.kind, t: s.act.t, time: s.act.time, white: s.act.real && s.act.t > s.tune.plain }, flick: s.flick && { n: s.flick.n, ...tangerine(s.flick) } } }
 
 // down on the card and moving, in any direction, pulls it. Down and still is the freeze. Letting go drops it, and is always safe.

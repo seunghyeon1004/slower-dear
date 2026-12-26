@@ -134,7 +134,8 @@ def book(anim, has, rhythm):
         'cheat': {'in': line(cheat[:1]), 'rub': [held(n, rub[:i].count(n)) for i, n in enumerate(rub)], 'out': [held(cheat[1 + len(rub)])]} if cheat else None,
         'joy': line(states.get('Joy', [])),
         'stand': [['up1', 1], ['up2', 1], ['up3', 1], ['up4', 17]],
-        'front': [key(n) for n in [*states['Strike'][:4], *states['Reach']] if n not in states['Peel'] and n not in back],
+        'hit': [key(n) for n in states['Strike'][:4] if n not in states['Peel'] and n not in back],
+        'front': [key(n) for n in dict.fromkeys(states['Reach']) if n not in states['Peel'] and n not in back],
     }
 
 

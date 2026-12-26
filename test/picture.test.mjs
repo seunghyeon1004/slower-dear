@@ -30,6 +30,20 @@ test('in a stare her eyes are on you, and her jaw goes only while the rules let 
   })
 })
 
+test('laugh stops dead in the very step in which the rules stop her. The drawing before it has stood its beat, and not a whole beat more than usual', () => {
+  const loop = books.laugh.laugh, shut = books.laugh.back[0][0]; let stood = 0, before = '', stops = 0, other = 0
+  watch((p, v, last, where, guest) => {
+    if (v.name !== 'laugh' || guest.film) return
+    if (last?.v.state === 'laugh' && v.state === 'watch' && v.blink) {
+      const draw = last.p.draw, usual = loop.find(([name], i) => name === draw && loop.at(i - 1)[0] === before) ?? [...loop, ...books.laugh.toAway].find(([name]) => name === draw)
+      stops++; if (draw !== shut) other++
+      assert.equal(p.draw, shut, where); assert.ok(stood >= BEAT && stood < (usual[1] + 1) * BEAT, `${where}: ${draw} had stood ${stood}`)
+    }
+    if (last?.p.draw === p.draw) stood++; else { stood = 1; before = last?.p.draw }
+  }, 100)
+  assert.ok(stops > 500 && other > 50, `${stops} stops, ${other} from another drawing`)
+})
+
 test('a lie is a head turned away that does not chew, and nothing else is', () => {
   let lies = 0, bites = 0
   watch((p, v, last, where) => {

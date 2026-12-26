@@ -32,19 +32,23 @@ const named = ({ list }, image, sprites) => list.flatMap(([from, u, v, , , x, y,
 })
 const shades = ({ list }, colour) => list.flatMap(([from, x, y], order) => from.g?.fillStyle === colour ? [{ order, x, y }] : [])
 
-test('where the table says so, our left hand and the deck lie over her right hand, and her stick still lies over our other hand', () => {
-  const g = paper(), draw = on(g), above = hands.above.laugh, seen = new Set(), acts = new Set(), { sprites } = table.sheets.laugh
-  const pieces = Object.fromEntries(above.map(n => [`${n}_over`, sprites[`${n}_over`]])), edge = hands.sprites.deck[4] + hands.sprites.deck[2]
-  for (let seed = 1; seed <= 40 && seen.size < above.length; seed++) run({ ...kinds.sharpSaver, stand: never }, seed, { ...table, each: p => {
-    if (p.name !== 'laugh' || p.bare || !above.includes(p.draw)) return
-    g.list.length = 0; draw(p); seen.add(p.draw); acts.add(p.film)
-    const hers = named(g, 'laugh', pieces), ours = named(g, 'hands', hands.sprites), last = name => ours.findLast(o => o.name === name)?.order ?? -1
-    const left = last(`laugh ${p.left}`), shade = shades(g, hands.shade.laugh)[0].order
-    assert.ok(hers.length && left > 0)
-    for (const { x, order } of hers) assert.ok(x < edge ? order < shade && order < last('deck') && order < left : order > last(`laugh ${p.right}`), `${p.draw} ${p.film}: a piece of her at ${x}`)
-    const [, , wide, , from] = pieces[`${p.draw}_over`]; assert.equal(Math.max(...hers.map(o => o.end)), from + wide, 'nothing of her is lost'); assert.equal(Math.min(...hers.map(o => o.x)), from)
-  } })
-  assert.deepEqual([...seen].sort(), above); assert.ok(acts.has('strike') && acts.has('follow-through'), [...acts].join(' '))
+test('from the drawing before the hit to its end nothing of hers lies over our left hand or the deck, and her stick lies over our right hand', () => {
+  const g = paper(), draw = on(g), scenes = {}
+  for (let seed = 1; seed <= 40 && Object.keys(scenes).length < 4; seed++) run({ ...kinds.sharpSaver, stand: never }, seed, { ...table, each: (p, s, v) => { if (v.phase === 'play') scenes[p.name] ??= p } })
+  assert.equal(Object.keys(scenes).length, 4)
+  for (const [name, p] of Object.entries(scenes)) {
+    const { book, sprites } = table.sheets[name], pieces = Object.fromEntries(Object.entries(sprites).filter(([n]) => n.endsWith('_over')))
+    for (const { act, who, draw: her = book.contact } of table.films[`caught-${name}`].shots) if (who && ['sink', 'smear', 'strike', 'follow-through', 'edge'].includes(act)) assert.ok(book.hit.includes(her), `${name}: ${act} ${her}`)
+    for (const her of book.hit) for (const left of hands.deck) for (const right of [28, 33, ...hands.struck.map(([n]) => n)]) {
+      const where = `${name} ${her} L${left} R${right}`; g.list.length = 0; draw({ ...p, draw: her, left, right })
+      const ours = named(g, 'hands', hands.sprites), last = like => ours.findLast(o => o.name === like).order, first = Math.min(last('deck'), last(`${name} ${left}`))
+      const over = named(g, name, pieces), whole = sprites[`${her}_over`], [, , wide, , from] = whole ?? [0, 0, 0, 0, 0]
+      for (const o of over) if (o.order > first) for (const [, , w, , x] of [hands.sprites.deck, hands.sprites[`${name} ${left}`]]) assert.ok(o.x >= x + w || o.end <= x, `${where}: a piece of her from ${o.x} to ${o.end}`)
+      if (from + wide > hands.sprites[`${name} ${right}`][4]) assert.ok(over.some(o => o.order > last(`${name} ${right}`) && o.end === from + wide), `${where}: her stick is not on top`)
+      if (whole) assert.equal(Math.min(...over.map(o => o.x)), from, `${where}: something of her is lost`)
+    }
+    for (const reach of book.front) { g.list.length = 0; draw({ ...p, draw: reach, left: hands.deck[0], right: 28 }); if (sprites[`${reach}_over`]) assert.ok(named(g, name, pieces).at(-1).order > named(g, 'hands', hands.sprites).at(-1).order, `${name} ${reach}: she reaches over our hand`) }
+  }
 })
 
 test('a hand that comes from outside takes its shadow along', () => {
