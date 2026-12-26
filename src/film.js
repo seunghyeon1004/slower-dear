@@ -1,14 +1,103 @@
-// The opening: 170 drawings to the title, then a loop of twenty-four seconds until somebody sits down.
+// Everything that plays by itself: the opening, and the films between the rules, which are the strike, what falls out of a sleeve,
+// the dark between two sisters with its story, and the end. While one of them runs, the rules wait. Pure: no page, no clock of its own.
+import { DT, TUNE } from './rules.js'
 import { BEAT } from './sister.js'
 
-export function film({ image, frames, cues, again }) {
-  let n = 0
+const NAMES = TUNE.sisters.name, TWELFTH = BEAT * DT
+
+/**
+ * @typedef {{ hold: number, act: string, who?: string, draw?: string, hit?: number, over: [string, number, number][] }} Shot
+ *   hold: twelfths. act: what it is for. who, draw, hit: a sister at the table, her drawing (none: the one that is up), twelfths since her stick hit. over: pieces laid over it, and where
+ * @typedef {{ shots: Shot[], cues: Object[], beds: Object<string, number[][]>, free?: number, marks?: number[] }} Film
+ *   cues, beds: as in play.json, seconds from the first drawing. A press from `free` on jumps to the next of `marks`, in twelfths
+ */
+
+const long = shots => shots.reduce((sum, shot) => sum + shot.hold, 0)
+const start = (film, act) => { const i = film.shots.findIndex(shot => shot.act === act); return i < 0 ? film.shots.length : i }
+
+/** Some shots of a film, with the sounds that belong to them */
+function part({ shots, cues, beds }, from, to = shots.length) {
+  const a = long(shots.slice(0, from)), b = a + long(shots.slice(from, to)), shift = a * TWELFTH
+  const cut = spans => spans.map(([on, off]) => [Math.max(on, shift) - shift, Math.min(off, b * TWELFTH) - shift]).filter(([on, off]) => off > on)
+  return {
+    shots: shots.slice(from, to),
+    cues: cues.filter(cue => cue['on drawing'] >= a && cue['on drawing'] < b).map(cue => ({ ...cue, after: cue.after - shift })),
+    beds: Object.fromEntries(Object.entries(beds).map(([id, spans]) => [id, cut(spans)])),
+  }
+}
+
+function join(...films) {
+  const all = { shots: [], cues: [], beds: {} }
+  for (const { shots, cues, beds } of films) {
+    const shift = long(all.shots) * TWELFTH
+    all.cues.push(...cues.map(cue => ({ ...cue, after: cue.after + shift })))
+    for (const [id, spans] of Object.entries(beds)) (all.beds[id] ??= []).push(...spans.map(span => span.map(s => s + shift)))
+    all.shots.push(...shots)
+  }
+  return all
+}
+
+/**
+ * Which film follows what has just happened. A film without files is left out, and nothing waits for it
+ * @param {Object<string, Film>} films  made by tools/pack.py
+ * @param {number} turn                 so many runs were played at this machine: the first story ends another way each time
+ */
+export function director(films, turn = 0) {
+  const press = (film, free, ...marks) => film && { ...film, free, marks: [...marks, long(film.shots)] }
+  const story = name => { const ends = Object.keys(films).filter(f => f === name || f.startsWith(name + '-')); return films[ends[turn % ends.length]] }
+
+  // She pulls the cord, the dark covers what we may see, then a corner of the dark bends up and the next one is there
+  function change(from, to) {
+    const way = films[`change-${from}-${to}`]; if (!way) return null
+    const tale = story(`after-${from}`), dark = start(way, 'shut') + 1, light = start(way, 'turn')
+    const pass = to === NAMES.at(-1) || !films['change-tiny-laugh'] ? part(way, light - 1, light) : part(films['change-tiny-laugh'], start(films['change-tiny-laugh'], 'pass'), start(films['change-tiny-laugh'], 'turn'))
+    const cover = tale ? join(part(way, 0, dark), tale, pass) : part(way, 0, light)
+    return press(join(cover, part(way, light)), long(way.shots.slice(0, dark - 2)), long(cover.shots))
+  }
+
+  function end() {
+    const under = films['under-table'], answer = story('answer')
+    return under && press(answer ? join(under, answer) : under, 4, long(under.shots))
+  }
+
+  /** @returns {Film | null} */
+  return (events, v) => {
+    for (const e of events) {
+      if (e.e === 'caught') return press(films[`caught-${v.name}`], 8)                       // the hit itself cannot be pressed away
+      if (e.e === 'found') return press(films[`found-${v.name}`], 5)
+      if (e.e === 'sister') return change(NAMES[e.index - 1], e.name)
+      if (e.e === 'stand') return press({ shots: [{ hold: 2, act: 'drop', who: v.name, over: [['cutins/call0', 0, 0]] }], cues: [], beds: { steam: [[0, 1]] } }, 0) // the corner of the card falls shut
+      if (e.e === 'over' && e.end === 'all') return end()
+    }
+    return null
+  }
+}
+
+/** @param {Film} film */
+export function reel(film) {
+  const last = long(film.shots); let n = 0
+  return {
+    ...film,
+    step(press) { n++; if (press && n >= film.free * BEAT) n = film.marks.find(mark => mark * BEAT > n) * BEAT || n },
+    get seconds() { return n * DT },
+    get beat() { return Math.floor(n / BEAT) },
+    get done() { return n >= last * BEAT },
+    get shot() { let left = Math.floor(n / BEAT); return film.shots.find(shot => (left -= shot.hold) < 0) ?? film.shots.at(-1) },
+  }
+}
+
+// The opening: dark but for the cord of the lamp until somebody pulls it, 170 drawings to the title, then a loop of twenty-four seconds until somebody sits down.
+const CORD = 1
+export function opening({ image, frames, cues, again }, dark = false) {
+  let n = dark ? CORD * BEAT : 0, waiting = dark
   const loop = frames.length - cues.title
   // On every later round the title does not land again, it only steams
   const frame = () => { const f = Math.floor(n / BEAT); if (f < frames.length) return frames[f]; const g = (f - cues.title) % loop; return g < 2 ? again : frames[cues.title + g] }
   return {
-    step: () => { n++ },
-    get seconds() { return n / 60 },
+    step() { if (!waiting) n++ },
+    get waiting() { return waiting },
+    pull() { waiting = false },
+    get seconds() { return n * DT },
     draw(g) { const f = frame(); g.drawImage(image, f % 10 * 320, Math.floor(f / 10) * 180, 320, 180, 0, 0, 320, 180) },
   }
 }

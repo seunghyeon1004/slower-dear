@@ -26,6 +26,11 @@ function set(text, colour) {
   }
   return c
 }
+// A small sign drawn in characters: # is its edge, o its inside
+export function stamp(g, rows, x, y, z = 1) {
+  rows.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ' ') { g.fillStyle = ch === '#' ? '#221521' : '#fff2ce'; g.fillRect(x + i * z, y + j * z, z, z) } }))
+}
+
 export function write(g, text, x, y, colour = '#fff2ce') { // centred on x, y at the top
   const id = colour + text
   if (!made.has(id)) made.set(id, set(text, colour))

@@ -1,4 +1,5 @@
-// Mouse, touch, pen and keyboard become the one input of the rules: { x, y, down, flick } in the 1280 x 720 space of TUNE.at.
+// Mouse, touch, pen and keyboard become the one input of the rules: { x, y, down, flick } in the 1280 x 720 space of TUNE.at,
+// and with it, for the picture and the films: press, anything went down since the last look, and keys, the keyboard was used last.
 //   mouse, pen   press and move; the other button flicks
 //   touch        one finger pulls, a second one flicks
 //   keyboard     right: pull, let go of the key: hold still, left: let go of the card, up: point at her, space: flick, enter: sit down, choose
@@ -30,8 +31,8 @@ export function input(canvas) {
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault()
     if (e.repeat) return
     held.add(e.code); struck.add(e.code); press = true
-    if (e.code === 'Space') { flick = true; return }
     keys ??= { on: false, right: 1 }
+    if (e.code === 'Space') flick = true
   })
 
   function typed(v) { // the keyboard moves a hand of its own
@@ -52,9 +53,6 @@ export function input(canvas) {
   }
 
   return {
-    pointer: p,
-    get typing() { return !!keys },
-    pressed() { const was = press; press = false; return was },
-    read(v) { const on = keys ? typed(v) : down || tap, i = { x: p.x, y: p.y, down: on, flick }; tap = flick = false; struck.clear(); return i },
+    read(v) { const on = keys ? typed(v) : down || tap, i = { x: p.x, y: p.y, down: on, flick, press, keys: !!keys }; tap = flick = press = false; struck.clear(); return i },
   }
 }

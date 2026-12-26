@@ -4,13 +4,19 @@ import { DT, TUNE } from './rules.js'
 
 const db = v => 10 ** (v / 20), FADE = 0.018, OFFBEAT = /near|strike|loop|chew$/
 
+/**
+ * @param {BaseAudioContext} ctx
+ * @param {any} kit                       assets/sounds.json
+ * @param {Map<string, AudioBuffer>} files
+ * @param {function(): number} [clock]
+ */
 export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
-  const { loops, drawings, values, events: on } = kit.play, said = new Set(), takes = new Map()
+  const { loops, drawings, values, events: on } = kit.play, { strike: lostHand } = on, said = new Set(), takes = new Map()
   const master = ctx.createGain(), limit = ctx.createDynamicsCompressor(), soft = ctx.createGain(), loud = ctx.createGain(), out = ctx.createGain()
   master.gain.value = db(3); limit.threshold.value = -1.5; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.001; limit.release.value = 0.08
   soft.connect(master); loud.connect(master); master.connect(limit); limit.connect(out); out.connect(ctx.destination)
   out.gain.value = db(-1.5)                                                                  // the limiter of a browser makes up for what it takes away
-  let voices = [], who = '', ducked = false, tune = 0, tuneFrom = 0, laughing = false, dice = 1, before = { card: 0, doubt: 0, blink: false, draw: '', pose: '' }, marks = [0, 0, 0], covered = false, lit = false, runs = ['', ''], held = false, amused = 0, quiet = 0
+  let voices = [], who = '', ducked = false, tune = 0, tuneFrom = 0, laughing = false, dice = 1, before = { card: 0, doubt: 0, blink: false, draw: '', pose: '' }, marks = [0, 0, 0], covered = false, lit = false, runs = ['', ''], held = false, amused = 0, quiet = 0, playing = null, heard = 0, owed = []
   /** @type {any} */ const beds = {}
   const chance = () => { dice = dice * 16807 % 2147483647; return dice / 2147483647 }
 
@@ -113,18 +119,28 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     else if (e.e === 'freeze') { bed('steam', true); all(E[e.how].play); if (e.how === 'let') pot(true)
     } else if (e.e === 'flick') { all(E.play); if (e.n > 2) play(E.play[1], { after: 0.06, gain: -6 })
     } else if (e.e === 'landing') { stop('roll'); all(E.play); for (let i = 0; i < Math.min(3, e.heap > e.n ? e.n : e.n - 1); i++) play(E['one lies there already'][0], { after: i * 0.07, gain: -3 * i })
-    } else if (e.e === 'act' && e.kind) all(E[`kind ${e.kind}`], { group: 'act', pan: e.hand ? 0.4 : -0.4 })
+    } else if (e.e === 'act') all(E[`kind ${e.kind}`], { group: 'act', pan: e.hand ? 0.4 : -0.4 })
     else if (e.e === 'cheated') stop('act')
-    else if (e.e === 'found') { stop('act'); all(E.play); if (e.won >= 15) play({ play: 'tumble_3', gain: -8, after: 1 })
-    } else if (e.e === 'wrong') { all(E.play); if (e.pay >= 8) play({ play: 'tumble_2', gain: -10, pan: 0.6, after: 0.7 })
+    else if (e.e === 'found') tumble(e.won, lostHand['after caught'][0])
+    else if (e.e === 'wrong') { all(E.play); if (e.pay >= 8) play({ play: 'tumble_2', gain: -10, pan: 0.6, after: 0.7 })
     } else if (e.e === 'reach') { hush(false); all(E.play)
-    } else if (e.e === 'caught') { hush(); stop('_near_', '_eye_', 'pull', 'cover', 'laugh', 'breath'); all(E.play); if (e.by === 'moved') all(E['by moved']); all(E.then)
-    } else if (e.e === 'strike') { const lost = list.find(o => o.e === 'caught')?.lost ?? before.pile, S = E[v.phase === 'ouch' ? 'after caught' : 'after show'][0]
-      if (lost) play(S, { name: `tumble_${lost < 5 ? 1 : lost < 12 ? 2 : 3}` })
+    } else if (e.e === 'caught') tumble(e.lost, lostHand['after caught'][0])
+    else if (e.e === 'strike') { if (v.phase === 'show') tumble(before.pile, lostHand['after show'][0], 0.5)
     } else if (e.e === 'show') { hush(false); stop('laugh'); all(E.play); if (e.beaten) all(E['win, beaten'])
     } else if (e.e === 'stand') { hush(false); all(E.play)
-    } else if (e.e === 'over') { hush(false); bed('steam', true); if (e.end === 'all') all(E.all)
+    } else if (e.e === 'over') { hush(false); bed('steam', true)
     } else if (E?.play) all(E.play)
+  }
+  function tumble(n, entry, after = 0) { if (n) play({ ...entry, after }, { name: `tumble_${n < 5 ? 1 : n < 12 ? 2 : 3}` }) }
+
+  // A film has its own sounds and nothing else is heard. What the table still has to say it says afterwards
+  function cut(film, list) {
+    const now = film.seconds, n = Math.round(now / DT)
+    if (film !== playing) { playing = film; heard = 0; owed = list.filter(e => ['her', 'caught', 'found', 'stand'].includes(e.e)); laughing = false; stop('') /* everything */; for (const id of Object.keys(beds)) bed(id, false) }
+    if (n - heard > 1) stop('film')                                                          // a press has skipped a part of it
+    for (const cue of film.cues) if (Math.floor(cue.after / DT + 0.001) === n) play({ ...cue, after: Math.max(0, cue.after - now) }, { group: 'film' })
+    for (const id of ['steam', 'pot']) bed(id, !!film.beds[id]?.some(([a, b]) => now >= a - DT / 2 && now < b - DT / 2))
+    heard = n
   }
 
   function crossing(p) { // tiny's eyes cross behind her glasses in four steps, each with its own sound. Going back it is softer
@@ -147,30 +163,34 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     if (n === '23' && ['champion', 'queen'].includes(who)) all(drawings['23'])
     if (n === '22' && ['tiny', 'laugh'].includes(who)) all(drawings['22, tiny and laugh'])
     if (n === '01' && v.phase === 'play' && v.state === 'watch') pot(true)
-    if (n === '28' && who === 'champion' || n === '29' && who === 'queen') if (v.act && !v.act.kind && !before.scratch) all(on.act['kind 0'], { group: 'act', pan: v.act.hand ? 0.4 : -0.4 })
   }
 
-  function step(v, p, list) {
+  function step(v, p, list, film) {
     who = v.name
     const now = clock(); voices = voices.filter(o => o.end > now)
+    if (film) { cut(film, list); duck(); return }
+    if (playing) { playing = null; bed('steam', true); if (v.phase !== 'play') pot(false); list = [...owed, ...list] }
     if (!lit) { lit = true; bed('steam', true) }
     for (const e of list) event(e, v, list)
     if (v.blink && !before.blink) { if (v.held && v.card > TUNE.visible) hush(); else { organ(false); pot(false) } }
     stare(v); laughter(v); chuckle(v)
     if (quiet > 0 && (quiet -= DT) <= 0 && v.phase === 'play' && v.state === 'watch') pot(true)
-    if (v.phase === 'ouch' && v.pt >= 0.45 && !beds.steam) bed('steam', true)
     if (v.stare && !covered && /freeze.-0/.test(p.right.pose)) { covered = true; all(values['your hand comes to rest during a stare'], { gain: who === 'tiny' || who === 'laugh' ? -7 : 0 }) }
     if (p.draw !== before.draw) drawn(v, p)
     const speed = (v.card - before.card) * 60 / 0.49, pulling = speed > 0.1
     if (pulling !== !!beds.pull) bed('pull', pulling, { gain: loops.pull.gain, fade: 0.01, loudly: true })
     if (pulling && beds.pull) beds.pull.level.gain.setTargetAtTime(db(loops.pull.gain) * Math.min(1, speed) ** 2, now + 0.01, 0.01)
-    const push = !!beds.pull || !!beds.chew || voices.some(o => o.priority === 1 && o.start <= now)
+    duck()
+    before = { card: v.card, doubt: v.doubt, blink: v.blink, draw: p.draw, pile: v.pile }
+  }
+  function duck() {
+    const now = clock(), push = !!beds.pull || !!beds.chew || voices.some(o => o.priority === 1 && o.start <= now)
     if (push !== ducked) { ducked = push; soft.gain.setTargetAtTime(push ? db(-7) : 1, now, 0.015) }
-    before = { card: v.card, doubt: v.doubt, blink: v.blink, draw: p.draw, pile: v.pile, scratch: !!v.act && !v.act.kind }
   }
 
   // ---- the opening has its own two files: once to the title, then round and round
   function opening(seconds) {
+    silence()
     const once = buffer('once'), again = buffer('loop'), now = clock(); if (!once || !again) return
     const level = ctx.createGain(); level.connect(master); beds.film = []
     if (seconds < once.duration) { const s = ctx.createBufferSource(); s.buffer = once; s.connect(level); s.start(now, seconds); beds.film.push(s) }
@@ -182,7 +202,7 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     if (beds.film) { beds.film.level.gain.setValueAtTime(1, now); beds.film.level.gain.linearRampToValueAtTime(0, now + FADE); beds.film.forEach(s => s.stop(now + FADE)); delete beds.film }
     for (const v of voices) if (v.end > now) end(v, now)
     for (const id of Object.keys(beds)) bed(id, false)
-    tune = 0; lit = laughing = held = false; quiet = amused = 0; marks = [0, 0, 0]; before = { card: 0, doubt: 0, blink: false, draw: '', pile: 0 }
+    tune = 0; lit = laughing = held = false; playing = null; quiet = amused = 0; marks = [0, 0, 0]; before = { card: 0, doubt: 0, blink: false, draw: '', pile: 0 }
   }
   return { step, opening, silence }
 }

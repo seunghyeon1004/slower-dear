@@ -22,7 +22,8 @@ export function player(o, seed, look = view) {
   const can = v => !v.flick && v.pile > v.price && clock - thrown > 0.6 && (o.flick === 'spam' || v.flicks < (o.most ?? 2) - (v.sister === 3 ? 1 : 0)), send = () => { m.flick = true; thrown = clock }
   return s => {
     const now = look(s); film.push(now); clock += DT; const v = film[Math.max(0, film.length - 1 - lag)]; if (film.length > 60) film.shift()
-    const away = v.shut || Math.hypot(v.gaze.x - AT.deck.x, v.gaze.y - AT.deck.y) > TUNE.danger * 1.27, safe = (away || v.state === 'follow') && !v.blink && (v.chew || !o.freeze || o.freeze === 'long'); m.down = m.flick = false; m.does = null
+    // on their way back to the deck her eyes are as good as there: nobody can see how far they still have to go
+    const away = v.state !== 'watch' && (v.shut || Math.hypot(v.gaze.x - AT.deck.x, v.gaze.y - AT.deck.y) > TUNE.danger * 1.27), safe = (away || v.state === 'follow') && !v.blink && (v.chew || !o.freeze || o.freeze === 'long'); m.down = m.flick = false; m.does = null
     if (now.phase === 'choice') {
       if (now.pt < 0.5) return out()
       if (m.to(AT[o.stand(now) ? 'up' : 'stay'], 1100) && now.pt > 0.9) m.down = !(clock % 0.2 < 0.1); return out() }
@@ -47,7 +48,7 @@ export function player(o, seed, look = view) {
       if (!still) { jaw = 0; slip = r() < (o.shaky ?? 0.04) ? 1 : 0 }                                    // now and then a hand just moves
       still += DT; const sure = v.doubt + (r() - 0.5) * 0.1
       const go = o.freeze === 'long' ? false : o.freeze === 'read' ? (away ? false : v.sister === 3 ? sure > (o.nerves ?? 0.8) : v.chew || now.card > 0.85 ? sure > (o.limit ?? 0.85) : (jaw += DT) > 0.12) : typeof o.freeze === 'number' ? still > o.freeze : now.card < 0.92
-      const save = ['save', 'both'].includes(o.flick) && now.card > (o.worth ?? 0.55) && (go || v.stare && v.sister === 3 && sure > 0.62), panic = o.flick === 'panic' && v.stare
+      const save = ['save', 'both'].includes(o.flick) && now.card > (o.worth ?? 0.5) && (go || v.stare && v.sister === 3 && sure > 0.62), panic = o.flick === 'panic' && v.stare
       if ((save || panic) && now.stare && can(now)) { send(); m.keep(); return out() }
       if (clock - thrown < lag / 60 + 0.1 && now.card) { m.keep(); return out() }                        // it is in the air: wait until her eyes go with it
       if (go || (now.card === 0 && still > 0.2)) { drop(); return out() }

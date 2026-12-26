@@ -2,6 +2,7 @@
 //
 //   const mine = hands(poses)        poses from assets/things.json
 //   mine.step(v, pointer, events)    { left, right, roll, point }
+//   mine.struck(n)                   the right hand n twelfths after she has seen it move
 //
 // The right hand comes to the deck as the pointer comes, so there is nothing to wait for when the button goes down. The pull is nine drawings,
 // and between two of them hand and card go along pixel by pixel: the card under the finger is always where the rules have it.
@@ -30,7 +31,7 @@ const show = card => { const x = Math.min(8, card * 8), i = Math.min(7, Math.flo
 export function hands(poses) {
   const at = (pose, low = 0, out = 0, slide = 0) => ({ pose, low, out, slide, lift: poses[pose].lift ?? 0 })
   let clock = 0, near = 5, card = 0, still = 0, last = at('pull1')
-  let tucked = -1, thrown = -1, pointed = -1, hit = 0, aim = 0
+  let tucked = -1, thrown = -1, pointed = -1, aim = 0
   const beat = n => Math.floor(n / BEAT)
 
   function come(v, p) { // one drawing nearer every other step. A press does not wait for it
@@ -38,14 +39,14 @@ export function hands(poses) {
     if (clock % 2 === 0) near += Math.sign((free ? Math.max(0, Math.min(5, Math.ceil(far / 45))) : 5) - near)
   }
 
+  // it stays flat until she has hit it, and two drawings more. Then it springs open
+  function struck(n) {
+    if (n < 1) return last
+    if (n < 6) return at(`caught${Math.min(2, n - 1)}`, 0, last.out)
+    return n < 7 ? at('caught3', 0, Math.min(last.out, 9)) : at('caught4', 0, Math.min(last.out, 4))
+  }
+
   function right(v) {
-    if (v.phase === 'ouch') { // it stays flat until she has hit it, and two drawings more. Then it springs open
-      const n = beat(hit++)
-      if (n < 1) return last
-      if (n < 6) return at(`caught${Math.min(2, n - 1)}`, 0, last.out)
-      return n < 7 ? at('caught3', 0, Math.min(last.out, 9)) : at('caught4', 0, Math.min(last.out, 4))
-    }
-    hit = 0
     if (tucked >= 0) {
       let n = beat(tucked++); const k = TUCK.findIndex(beats => (n -= beats) < 0)
       if (k >= 0) return at(`tuck${k}`)
@@ -70,7 +71,7 @@ export function hands(poses) {
     for (const { e } of events) {
       if (e === 'got') tucked = 0
       if (e === 'flick') thrown = 0
-      if (e === 'found' || e === 'wrong') pointed = 0
+      if (e === 'wrong') pointed = 0
     }
     come(v, p)
     const r = right(v); let l = r, roll = -1, point = ''
@@ -88,5 +89,5 @@ export function hands(poses) {
     }
     return { left: l, right: r, roll, point }
   }
-  return { step }
+  return { step, struck }
 }

@@ -1,6 +1,6 @@
 """Packs drawings and sounds into assets/. A new delivery is one command: python3.11 tools/pack.py
 
-A sister joins the game as soon as her folder holds an anim.json and every drawing it names in NEEDED.
+A sister joins the game as soon as her folder holds an anim.json and every drawing of the states the rules put her in.
 What the game must know about her (which drawing after which, and for how long) is read from that file.
 """
 import json
@@ -16,8 +16,9 @@ ART = HOME.parent / 'animation'
 SOUND = HOME.parent / 'direction' / 'sound'
 OUT = HOME / 'assets'
 SISTERS = ['tiny', 'laugh', 'champion', 'queen']
-NEEDED = ['Peel', ('Away', 'Laugh'), 'Back', 'Let go', 'Strike', 'Reach', 'Sit down']  # one of a pair is enough
-DARK = [('dark_open', 'dark_shut'), ('eyes_open', 'eyes_shut'), ('40', '40_shut')]        # her eyes before the lamp is on
+EVERY = ['Peel', 'Back', 'Let go', 'Strike', 'Reach', 'Joy', 'Stand up']
+STATES = {'tiny': ['Away'], 'laugh': ['Laugh', 'Follow'], 'champion': ['Away', 'Lie', 'Cheat'], 'queen': ['Away', 'Cheat']}  # laugh never turns away
+STORY = {'door': {'1': 'after-tiny'}, 'photo': {'2': 'after-laugh', '3': 'after-champion', '4': 'answer'}}
 CLEAR = (0, 0, 0, 0)
 
 
@@ -101,10 +102,7 @@ def book(anim, has, rhythm):
     # Let go of the card and she goes on watching: no drawing on the way home may show her eyes leaving you.
     home = branches.get('Let go after drop') or [grip, elbow, *variants['cardDropped']]
     drop = [n for n in home[:-1] if n not in away and n != leaving[0]]
-    dark = next(list(pair) for pair in DARK if pair[0] in has)
     settle = [n for n in drop if n not in (grip, elbow)]
-    first = film.index(key(states['Strike'][0]))
-    strike = film[first:first + 35]
     jaw = anim['jaw']
     chew = anim.get('chew', {})
     cheat = states.get('Cheat', [])
@@ -125,12 +123,11 @@ def book(anim, has, rhythm):
         'off': [[*line(branches['Let go from one'][:-1] if branches else leaving), *tell], [*line(leaving), *tell], [*line([grip, elbow, *leaving]), *tell]],
         'snatch': line([off[0], enter[-1]]),
         'drop': [line([step, *[n for n in settle if n != step]]), line(settle), line([grip, elbow, *settle])],
-        'strike': runs(strike), 'contact': strike.index(key(states['Strike'][2])),
+        'contact': key(states['Strike'][2]),
         'portrait': [key(n) + s for n in states['Strike'][-2:] for s in ('', '_chew') if key(n) + s in has],
         'reach': line(states['Reach'][:1]), 'reaching': key(states['Reach'][1]),
         'cheat': {'in': line(cheat[:1]), 'rub': [held(n, rub[:i].count(n)) for i, n in enumerate(rub)], 'out': [held(cheat[1 + len(rub)])]} if cheat else None,
         'joy': line(states.get('Joy', [])),
-        'dark': dark, 'sit': [*[[n, 1] for n in dark], *line(states['Sit down'][-2:-1])],
         'stand': [['up1', 1], ['up2', 1], ['up3', 1], ['up4', 17]],
         'front': [key(n) for n in [*states['Strike'][:4], *states['Reach']] if n not in states['Peel'] and n not in back],
     }
@@ -164,8 +161,7 @@ def sister(name):
     if not file.exists():
         return False
     anim = json.loads(file.read_text())
-    asked = [next((s for s in need if s in anim['states']), need[0]) if isinstance(need, tuple) else need for need in NEEDED]
-    missing = [n or f'the state {s}' for s in asked for n in anim['states'].get(s, [None]) if n is None or not (folder / f'{key(n)}.png').exists()]
+    missing = [n or f'the state {s}' for s in EVERY + STATES[name] for n in anim['states'].get(s, [None]) if n is None or not (folder / f'{key(n)}.png').exists()]
     if missing:
         print(name, 'stays out, missing', missing)
         return False
@@ -238,6 +234,58 @@ def things():
     save('things', {'sprites': pack(parts, 'things'), 'poses': poses, 'path': path, 'fruit': list(dict.fromkeys(p[0] for p in [path[-1], *path]))})
 
 
+def films():
+    """The films between the rules. What stands on the table is drawn live, so that heap, pile and room are the player's own; the rest are pieces."""
+    cues, pieces = json.loads((SOUND / 'play' / 'play.json').read_text())['cutins'], {}
+
+    def piece(file, at):
+        name = file.resolve().relative_to(ART.resolve()).as_posix().replace('layers/', '')[:-4]
+        pieces.setdefault(name, Image.open(file).convert('RGBA'))
+        return [name, *at]
+
+    def pile(folder, d):
+        return [piece(folder / file, at) for file, at in zip(d['layers'], d.get('positions') or [[0, 0]] * len(d['layers']))]
+
+    def shot(folder, d):
+        """One exposure: a sister at the table with her drawing, or nothing of the table, and what lies over it."""
+        her, over = {}, []
+        for file, laid in zip(d['layers'], pile(folder, d)):
+            who, _, drawing = Path(file).stem.partition('-')
+            if who not in SISTERS or 'layers/dark.png' in d['layers']:
+                over.append(laid)
+            elif drawing.startswith('fall'):  # her tangerines in the air, so many twelfths after the hit
+                her = {'who': who, 'hit': int(drawing[4:])}
+            elif drawing == 'before':  # whatever she was doing
+                her = {'who': who}
+            elif drawing != 'wall':
+                her = {'who': who, 'draw': drawing}
+        return {'hold': d['hold'], 'act': d.get('action', 'story'), **her, 'over': over}
+
+    def film(folder, exposures, name):
+        sound = cues.get(name, {})
+        return {'shots': [shot(folder, d) for d in exposures], 'cues': sound.get('play', []), 'beds': sound.get('beds', {})}
+
+    folder = ART / 'cutins'
+    made = {name: film(folder, d['exposures'], name) for name, d in json.loads((folder / 'cutins.json').read_text())['sequences'].items()}
+    cards = {}
+    for part in STORY:
+        folder = ART / 'story' / part
+        if not (folder / 'story.json').exists():
+            continue
+        told = json.loads((folder / 'story.json').read_text())
+        for n, scene in told['scenes'].items():
+            whole = scene['exposures']
+            ends = scene.get('endings', {'': whole[-1:]})  # the last picture comes in several ways, by turns
+            for end, last in ends.items():
+                name = STORY[part][n] + ('-' + end if end else '')
+                made[name] = film(folder, whole[:-1] + last, name)
+        for who, looks in told.get('card', {}).get('states', {}).items():
+            cards[who] = {look: pile(folder, d) for look, d in looks.items()}
+    used = {name for f in made.values() for s in f['shots'] for name, *_ in s['over']} | {name for c in cards.values() for look in c.values() for name, *_ in look}
+    save('films', {'sprites': pack({k: im for k, im in pieces.items() if k in used}, 'films'), 'films': made, 'cards': cards})
+    print(len(made), 'films,', len(used), 'pieces')
+
+
 def opening():
     page = (ART / 'opening' / 'index.html').read_text()
     read = json.JSONDecoder().raw_decode
@@ -253,10 +301,14 @@ def sounds():
     out = OUT / 'sounds'
     out.mkdir(exist_ok=True)
     play = json.loads((SOUND / 'play' / 'play.json').read_text())
+    del play['cutins']  # they travel with their films
     found = [*sorted((SOUND / 'play' / 'sounds').glob('*.wav')), *sorted((SOUND / 'sounds').glob('*.wav')),
              SOUND / 'opening' / 'once.wav', SOUND / 'opening' / 'loop.wav']
     for f in found:
         shutil.copy(f, out / f.name)
+    for f in out.glob('*.wav'):  # what the director has taken back
+        if f.name not in {g.name for g in found}:
+            f.unlink()
     beats = json.loads((SOUND / 'music_beats.json').read_text())
     marks = json.loads((SOUND / 'opening' / 'opening.json').read_text())
     save('sounds', {'files': [f.stem for f in found], 'play': play, 'bars': beats['bar_starts'], 'loop': beats['loop_seconds'],
@@ -267,6 +319,7 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     ready = [n for n in SISTERS if sister(n)]
     things()
+    films()
     opening()
     sounds()
     save('sisters', ready)

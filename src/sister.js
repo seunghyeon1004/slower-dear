@@ -5,7 +5,7 @@
 //
 // Her eyes and her mouth are the only interface, so one law stands above grace: a drawing never says "her eyes are off you" while the rules
 // see your hand, and her jaw moves exactly as long as `chew` is on. Where a graceful way home would break it, the way home is shorter.
-// A change of mind cuts the drawing that is up and starts the twelfths anew, so contact is always the same fifteen steps after the catch.
+// A change of mind cuts the drawing that is up and starts the twelfths anew.
 import { TUNE } from './rules.js'
 
 export const BEAT = 5 // steps of the rules in one drawing: sixty a second, twelve a second
@@ -21,7 +21,7 @@ const around = (line, beat) => { let n = beat % line.reduce((sum, d) => sum + d[
  * @property {string} away           her head is turned away
  * @property {string} bite           the same, jaw down
  * @property {string} reaching       her hand is on the deck
- * @property {number} contact        beats from the raised stick to your wrist
+ * @property {string} contact        her stick on your wrist
  * @property {number[]} stare        her jaw in a stare: down so many beats, up so many
  * @property {number[]} gaps         beats between two bites
  * @property {string[]} strips       the peel hanging from her hand, as endings of names
@@ -36,12 +36,9 @@ const around = (line, beat) => { let n = beat % line.reduce((sum, d) => sum + d[
  * @property {Array[]} [laugh]       line, round and round: laugh does not turn away, she shuts her eyes
  * @property {string} [follow]       only her eyes go with your tangerine, not her head
  * @property {string} [slap]         the drawing in which her hand shakes the table
- * @property {string[]} dark         her eyes before the lamp is on: open, shut
  * @property {Array[]} home          line, from away to her work
  * @property {Array[]} reach         line
- * @property {Array[]} strike        line
  * @property {Array[]} joy           line
- * @property {Array[]} sit           line
  * @property {Array[]} stand         line
  * @property {{ in: Array[], rub: Array[], out: Array[] }} cheat  lines
  * @property {string[]} portrait     drawings that fill the screen
@@ -62,8 +59,6 @@ export function sister(book) {
   }
 
   function goal(v) {
-    if (v.phase === 'ouch') return 'strike'
-    if (v.phase === 'enter') return 'sit'
     if (v.phase === 'show' && v.result === 'lose') return 'joy'
     if (v.phase === 'show' && v.result === 'win' || v.phase === 'choice') return 'glare'
     if (v.phase === 'over') return v.end === 'up' ? 'stand' : at
@@ -74,8 +69,7 @@ export function sister(book) {
     if (v.state === 'watch' || v.state === 'stare') return out && at !== FRONT ? 0 : FRONT   // stare without one: the nine is gone, and she still looks
     if (v.blink) return out ? 0 : FRONT
     if (v.state === 'follow' && book.follow) return ASIDE
-    // an honest scratch is drawn only while her eyes are truly off you: all her drawings of it look away
-    return v.act && v.chew && book.cheat ? CHEAT : TURNED
+    return v.act && book.cheat ? CHEAT : TURNED
   }
 
   // the drawings in between
@@ -91,8 +85,7 @@ export function sister(book) {
     }
     if (b === ASIDE) return []
     if (b === FRONT) return stop ? book.drop[a] : off ? book.home.slice(warned) : a === REACH ? book.reach : []
-    if (b === 'sit') return [...book.sit, [stops[1].at, 1]]
-    return b === 'glare' ? [[stops[1].at, 1]] : book[b]                                     // reach, strike, joy, stand
+    return b === 'glare' ? [[stops[1].at, 1]] : book[b]                                     // reach, joy, stand
   }
 
   const biting = n => {
@@ -117,7 +110,7 @@ export function sister(book) {
       return [(biting(beat) ? book.bite : book.away) + strip, 0]
     }
     if (at === CHEAT) {
-      const { rub, out: [last] } = book.cheat, rest = (v.act.time - v.act.t - (v.act.kind ? TUNE.sisters.blink[v.sister] : 0)) * 60 / BEAT
+      const { rub, out: [last] } = book.cheat, rest = (v.act.time - v.act.t - TUNE.sisters.blink[v.sister]) * 60 / BEAT
       if (rest <= last[1]) return [last[0], 0]
       return [around(rub, beat) + (v.act.white ? '' : '_clean'), 0]
     }

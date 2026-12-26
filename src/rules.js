@@ -30,7 +30,7 @@ export const TUNE = {
     name:   ['tiny', 'laugh', 'champion', 'queen'],
     hands:  [2, 1, 2, 1],                                   // hands you must win from her
     play:   [10, 9.5, 8, 7],                                 // seconds until her tangerine is eaten and she reaches for your card
-    cards:  [[1, 7], [1, 7], [2, 8], [6, 8]],               // her card, from and to
+    cards:  [[1, 7], [1, 7], [1, 7], [4, 8]],               // her card, from and to
     tau:    [0.2, 0.08, 0.11, 0.14],                        // how lazily her eyes move, seconds
     blink:  [0.32, 0.25, 0.2, 0.2],                         // warning before her eyes come back, seconds. Laugh: she stops dead, and her lids are still shut for so long
     watch:  [[1.2, 1.9], [0.9, 1.5], [1.4, 2.2], [1.4, 2.2]], // how long she watches the deck
@@ -39,13 +39,13 @@ export const TUNE = {
     back:   [0, 0, 0.8, 1],                                 // chance that she feels the pull and looks back in the middle of it
     backAt: [[0.5, 0.5], [0.3, 0.8], [0.3, 0.8], [0.3, 0.8]], // and how much of the card is out when she does
     fake:   [0, 0, 0.5, 0],                                 // chance that a look away is a lie. Then her jaw is still: her mouth never says the opposite
-    grave:  [0, 0.4, 0.68, 0.85],                           // chance that a stare is a serious one
+    grave:  [0, 0.4, 0.6, 0.75],                           // chance that a stare is a serious one
     look:   [[0.9, 1.3], [0.6, 1.0], [0.8, 1.4], [0, 0]],   // length of a light stare. The queen has none: hers ends when the segment is eaten or put down
     heavy:  [[1.6, 2.2], [1.8, 2.6], [2.0, 3.0], [0, 0]],   // length of a serious one
-    doubt:  [6, 2.4, 1.6, 2.8],                             // seconds of staring until she is sure
+    doubt:  [6, 2.4, 2.4, 4],                             // seconds of staring until she is sure
     her:    [[0, 0], [0], [2, 2], [1]],                     // how she cheats in each of her hands: 0 not, 1 sleeve, 2 lap. One way for each sister, as it is drawn
     chance: [0, 0, 0.8, 1],                                 // chance that she does
-    follow: [[0.8], [0.8, 0.6], [0.75], [0.45]], // your first, second, third flick at her: how long her eyes go with it. No number: she ignores it, and the last two fall for it only once
+    follow: [[0.8], [0.8, 0.6], [1], [0.7]], // your first, second, third flick at her: how long her eyes go with it. No number: she ignores it, and the last two fall for it only once
   },
   // ---- tangerines
   base: 10,            // the pile after the first sister. Every later one doubles it
@@ -56,7 +56,7 @@ export const TUNE = {
   wrong: 0.5,          // part of your pile you pay for pointing at an honest hand
   strikes: 2,          // lost hands until you are out
   // ---- seconds between the hands
-  deal: 0.7, enter: 1.2, show: 1.4, ouch: 2.92,                  // ouch: her 35 drawings, from the first dip to the look over her glasses
+  deal: 0.7, enter: 1.2, show: 1.4, ouch: 0,                     // the strike itself is a film of its own, and the rules wait for it
   choice: 7,           // no answer for so long: you have stood up
   ready: 0.3,          // a button cannot be hit earlier than this
   // ---- your hand
@@ -86,8 +86,8 @@ export const TUNE = {
   count: 0.5,          // a stare shorter than this is not counted as a freeze
   // ---- her hands
   herTime: [0, 14 / 12, 18 / 12], // seconds for each way of cheating: so many drawings, twelve a second
-  herAt: [1.5, 5], firstAt: [1.0, 1.8], // when she starts, and when she does it for the first time in a run
-  decoy: 0.5, decoyAt: [0.8, 6], decoyTime: [1.1, 1.7], // an innocent scratch: chance, when, how long
+  herAt: [3, 5], firstAt: [3, 3.8], // when she starts, never in the first three seconds, and when she does it for the first time in a run
+  decoy: 0.5, decoyAt: [3, 6], decoyTime: [1.1, 1.7], // an innocent scratch: chance, when, how long
   plain: 0.12,         // the card in her hand can be seen from here
   late: 0.25,          // pointing still counts so long after
   shame: 1.6,          // found out: she cannot meet your eye
@@ -105,7 +105,7 @@ export const TUNE = {
   // ---- places, px. Her gaze is a point in this space: the deck, or screen right, never you and never the left
   at: { deck: { x: 580, y: 612 }, card: { x: 590, y: 608 }, face: { x: 604, y: 165 }, hers: [{ x: 440, y: 370 }, { x: 790, y: 360 }],
     right: { x: 1272, y: 430 }, heap: { x: 1168, y: 484 }, pile: { x: 250, y: 520 }, mine: { x: 872, y: 592 },
-    stay: { x: 440, y: 560 }, up: { x: 872, y: 560 } },
+    stay: { x: 236, y: 640 }, up: { x: 1044, y: 640 } },
   size: { card: 104, hand: 80, body: [240, 440], pile: [230, 78], button: [204, 68] }, // how far from those places a click still counts
 }
 export const AT = TUNE.at
@@ -248,7 +248,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (s.card < 1) return
     s.stare = null; s.got = true; s.held = false; s.mine = T.nine; s.card = 0; s.n.cheats++; s.log.push({ who: 'you', from: pulledAt, to: s.t }); if (s.reach) s.n.late++; say('got', { late: s.reach > 0 })
     if (s.reach) { s.left = T.lateTail; s.reach = 0; plan.her = null; return }
-    const wait = span(T.pause); if (plan.her) plan.her.at = Math.min(plan.her.at, clock + wait)          // the same pause either way, or the pause would give her away
+    const wait = Math.max(T.herAt[0] - clock, span(T.pause)); if (plan.her) plan.her.at = Math.min(plan.her.at, clock + wait) // the same pause either way, or the pause would give her away
     s.left = Math.min(s.left, wait + (plan.her ? plan.her.time : T.honest) + T.tail)
   }
   function endLook(how) { if (s.stare.t > T.count) { s.n.freezes++; s.n[how]++; say('freeze', { how }) } s.stare = null }
@@ -281,9 +281,9 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     clock += DT
     for (const w of ['her', 'fake']) if (plan[w] && !s.act && !s.stare && !s.reach && clock >= plan[w].at && !['follow', 'shame'].includes(s.look.kind)) {
       s.act = { ...plan[w], t: 0 }; plan[w] = null; say('act', { hand: s.act.hand, kind: s.act.kind, real: s.act.real })
-      if (s.act.real) see('act', 'right', s.act.time) }
+      see('act', 'right', s.act.time) }                                                                 // an honest scratch takes her eyes off the deck as well: her head goes with her hand
     if (s.act && (s.act.t += DT) >= s.act.time) landed()
-    if (press && onHer(p) && !s.pointed) point()
+    if (press && s.her.chance && onHer(p) && !s.pointed) point()                                         // the first two never cheat, and a slip of the hand there costs nothing
     hand(down, press, p); stare(p, down); if (s.phase !== 'play') return
     // no clock runs out on you: she has eaten her tangerine and reaches for your card, eyes on that card. One last grab, or let her have it
     if ((s.left -= DT) > 0 || s.act || s.stare || s.look.kind === 'follow') return

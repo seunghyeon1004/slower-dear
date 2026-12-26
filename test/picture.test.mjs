@@ -4,15 +4,16 @@ import assert from 'node:assert/strict'
 import { TUNE } from '../src/rules.js'
 import { BEAT } from '../src/sister.js'
 import { kinds, never } from '../tools/bots.mjs'
+import { director, reel } from '../src/film.js'
 import { packed, run } from '../tools/reader.mjs'
 
-const { sheets, books, poses, sprites, from } = await packed(), table = { books, poses, from }
+const table = await packed(), { sheets, books, poses, sprites, from } = table
 const plain = draw => draw.replace(/_.*/, '')
 
 function watch(each, seeds = 40) { // every kind of player, every step
   for (const kind of ['reader', 'sharpSaver', 'statue', 'careful', 'timer', 'pointer']) for (let seed = 1; seed <= seeds; seed++) {
     let last = null
-    run({ ...kinds[kind], stand: never }, seed, { ...table, each: (p, s, v) => { each(p, v, last, `${kind} ${seed} at ${v.t.toFixed(2)}: ${p.name} ${v.state} shows ${p.draw}`); last = { p, v } } })
+    run({ ...kinds[kind], stand: never }, seed, { ...table, each: (p, s, v, guest) => { each(p, v, last, `${kind} ${seed} at ${v.t.toFixed(2)}: ${p.name} ${v.state} shows ${p.draw}`, guest); last = { p, v } } })
   }
 }
 
@@ -40,11 +41,32 @@ test('a lie is a head turned away that does not chew, and nothing else is', () =
 
 test('the stick is on your wrist a quarter of a second after she caught you, to the step', () => {
   let since = -1, hits = 0
-  watch((p, v, last) => {
-    since = v.phase === 'ouch' ? since + 1 : -1
-    if (v.phase === 'ouch' && p.hit === 0 && last.p.hit < 0) { hits++; assert.equal(since, books[p.name].contact * BEAT); assert.equal(since / 60, 0.25) }
+  watch((p, v, last, where, guest) => {
+    since = guest.events.some(e => e.e === 'caught') ? 0 : guest.film ? since + 1 : -1
+    if (p.film === 'strike' && last.p.film !== 'strike') { hits++; assert.equal(p.draw, books[p.name].contact, where); assert.equal(since / 60, 0.25) }
   })
   assert.ok(hits > 100)
+})
+
+test('while a film runs the rules wait, and it always gives them back', () => {
+  const names = new Set()
+  for (let seed = 1; seed <= 60; seed++) {
+    let frozen = null
+    run({ ...kinds.sharpSaver, stand: never }, seed, { ...table, turn: seed, each: (p, s, v, guest) => {
+      if (guest.film && frozen !== null) assert.equal(s.t, frozen)
+      frozen = guest.film ? s.t : null
+      if (guest.film) names.add(p.film)
+      for (const [piece] of p.over) assert.ok(table.pieces[piece], piece)
+    } })
+  }
+  for (const act of ['strike', 'you', 'nine', 'freeze', 'pull', 'story', 'turn', 'landing', 'caught looking']) assert.ok(names.has(act), `${act} was never shown`)
+})
+
+test('a press jumps to the light, or to the end, and never into the hit', () => {
+  const direct = director(table.films), press = film => { const r = reel(film); let n = 0; while (!r.done) { r.step(true); n++; assert.ok(n < 999) } return n }
+  for (const name of TUNE.sisters.name) assert.ok(press(direct([{ e: 'caught' }], { name })) >= 8 * BEAT)
+  const change = direct([{ e: 'sister', index: 1, name: 'laugh' }], {}), r = reel(change); while (r.beat < change.free) r.step(false)
+  r.step(true); assert.equal(r.shot.act, 'turn')
 })
 
 test('every drawing and every pose that is asked for is there, or its plain one is', () => {
@@ -61,4 +83,13 @@ test('the picture is enough to win, at every table: who sees nothing else comes 
     const sees = share(false), knows = share(true); assert.ok(sees > 0.6 * knows, `${kind}, ${TUNE.sisters.name[sis]}: ${sees} of ${knows}`)
   }
   for (let seed = 1; seed <= 100; seed++) assert.ok(run({ ...kinds.timer, stand: never }, seed, table).beat < 3)
+})
+
+// What the numbers in TUNE are for. All of it seen through the picture, films included. These may fail after a change of TUNE, and then the change was a bad one
+test('a good reader beats all four in 15 to 30 runs of 100, a first-timer gets past the first sister in 80, flicking at random halves a score, a run takes 45 to 100 seconds', () => {
+  const many = (kind, more) => Array.from({ length: 300 }, (_, i) => run({ ...kinds[kind], ...more }, i + 1, table)), mean = (l, f) => l.reduce((sum, r) => sum + f(r), 0) / l.length
+  const good = many('saver', { stand: never }), all = mean(good, r => +(r.end === 'all')), past = mean(many('first', { stand: never }), r => +(r.beat > 0)), seconds = mean(good, r => r.seconds)
+  assert.ok(all >= 0.15 && all <= 0.3, `beats all four: ${all}`); assert.ok(past >= 0.8, `past the first: ${past}`); assert.ok(seconds > 45 && seconds < 100, `${seconds} seconds`)
+  const [saver, reader, spammer] = ['saver', 'reader', 'spammer'].map(kind => mean(many(kind), r => r.score))
+  assert.ok(spammer < reader / 2 && saver > reader * 1.1, [saver, reader, spammer].map(n => n.toFixed(1)).join(' '))
 })

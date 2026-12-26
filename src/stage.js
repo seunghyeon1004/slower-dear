@@ -1,10 +1,12 @@
 // Draws one picture (src/picture.js) on 320 x 180 pixels. No rules here, no time of its own, nothing that the picture does not say.
-import { AT, TUNE } from './rules.js'
-import { write, width } from './letters.js'
+import { AT, TUNE, onButton } from './rules.js'
+import { write, width, stamp } from './letters.js'
 
 const INK = '#221521', HOT = '#ff9e0d'
+const FINGER = ['  ##', ' #oo#', ' #oo#', ' #oo###', ' #oo#oo###', ' #oo#oo#oo#', '##oo#oo#oo##', '#o#oooooooo#', '#oo#ooooooo#', ' #ooooooooo#', ' #ooooooooo#', '  #ooooooo#', '  #########']
 const grid = p => ({ x: p.x / 4, y: p.y / 4 })
 const DECK = { x: 129, y: 131 }, NEXT = { x: 92, y: 124 }, OWN = { x: 202, y: 126 }, HERS = { x: 88, y: 118 } // top left corners
+const WORDS = { x: 276, y: 8 }                                                                              // the dark window: nothing lies there that has to be seen
 const PILE = { x: 44, y: 146 }, HEAP = { x: 302, y: 133 }                                                  // middle of the lowest row, and the ground
 
 /**
@@ -21,7 +23,7 @@ const PILE = { x: 44, y: 146 }, HEAP = { x: 302, y: 133 }                       
  * @property {string[]} [fruit]
  *
  * @param {CanvasRenderingContext2D} g
- * @param {{ things: Sheet, sisters: Object<string, Sheet> }} art
+ * @param {{ things: Sheet, films: Sheet, sisters: Object<string, Sheet> }} art
  */
 export function stage(g, art) {
   const { things } = art, told = new Set()
@@ -53,7 +55,7 @@ export function stage(g, art) {
   }
 
   function cards(p) {
-    if (p.choice) return                                                                     // the round is over, the table is asked for something else
+    if (['choice', 'enter', 'over'].includes(p.phase)) return                                // the round is over, the table is asked for something else
     thing(`card${p.own}`, OWN.x, OWN.y - (p.slap && p.beat === 5 ? 5 : 0))
     if (p.hers) thing(`card${p.hers}`, HERS.x, HERS.y - (p.slap && p.beat < 1 ? 6 : 0))
   }
@@ -72,9 +74,24 @@ export function stage(g, art) {
     if (p.lead >= 0) write(g, '>', DECK.x + 54 + p.lead, DECK.y + 12, '#ffda48')
   }
 
+  // Two words at most in a line, and one below the other
+  function words(text) {
+    const lines = text.split(' '), wide = Math.max(...lines.map(width)) + 8, colour = text.endsWith('!') ? '#ffda48' : '#fff2ce'
+    const x = Math.min(WORDS.x, 312 - wide / 2)
+    g.fillStyle = INK; g.fillRect(Math.round(x - wide / 2), WORDS.y - 4, wide, lines.length * 18 + 4)
+    lines.forEach((line, i) => write(g, line, x, WORDS.y + i * 18, colour))
+  }
   function plate(text, y, colour) {
     const w = width(text) + 12, x = Math.round(160 - w / 2)
     g.fillStyle = INK; g.fillRect(x, y - 4, w, 22); write(g, text, 160, y, colour)
+  }
+
+  // What to touch: a small hand that taps it, or the key that does it
+  function tap({ at, keys, beat }) {
+    const down = beat % 6 < 2 ? 3 : 0, { x, y } = at === 'flick' ? { x: PILE.x, y: PILE.y - 12 } : grid(AT.hers[0])
+    if (!keys) return stamp(g, FINGER, x - 4, y + 12 - down, 2)
+    const key = at === 'flick' ? 'SPACE' : 'UP', w = width(key) + 8
+    g.fillStyle = INK; g.fillRect(x - w / 2, y - 8, w, 22); g.fillStyle = '#633849'; g.fillRect(x - w / 2 + 1, y - 7, w - 2, 17 + down); write(g, key, x, y - 7 + down, HOT)
   }
 
   function table(p) {
@@ -102,16 +119,17 @@ export function stage(g, art) {
 
   function draw(p) {
     sheet = art.sisters[p.name]; steam++
-    if (p.dark) { g.fillStyle = INK; g.fillRect(0, 0, 320, 180); her('dark'); her(find(p.draw)) }
+    if (p.bare) { g.fillStyle = INK; g.fillRect(0, 0, 320, 180) }
     else if (p.full) her(p.draw)
     else if (p.portrait) { her(sheet.sprites.stage_portrait ? 'stage_portrait' : 'wall'); her(p.draw) }
     else table(p)
+    for (const [piece, x, y] of p.over) blit(art.films, piece, x, y)
     if (p.choice) {
-      const over = b => Math.abs(p.choice.x - AT[b].x) < TUNE.size.button[0] && Math.abs(p.choice.y - AT[b].y) < TUNE.size.button[1]
-      plaque(AT.stay, 'STAY', `${p.pile} > ${p.pile * 2}`, over('stay')); plaque(AT.up, 'STAND UP', `KEEP ${p.pile}`, over('up'))
+      plaque(AT.stay, 'STAY', `${p.pile} > ${p.pile * 2}`, onButton(p.choice, 'stay')); plaque(AT.up, 'STAND UP', `KEEP ${p.pile}`, onButton(p.choice, 'up'))
     }
-    if (p.key) { g.fillStyle = INK; g.fillRect(10, 86, 68, 20); g.fillStyle = '#633849'; g.fillRect(11, 87, 66, 17); write(g, 'SPACE', 44, 88, HOT) }
-    if (p.word) plate(p.word, 162, p.word.endsWith('!') ? '#ffda48' : '#fff2ce')
+    if (p.tap) tap(p.tap)
+    if (p.word) words(p.word)
+    p.lines.forEach((line, i) => plate(line, 138 + i * 20, i ? '#ffda48' : '#fff2ce'))
     if (p.score != null) plate(`${p.score} TANGERINE${p.score === 1 ? '' : 'S'}`, 162, HOT)
   }
   return { draw }
