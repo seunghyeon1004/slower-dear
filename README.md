@@ -1,6 +1,8 @@
 # Slower, dear.
 
-Four sisters have not lost a holiday card game in forty years. You are the grandchild, and you win by pulling the nine from under the deck while they look away. A game of about a minute and a half for a mouse, a finger or a keyboard. Plain ES modules on one canvas of 320 x 180 pixels, no engine, no dependency, no network.
+Four sisters play the same card game every holiday, and nobody beats them. Sit down across from them, one after the other, and pull the nine from under your deck while they look away.
+
+A visit takes about a minute and a half and hardly ever more than two, for a mouse, a finger or a keyboard. Plain ES modules on one canvas of 320 x 180 pixels, no engine, no dependency, and nothing leaves your browser. It runs from any plain web server, also in a sub-folder, and draws the same pixels in Chromium, Firefox and WebKit.
 
     node tools/serve.mjs      then open http://127.0.0.1:5180/
     npm test                  the rules, the picture, and whether the numbers still do what they are for
@@ -36,4 +38,8 @@ The first press pulls the lamp cord, and it also allows the page to make sound u
 | Alt+T | today's ranking in a second window |
 | Alt+Shift+X | clears today's ranking |
 
-A table that nobody touches for twenty seconds clears itself. The switches are kept for the next start, and `?mute=1`, `?hold=1` and `?calm=1` in the address go before them.
+A table that nobody touches for twenty seconds in the middle of a game clears itself. The switches are kept for the next start, and `?mute=1`, `?hold=1` and `?calm=1` in the address go before them.
+
+## Licence
+
+MIT, see `LICENSE`, for the code, the drawings and the sounds. All drawings and sounds were made for this game with AI tools under our direction.

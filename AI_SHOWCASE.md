@@ -1,5 +1,7 @@
 # How this was built, and with which JetBrains tools
 
+**This diary gives away how the game ends. Play first, it takes two minutes.**
+
 A diary, kept while working. Newest entry last. It says what was done in the IDE and what was not.
 
 ## Before the IDE (26 December 2026)
@@ -136,3 +138,5 @@ Both are mended, and the sound now stops while the page is hidden. Before, the p
 Then we put the game behind a line of 10 megabits. The cord of the lamp was there after 2.3 seconds, and the first sound after 24.7, when half the game would have been over. The sounds now travel as FLAC, which is half the weight and gives back the same samples; the packer compares a checksum of each. The sheets have a palette, half the weight again and the same pixels. And everything comes in the order in which a visitor needs it: the cord after 0.2 seconds, the opening after 0.6, a seat at the table after 1.5, the music of the opening after 2.3 if one pulls the cord at once. We also tried to name all modules in the page so that they load together, as one reads everywhere. It saved 18 milliseconds and delayed the first picture by 130, so we took it out again.
 
 In the IDE the lint twice said that the table might not be laid yet when somebody sits down. It could not know that we ask first, but the line reads better now.
+
+We measured whether anything flashes more than three times in a second (WCAG 2.3.1), first in two films and then in forty visits played in the page. Nothing passes the limit. The closest is the second in the opening in which the second sister laughs: three and a half changes from light to dark on a tenth more than the area the rule names. What counts next is our own hand, tapping the table. We also looked at play, a stare and the choice with the three usual kinds of colour blindness. Eyes, cards, numbers and the plate one points at are told apart by light and shape in all of them, so nothing was changed.
