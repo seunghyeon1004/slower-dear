@@ -1,0 +1,60 @@
+// Mouse, touch, pen and keyboard become the one input of the rules: { x, y, down, flick } in the 1280 x 720 space of TUNE.at.
+//   mouse, pen   press and move; the other button flicks
+//   touch        one finger pulls, a second one flicks
+//   keyboard     right: pull, let go of the key: hold still, left: let go of the card, up: point at her, space: flick, enter: sit down, choose
+import { AT } from './rules.js'
+
+export function input(canvas) {
+  const p = { x: AT.card.x, y: 716 }, held = new Set(), struck = new Set()                    // struck: gone down since the last look, however short
+  let down = false, tap = false, flick = false, press = false, finger = null, keys = null
+
+  const place = e => { const box = canvas.getBoundingClientRect(); p.x = (e.clientX - box.left) * 1280 / box.width; p.y = (e.clientY - box.top) * 720 / box.height; keys = null }
+  addEventListener('pointerdown', e => {
+    press = true
+    if (e.button > 0 || finger !== null && e.pointerId !== finger) { flick = true; return }
+    finger = e.pointerId; place(e); down = tap = true; canvas.setPointerCapture?.(e.pointerId)
+  })
+  addEventListener('pointermove', e => {
+    if (finger !== null && e.pointerId !== finger) return
+    // a second mouse button does not send pointerdown while the first is held, only a move that names it
+    if (e.button > 0 && e.buttons & ~1) flick = true
+    place(e); if (e.pointerType === 'mouse') down = !!(e.buttons & 1)
+  })
+  const up = e => { if (e.pointerId === finger) { finger = null; down = false } }
+  addEventListener('pointerup', up); addEventListener('pointercancel', up)
+  addEventListener('blur', () => { down = false; finger = null; keys = null; held.clear() })
+  addEventListener('contextmenu', e => e.preventDefault())
+  addEventListener('keyup', e => held.delete(e.code))
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault()
+    if (e.repeat) return
+    held.add(e.code); struck.add(e.code); press = true
+    if (e.code === 'Space') { flick = true; return }
+    keys ??= { on: false, right: 1 }
+  })
+
+  function typed(v) { // the keyboard moves a hand of its own
+    const hit = code => struck.delete(code), choose = v?.phase === 'choice'
+    if (choose) {
+      if (hit('ArrowLeft')) Object.assign(p, AT.stay)
+      if (hit('ArrowRight')) Object.assign(p, AT.up)
+      return hit('Enter')
+    }
+    if (v?.phase !== 'play' || v.got) { keys.on = false; return false }
+    if (hit('ArrowUp')) { Object.assign(p, AT.hers[0]); keys.on = false; return true }
+    if (hit('ArrowLeft') || hit('ArrowDown')) keys.on = false
+    if (!held.has('ArrowRight')) return keys.on
+    if (!keys.on) { Object.assign(p, AT.card); keys.on = true; return true }
+    if (Math.abs(p.x - AT.card.x - 100) > 100) keys.right = p.x > AT.card.x ? -1 : 1
+    p.x += keys.right * 2.5
+    return true
+  }
+
+  return {
+    pointer: p,
+    get typing() { return !!keys },
+    pressed() { const was = press; press = false; return was },
+    read(v) { const on = keys ? typed(v) : down || tap, i = { x: p.x, y: p.y, down: on, flick }; tap = flick = false; struck.clear(); return i },
+  }
+}
