@@ -248,6 +248,7 @@ def traced():
     shaded = [n for n, f in there.items() if n < 60 and not f.with_name(f'{f.stem}_shadow.png').exists()]
     if drawn or shaded:
         print('new hands: no drawing', *drawn, '| no shadow for', len(shaded))
+    return not drawn and not shaded
 
 
 def stand_in(file):
@@ -371,9 +372,10 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     ready = [n for n in SISTERS if sister(n)]
     things()
-    traced()
+    # The opening is drawn with the new hands: it waits for them, or the visitor would sit down with other hands than the ones that play
+    if traced():
+        opening()
     films()
-    opening()
     sounds()
     save('sisters', ready)
     print('at the table:', ', '.join(ready))
