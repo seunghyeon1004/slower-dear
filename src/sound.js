@@ -56,7 +56,7 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
   const all = (list, more) => { for (const entry of list ?? []) play(entry, more) }
 
   // ---- what goes on until it is told to stop
-  function bed(id, go, { file = loops[id]?.file, gain = loops[id]?.gain, fade = 0.02, from = 0, loudly = false } = {}) {
+  function bed(id, go, { file = loops[id]?.file, gain = loops[id]?.gain, fade = 0.02, from = 0, loudly = loops[id]?.loudly ?? false } = {}) {
     const now = clock(), old = beds[id]
     if (!!old === go) return
     if (!go) { old.level.gain.cancelScheduledValues(now); if (now < old.full) old.level.gain.setValueAtTime(old.gain * (1 - (old.full - now) / old.fade), now); old.level.gain.setTargetAtTime(0, now, FADE / 4); old.source.stop(now + 4 * FADE); delete beds[id]; return }

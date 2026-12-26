@@ -122,3 +122,5 @@ The question also had four and a half seconds of near silence around it, which c
 ## Whose shoes
 
 The three pauses between the sisters now show our own sneakers: kicked off after the first one, until a toe sets them straight, worn after the second, mended after the third. After the second a hand comes back and leaves half a tangerine at our place, and in the photograph a light slides from the four faces to the card with the nines. The tests came first. Those for the order and the holds of every picture and for which shoes stand after whom, never changing by themselves, failed against the game as it was. `pack.py` now says for every film, not only for the endings, when its sounds were made for other holds.
+
+The steam and the pot used to step back whenever a loud sound came, and jumped forward again after it. Nobody could hear that while the steam was too quiet. They now go past the place where the other sounds are turned down; a test plays three runs and looks where each sound that goes on is connected.
