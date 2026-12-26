@@ -32,6 +32,32 @@ test('a run always ends, whatever the hand does', () => {
   for (let i = 1; i <= 40; i++) for (const from of [0, 1, 2, 3]) { const { s } = watch(i, pullThen((_, y) => ({ x: C.x, y, down: true })), { from }); assert.equal(s.phase, 'over'); longest = Math.max(longest, s.t) }
   assert.ok(longest < 300, `the longest took ${longest.toFixed(0)} s`)
 })
+test('the second lesson teaches her mouth: it chews first, then goes still, and a hand that keeps still survives it', () => {
+  for (let i = 1; i <= 200; i++) { let first = null, chewed = false, stopped = false                                   // her first stare: later ones may come in the same hand
+    const { events } = watch(i, pullThen((_, y) => ({ x: C.x, y, down: true })), {}, s => { if (s.lesson !== 'second' || !s.stare || s.stare !== (first ??= s.stare)) return
+      if (s.chew) { assert.ok(!stopped, `seed ${i}: chews again`); chewed = true } else stopped = true })
+    const from = events.findIndex(e => e.e === 'her' && e.state === 'stare'), how = events.slice(from).find(e => e.e === 'freeze' || e.e === 'caught')
+    assert.ok(chewed && stopped, `seed ${i}: no change of her mouth to be seen`); assert.equal(how.how, 'held', `seed ${i}`) }
+})
+test('laugh stops dead a quarter of a second before her eyes are open, and nothing is seen until then', () => {
+  let stops = 0; for (let i = 1; i <= 60; i++) { let shut = -1, before = ''
+    watch(i, bot('reader', i), { from: 1 }, (s, now) => { if (s.her.name !== 'laugh' || s.phase !== 'play') { shut = -1; before = ''; return }
+      if (before === 'laugh' && now.some(e => e.e === 'her' && e.state === 'watch')) { shut = 0; stops++ }
+      if (shut >= 0) { if (s.look.kind !== 'watch' && !s.stare) shut = -1; else if (s.shut) { shut++; assert.ok(!s.watching && s.blink && !s.stare) } else { assert.ok(Math.abs(shut - 15) <= 1, `seed ${i}: ${shut} steps`); shut = -1 } }
+      before = s.look.kind }) }
+  assert.ok(stops > 50)
+})
+test('a hand that is on the deck before the cards are dealt has hold of it, a hand on her or on the pile does nothing', () => {
+  for (const [place, held] of [[AT.card, true], [AT.hers[0], false], [AT.pile, false]]) { const s = create(5, { from: 2 }), all = []
+    while (s.phase !== 'deal') { s.step(idle); assert.ok(s.t < 60) } s.events.length = 0
+    for (let i = 0; i < 50; i++) { s.step({ ...place, down: true }); all.push(...s.events.splice(0).map(e => e.e)) }
+    assert.equal(s.phase, 'play'); assert.equal(s.held, held); assert.ok(!all.includes('wrong') && !all.includes('flick')) }
+})
+test('who plays for the first time still gets past the first sister', () => { assert.ok(many({ ...kinds.first, stand: never }, 400).filter(r => r.beat > 0).length >= 320) })
+test('she cheats as it is drawn: the champion in her lap, the queen in her sleeve, and nobody else', () => {
+  const seen = {}; for (let i = 1; i <= 120; i++) for (const from of [0, 1, 2, 3]) watch(i, bot('sharpSaver', i), { from }, (s, now) => { for (const e of now) if (e.e === 'act' && e.kind) (seen[s.her.name] ??= new Set()).add(e.kind) })
+  assert.deepEqual(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, [...v]])), { champion: [2], queen: [1] })
+})
 test('never two ties in a row, so no endless ones', () => {
   let ties = 0; for (let i = 1; i <= 300; i++) { const l = watch(i, bot('nopoint', i, { ...kinds.sharp, point: null })).events.filter(e => e.e === 'show' || e.e === 'caught').map(e => e.result); l.forEach((x, j) => { if (x === 'tie') { ties++; assert.notEqual(l[j + 1], 'tie') } }) }
   assert.ok(ties > 5, `only ${ties} ties seen, the test shows nothing`)

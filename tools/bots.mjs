@@ -31,7 +31,7 @@ export function player(o, seed, look = view) {
     if (o.point === 'always') { const h = AT.hers[Math.floor(clock / 1.5) % 2]; if (m.to(h)) m.down = clock % 0.7 < 0.1; if (now.hand > 0 || now.got) return out() }
     if (o.flick === 'spam' && can(now)) send()
     if (o.point === 'read') {
-      if (!v.act) { lastAct = null; missAct = false } else if (!lastAct) { lastAct = v.act; missAct = r() < (o.miss ?? 0.1) + (o.slope ?? 0.2) * Math.max(0, v.act.kind - 1); fooled = r() < (o.fooled ?? 0.12) }
+      if (!v.act) { lastAct = null; missAct = false } else if (!lastAct) { lastAct = v.act; missAct = r() < (o.miss ?? 0.1) + (o.slope ?? 0.5) * Math.max(0, 2 - v.act.time); fooled = r() < (o.fooled ?? 0.12) }
       if (v.act && (v.act.white ? !missAct : fooled && !v.act.kind) && !(now.card > 0.6)) { if (m.to(AT.hers[v.act.hand], 1900)) m.down = clock % 0.2 < 0.1; drop(); return out() }
     }
     if (o.cheat === false || now.got) { m.to(off, 700); return out() }
@@ -60,7 +60,7 @@ export function player(o, seed, look = view) {
   }
 }
 export const never = () => false, after = n => v => v.sister + 1 >= n   // stands up after beating so many sisters
-const reader = { point: 'read', freeze: 'read' }, quick = { miss: 0, slope: 0.05, fooled: 0, lag: 0.2, shaky: 0.02 }
+const reader = { point: 'read', freeze: 'read' }, quick = { miss: 0, slope: 0.12, fooled: 0, lag: 0.2, shaky: 0.02 }
 export const kinds = {
   reader: { ...reader, stand: after(3) },                               // the good reader: freezes, watches her mouth, lets go when it goes still. Never flicks
   saver: { ...reader, flick: 'save', stand: after(3) },                 // the same, and buys her eyes off when a stare turns serious

@@ -15,7 +15,7 @@
 //   freeze  { how }                  a stare has ended without a catch: held, let (you let go), flick
 //   flick   { n, seconds }           n tangerines leave your pile, her eyes follow for so long (0: she ignores it)
 //   landing { n, heap }              they are in the heap, at screen right, where her eyes have gone
-//   act     { hand, kind, real }     a hand of hers moves: a cheat of kind 1 to 3, or only a scratch (kind 0)
+//   act     { hand, kind, real }     a hand of hers moves: a cheat of kind 1 or 2, or only a scratch (kind 0)
 //   cheated { hand }                 she has done it, and nobody said a word
 //   found   { hand, won }            you have found her out     wrong { pay } you pointed at nothing
 //   reach                            her tangerine is eaten, she reaches for your card
@@ -32,7 +32,7 @@ export const TUNE = {
     play:   [10, 9.5, 8, 7],                                 // seconds until her tangerine is eaten and she reaches for your card
     cards:  [[1, 7], [1, 7], [2, 8], [6, 8]],               // her card, from and to
     tau:    [0.2, 0.08, 0.11, 0.14],                        // how lazily her eyes move, seconds
-    blink:  [0.32, 0, 0.2, 0.2],                            // warning before her eyes come back, seconds. None: the laugh stops dead
+    blink:  [0.32, 0.25, 0.2, 0.2],                         // warning before her eyes come back, seconds. Laugh: she stops dead, and her lids are still shut for so long
     watch:  [[1.2, 1.9], [0.9, 1.5], [1.4, 2.2], [1.4, 2.2]], // how long she watches the deck
     away:   [[1.7, 2.3], [0.7, 1.6], [1.0, 1.5], [0.9, 1.3]], // how long she looks elsewhere, or laughs
     rest:   [2.1, 1.2, 1.4, 0.6],                          // how long she turns away after you have sat out a stare
@@ -43,7 +43,7 @@ export const TUNE = {
     look:   [[0.9, 1.3], [0.6, 1.0], [0.8, 1.4], [0, 0]],   // length of a light stare. The queen has none: hers ends when the segment is eaten or put down
     heavy:  [[1.6, 2.2], [1.8, 2.6], [2.0, 3.0], [0, 0]],   // length of a serious one
     doubt:  [6, 2.4, 1.6, 2.8],                             // seconds of staring until she is sure
-    her:    [[0, 0], [0], [1, 2], [3]],                     // how she cheats in each of her hands: 0 not, 1 sleeve, 2 lap, 3 while one of her own tangerines rolls away to the right
+    her:    [[0, 0], [0], [2, 2], [1]],                     // how she cheats in each of her hands: 0 not, 1 sleeve, 2 lap. One way for each sister, as it is drawn
     chance: [0, 0, 0.8, 1],                                 // chance that she does
     follow: [[0.8], [0.8, 0.6], [0.75], [0.45]], // your first, second, third flick at her: how long her eyes go with it. No number: she ignores it, and the last two fall for it only once
   },
@@ -85,7 +85,7 @@ export const TUNE = {
   trap: 0.7, trapped: 0.25, trapMost: 0.6, // you believed a false look: chance of a serious stare, doubt added, and no more than this
   count: 0.5,          // a stare shorter than this is not counted as a freeze
   // ---- her hands
-  herTime: [0, 2.0, 1.5, 1.2], // seconds for each way of cheating
+  herTime: [0, 14 / 12, 18 / 12], // seconds for each way of cheating: so many drawings, twelve a second
   herAt: [1.5, 5], firstAt: [1.0, 1.8], // when she starts, and when she does it for the first time in a run
   decoy: 0.5, decoyAt: [0.8, 6], decoyTime: [1.1, 1.7], // an innocent scratch: chance, when, how long
   plain: 0.12,         // the card in her hand can be seen from here
@@ -98,7 +98,7 @@ export const TUNE = {
   lateTail: 0.5,       // the same when you got it at the last moment
   // ---- the two lessons
   first: { mine: 2, hers: 4, away: 7 },   // her card lies open, she counts the heap
-  second: { mine: 3, hers: 5, back: 0.5 }, // she looks back when half the card is out
+  second: { mine: 3, hers: 5, back: 0.5, grave: true }, // she looks back when half the card is out, and it is always serious: her mouth goes still before your eyes
   mine: [1, 6],        // your card, from and to: always less than nine
   // ---- the flight of a tangerine
   flight: 0.58, arc: 0, // seconds from your finger to the tea, and how high, px: it rolls along the table
@@ -138,7 +138,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     mine: 0, hers: 0, got: false, card: 0, held: false, left: 0, reach: 0, doubt: 0, stare: null, shut: false, blink: false, chew: true, watching: false, speed: 0, gaze: { ...AT.right }, look: { kind: 'watch', at: 'deck', left: 0 }, act: null, flick: null, flicks: 0, pointed: false,
     road: Q4.slice(0, from + 1).map((_, i) => ({ beat: i < from, clean: true })), events: [], log: [],
     n: { cheats: 0, letgo: 0, hers: 0, seen: 0, wrong: 0, caught: 0, wins: 0, losses: 0, ties: 0, looks: 0, freezes: 0, held: 0, let: 0, flick: 0, moved: 0, doubt: 0, grab: 0, reaches: 0, late: 0, flicks: 0, paid: 0, ignored: 0 } }
-  let was = false, px = null, py = null, plan = {}, pulledAt = 0, clock = 0, last = null, taught = from > 2, quarter = 0
+  let was = false, eager = false, px = null, py = null, plan = {}, pulledAt = 0, clock = 0, last = null, taught = from > 2, quarter = 0
   const say = (e, more) => s.events.push({ e, ...more }), go = p => { s.phase = p; s.pt = 0 }
   const see = (kind, at, seconds, more) => { s.look = { kind, at, left: seconds, ...more }; say('her', { state: kind === 'fake' || kind === 'rest' ? 'away' : kind, lie: kind === 'fake', seconds }) }
   const toHeap = n => { s.heap = Math.min(T.cap, s.heap + n) }
@@ -165,7 +165,8 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
   function finish(end) { s.end = end; s.score = s.pile; go('over'); if (end === 'up') say('stand'); say('over', { end, score: s.score }) }
   function wander() { // nothing else on her mind: the deck, and away, and the deck
     const Q = s.her
-    if (s.look.at !== 'deck' || s.look.kind === 'laugh') return see('watch', 'deck', span(Q.watch))
+    if (s.look.kind === 'laugh') return see('watch', 'deck', span(Q.watch), { lids: Q.blink })
+    if (s.look.at !== 'deck') return see('watch', 'deck', span(Q.watch))
     if (Q.name === 'laugh') return see('laugh', 'deck', span(Q.away))
     if (r() < Q.fake) return see('fake', 'right', span(Q.away))
     see('away', 'right', span(Q.away))
@@ -206,11 +207,10 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (last) last.ago += DT
     if (s.flick && (s.flick.t += DT) >= T.flight) { toHeap(s.flick.n); say('landing', { n: s.flick.n, heap: s.heap }); s.flick = null }
     const playing = s.phase === 'play'
-    if (playing) { if (key || (press && onPile(p) && !s.held)) flick(); if ((s.look.left -= DT) <= 0) wander() }
+    if (playing) { if (key || (press && onPile(p) && !s.held)) flick(); if (s.look.lids > 0) s.look.lids -= DT; if ((s.look.left -= DT) <= 0) wander() }
     eyes()
     if (playing) { play(down, press, p); return face() }
-    if (s.phase === 'deal') { if (s.pt > T.deal) go('play') }
-    else if (s.phase === 'enter') { if (s.pt > T.enter) go('play') }
+    if (s.phase === 'deal' || s.phase === 'enter') { if (s.pt > T[s.phase]) { go('play'); eager = down && onCard(p) } } // you were quicker than the cards: your hand is on them already
     else if (s.phase === 'ouch') { if (s.pt > T.ouch) s.strikes >= T.strikes ? finish('out') : again() }
     else if (s.phase === 'show') { if (s.pt > T.show) s.beaten ? s.sis === Q4.length - 1 ? finish('all') : go('choice') : s.strikes >= T.strikes ? finish('out') : again() }
     else if (s.phase === 'choice') {
@@ -219,8 +219,8 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
   }
   function face() { // what her face shows now
     const L = s.look, playing = s.phase === 'play', chew = s.stare ? s.stare.chew : L.kind !== 'fake'
-    s.shut = playing && L.kind === 'laugh'
-    s.blink = playing && L.at !== 'deck' && L.kind !== 'fake' && L.left < s.her.blink
+    s.shut = playing && (L.kind === 'laugh' || L.lids > 0)
+    s.blink = playing && (L.lids > 0 || L.at !== 'deck' && L.kind !== 'fake' && L.left < s.her.blink)
     if (chew !== s.chew) { s.chew = chew; say('chew', { on: chew }) }
   }
   function eyes() {
@@ -233,6 +233,8 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
   }
   function hand(down, press, p) {
     let moving; const had = s.held
+    if (eager) press = true
+    eager = false
     if (hold) { if (press && onCard(p)) s.held = true; else if (!onCard(p) || (!down && !s.card)) s.held = false; moving = down ? 1 : 0 }
     else { if (press && onCard(p)) s.held = true; if (!down) s.held = false; moving = s.speed < T.still ? 0 : Math.min(1, s.speed / T.full) }
     if (s.got) return
@@ -254,7 +256,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     const Q = s.her, queen = Q.name === 'queen'
     if (!s.stare) {
       if (!(s.watching && s.held && s.card > T.visible)) { s.doubt = Math.max(0, s.doubt - T.forget * DT); return }
-      const lied = s.look.kind === 'fake', grave = r() < (lied ? T.trap : Q.grave); s.n.looks++
+      const lied = s.look.kind === 'fake', grave = r() < (lied ? T.trap : Q.grave) || !!T[s.lesson]?.grave; s.n.looks++
       s.stare = { t: 0, stay: span(grave ? Q.heavy : Q.look), on: 0, beat: span(T.beat), rate: 1, over: 0, anchor: null, nudged: -9, grave, tell: span(T.tell), chew: true }
       if (lied) s.doubt = Math.min(T.trapMost, s.doubt + T.trapped)                                     // you believed her, and she saw it
       if (queen) s.doubt = Math.max(T.half, s.doubt)                                                    // the segment has stopped halfway. 
