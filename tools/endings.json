@@ -46,6 +46,7 @@
     {"layers": ["story/girl/px/G.png"], "hold": 22, "action": "photo"},
     {"layers": ["story/hold/px/I0.png"], "hold": 6, "action": "word", "say": [["SIXTY YEARS", 238, 112], ["ALREADY?", 238, 134]]},
     {"layers": ["story/hold/px/I1.png"], "hold": 16, "action": "word", "say": [["SIXTY YEARS", 238, 112], ["ALREADY?", 238, 134]]},
-    {"layers": [], "hold": 18, "action": "word", "her": "queen-26", "say": [["SLOWER, DEAR.", 160, 158]]}
+    {"layers": ["models/queen/anim/stage_portrait.png", "story/smile/H3_a.png"], "hold": 5, "action": "word", "say": [["SLOWER, DEAR.", 160, 158]]},
+    {"layers": ["models/queen/anim/stage_portrait.png", "story/smile/H3_b.png"], "hold": 13, "action": "word", "say": [["SLOWER, DEAR.", 160, 158]]}
   ] }
 }

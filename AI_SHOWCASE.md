@@ -69,3 +69,9 @@ The rule alone was not enough: the bot that points blindly still won more often 
 All 88 drawings of our hands are in the game, chosen by `src/acting.js` from the table in `tools/acting.json`; the packer (`tools/hands.py`) puts them on one sheet and makes the shadows. The two large pictures of the blow and the one of standing up are built from three layers each. All files were written with `create_new_file` and checked with `lint_files`, which found one unresolved name in a test.
 
 Photographing every drawing the first time the real page shows it found four mistakes that no test had seen: at the blow the nine vanished one step too early, in a lost show it stuck out by one pixel, the hands were missing at the choice between staying and standing up, and the arrow of the first lesson was half hidden. The first two have a test now. 120 visitors one after the other: no message in the console, 2.7 MB of memory.
+
+## She smiles, and she reaches in behind our arms
+
+The won ending closes with two new pictures of the queen in place of her portrait, and the second one stays under the result. The picture of her standing up is now laid in the right order: table, her hand, our hands. None of today's drawings touch each other there, so nothing looks different yet; a test keeps the order for the drawings to come. The files were written with `create_new_file` and checked with `lint_files`.
+
+One idea was tried and dropped: letting the first trick of a run break off a stare, so that more newcomers see it. In 1000 played games each, with five settings, 41 to 45 of 100 newcomers saw the trick, no more than without the rule.

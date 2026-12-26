@@ -99,7 +99,7 @@ def tones():
 
 
 def close(number, sister):
-    """A large picture as she sees it: the table, the hand in its age, and what lies over it."""
+    """A large picture as she sees it, in two parts: the table, and our hand in its age with what lies over it. Hers go in between."""
     colours, line = tones()
     layers = {part: Image.open(file).convert('RGBA') for part in ('back', 'hand', 'front')
               if (file := next((f for f in (TRACE / 'close' / f'{number}_{part}_{sister}.png', TRACE / 'close' / f'{number}_{part}.png') if f.exists()), None))}
@@ -110,15 +110,13 @@ def close(number, sister):
             lines = np.array(swap(Image.open(found[patch]).convert('RGBA'), line))
             there = skin & (lines[..., 3] > 0)
             pixels[there] = lines[there]
-    whole = Image.new('RGBA', young.size)
-    for layer in (layers['back'], Image.fromarray(pixels), layers['front']):
-        whole.alpha_composite(layer)
+    hand = Image.alpha_composite(Image.fromarray(pixels), layers['front'])
     if AGES[sister] == str(stitch['age']) and number in STITCH:
         x, y = STITCH[number]
         for colour, places in stitch['shape'].items():
             for dx, dy in places:
-                whole.paste(f'#{colour}', (x + 2 * dx, y + 2 * dy, x + 2 * dx + 2, y + 2 * dy + 2))
-    return whole
+                hand.paste(f'#{colour}', (x + 2 * dx, y + 2 * dy, x + 2 * dx + 2, y + 2 * dy + 2))
+    return layers['back'], hand
 
 
 def ours():

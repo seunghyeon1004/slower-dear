@@ -171,7 +171,7 @@ def sister(name):
         print(name, 'stays out, missing', missing)
         return False
     pictures = {p.stem: Image.open(p).convert('RGBA') for p in sorted(folder.glob('*.png')) if p.stem not in ('player', 'point', 'point_in', 'stage_sleeves')}
-    pictures |= {'standup_back': hands.close('106', name), 'standup_ours': Image.new('RGBA', pictures['01'].size, CLEAR)}  # she stands up behind our arms as they are today
+    pictures['standup_back'], arms = hands.close('106', name)
     for n, d in anim.get('drawings', {}).items():
         if isinstance(d, dict) and 'browsFrom' in d:  # one drawing wears the brows of another
             strip = pictures[key(d['browsFrom'])].crop((144, 34, 183, 41))
@@ -187,8 +187,9 @@ def sister(name):
     for i, layers in enumerate(frame for n in anim['states']['Stand up'] for frame in anim['standUpLayers'][str(n)]):
         full = Image.new('RGBA', pictures['01'].size, CLEAR)
         for layer in layers:
-            full.alpha_composite(pictures[Path(layer).stem])
-        pictures[f'up{i + 1}'] = full
+            if Path(layer).stem != 'standup_ours':
+                full.alpha_composite(pictures[Path(layer).stem])
+        pictures[f'up{i + 1}'] = Image.alpha_composite(full, arms)  # she reaches in behind our arms
     pictures = {k: im for k, im in pictures.items() if not k.startswith('standup')}
     # The loop of her chewing in a stare is cut to this beat: down so many drawings, up so many
     beat = json.loads((SOUND / 'play' / 'play.json').read_text())['events']['chew']['in a stare']['jaw'].get(name, 'for 1, up for 0')  # laugh holds her grin open
@@ -251,7 +252,7 @@ def films():
         ours = file.parent.name == 'close'
         name = f'close/{file.name}' if ours else file.resolve().relative_to(ART.resolve()).as_posix().replace('layers/', '')[:-4]
         if name not in pieces:
-            pieces[name] = hands.close(*file.name.split()) if ours else Image.open(file).convert('RGBA')
+            pieces[name] = Image.alpha_composite(*hands.close(*file.name.split())) if ours else Image.open(file).convert('RGBA')
         return [name, *at]
 
     def pile(folder, d):

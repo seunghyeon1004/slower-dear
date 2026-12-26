@@ -1,4 +1,5 @@
 """The packed hands against the masters of the animators, pixel by pixel. python3.11 test/test_hands.py"""
+import json
 import sys
 import tempfile
 import unittest
@@ -70,13 +71,24 @@ class Hands(unittest.TestCase):
 
     def test_every_sister_sees_the_same_large_hand_in_another_age(self):
         for number in ('104', '105', '106'):
-            young, *older = [np.array(hands.close(number, sister)) for sister in MASTERS]
+            young, *older = [np.array(hands.close(number, sister)[1]) for sister in MASTERS]
             skin = hands.where(np.array(Image.open(hands.TRACE / 'close' / f'{number}_hand.png').convert('RGBA')), *hands.SKIN)
             for sister, old in zip(list(MASTERS)[1:], older):
                 changed = (old != young).any(-1)
                 self.assertTrue(changed[skin].any(), f'{number} {sister}')
-                if number != '106':  # behind our arms every sister has her own room
-                    self.assertLessEqual(int((changed & ~skin).sum()), 20 if sister == 'queen' else 0, f'{number} {sister}: more than the stitch')
+                self.assertLessEqual(int((changed & ~skin).sum()), 20 if sister == 'queen' else 0, f'{number} {sister}: more than the stitch')
+
+    def test_she_reaches_in_behind_our_arms(self):
+        for sister in MASTERS:
+            sprites, sheet = json.loads((pack.OUT / f'{sister}.json').read_text())['sprites'], Image.open(pack.OUT / f'{sister}.png').convert('RGBA')
+            table, arms = [np.array(part) for part in hands.close('106', sister)]
+            for n in range(1, 5):
+                x, y, w, h, left, top = sprites[f'up{n}']
+                drawn = Image.new('RGBA', (320, 180))
+                drawn.paste(sheet.crop((x, y, x + w, y + h)), (left, top))
+                drawn, ours = np.array(drawn), arms[..., 3] == 255
+                self.assertTrue((drawn[ours] == arms[ours]).all(), f'{sister} up{n}: something lies over our hands')
+                self.assertGreater(int((drawn != table)[~ours].any(-1).sum()), 500, f'{sister} up{n}: where is she?')
 
     def test_all_drawings_are_there(self):
         self.assertEqual(hands.waits(), [])
