@@ -28,9 +28,9 @@ export const TUNE = {
   // ---- the four sisters, one column each
   sisters: {
     name:   ['tiny', 'laugh', 'champion', 'queen'],
-    hands:  [2, 1, 2, 1],                                   // hands you must win from her
-    play:   [10, 9.5, 8, 7],                                   // seconds until her tangerine is eaten and she reaches for your card
-    cards:  [[1, 7], [1, 7], [1, 7], [4, 8]],               // her card, from and to
+    hands:  [2, 1, 1, 1],                                   // hands you must win from her
+    play:   [10, 9.5, 8, 6],                                   // seconds until her tangerine is eaten and she reaches for your card
+    cards:  [[1, 7], [1, 7], [1, 7], [6, 8]],               // her card, from and to
     tau:    [0.2, 0.08, 0.11, 0.14],                        // how lazily her eyes move, seconds
     blink:  [0.32, 0.25, 0.2, 0.2],                         // warning before her eyes come back, seconds. Laugh: she stops dead, and her lids are still shut for so long
     watch:  [[1.2, 1.9], [0.9, 1.5], [1.4, 2.2], [1.4, 2.2]], // how long she watches the deck
@@ -39,12 +39,12 @@ export const TUNE = {
     back:   [0, 0, 0.8, 1],                                 // chance that she feels the pull and looks back in the middle of it
     backAt: [[0.5, 0.5], [0.3, 0.8], [0.3, 0.8], [0.3, 0.8]], // and how much of the card is out when she does
     fake:   [0, 0, 0.5, 0],                                 // chance that a look away is a lie. Then her jaw is still: her mouth never says the opposite
-    grave:  [0, 0.4, 0.6, 0.85],                           // chance that a stare is a serious one
+    grave:  [0, 0.4, 0.4, 0.88],                           // chance that a stare is a serious one
     look:   [[0.9, 1.3], [0.6, 1.0], [0.8, 1.4], [0, 0]],   // length of a light stare. The queen has none: hers ends when the segment is eaten or put down
     heavy:  [[1.6, 2.2], [1.8, 2.6], [2.0, 3.0], [0, 0]],   // length of a serious one
     doubt:  [6, 2.4, 2.4, 4],                             // seconds of staring until she is sure
     her:    [[0, 0], [0], [2, 2], [1]],                     // how she cheats in each of her hands: 0 not, 1 sleeve, 2 lap. One way for each sister, as it is drawn
-    chance: [0, 0, 0.8, 0.67],                              // chance that she does
+    chance: [0, 0, 0.95, 0.67],                             // chance that she does. The champion: you have one hand to see it in
     decoy:  [0, 0, 0.5, 1],                                 // and if she does not: chance that her hand goes there all the same, for a scratch
     follow: [[0.8], [0.8, 0.4], [0.95], [0.65]], // your first, second, third flick at her: how long her eyes go with it. No number: she ignores it, and the last two fall for it only once
   },
@@ -77,7 +77,7 @@ export const TUNE = {
   danger: 223,         // px from the deck within which her eyes see your hand
   tell: [0.3, 0.5],    // seconds until her mouth shows what kind of stare it is
   beat: [0.4, 0.75],   // seconds between her changes of mind
-  rates: [0.5, 1, 1.5], queenRates: [-0.8, 0.7, 1.4, 2.2], // how fast doubt grows after each change
+  rates: [0.5, 1, 1.5], queenRates: [-0.8, 1.5, 2.8, 4], // how fast doubt grows after each change
   light: 0.7, serious: 1.2, // doubt grows at this pace in a light and in a serious stare
   more: [0.8, 0.4],    // and faster the more card is out: this much, and this much times the card
   longest: 7, hurry: 2, // after so many seconds the queen makes up her mind at this pace

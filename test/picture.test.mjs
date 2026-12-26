@@ -109,16 +109,33 @@ test('every film has its sounds, they all lie in the box, and each ends with its
 })
 
 // What the numbers in TUNE are for. All of it seen through the picture, films included. These may fail after a change of TUNE, and then the change was a bad one
-test('the queen is the hardest: a good reader beats the champion in half of the tries, her in 40 of 100, all four in 15 to 25. A first-timer gets past the first sister in 80, flicking at random is worth less than half of a good reader, a run takes 45 to 100 seconds', () => {
+test('one in four meets the queen, and she is the one who is hard: a good reader beats all four in 17 to 21 of 100. Flicking at random is worth less than half of that, and nine runs in ten are over after 100 seconds', () => {
   const many = (kind, more = {}, length = 300) => Array.from({ length }, (_, i) => run({ ...kinds[kind], ...more }, i + 1, table)), mean = (l, f) => l.reduce((sum, r) => sum + f(r), 0) / l.length
-  const good = many('saver', { stand: never }, 1200), all = mean(good, r => +(r.end === 'all')), past = mean(many('first', { stand: never }), r => +(r.beat > 0)), seconds = mean(good, r => r.seconds)
-  // only every second good reader meets the queen, so this takes many
-  const beats = n => good.filter(r => r.beat > n).length / good.filter(r => r.beat >= n).length, [champion, queen] = [beats(2), beats(3)]
-  assert.ok(Math.abs(champion - 0.5) < 0.07 && Math.abs(queen - 0.4) < 0.07 && queen < champion, `beats the champion ${champion}, the queen ${queen}`)
-  assert.ok(all >= 0.15 && all <= 0.25, `beats all four: ${all}`); assert.ok(past >= 0.8, `past the first: ${past}`); assert.ok(seconds > 45 && seconds < 100, `${seconds} seconds`)
+  const good = many('saver', { stand: never }, 1200), beats = n => good.filter(r => r.beat > n).length / good.filter(r => r.beat >= n).length, [champion, queen] = [beats(2), beats(3)]
+  const [first, second] = ['first', 'novice'].map(kind => many(kind, { stand: never })), met = runs => mean(runs, r => +(r.beat > 2)), all = mean(good, r => +(r.end === 'all'))
+  assert.ok(met(first) >= 0.2 && met(second) >= 0.25, `meets the queen: in the first run ${met(first)}, in the second ${met(second)}`); assert.ok(mean(first, r => +(r.beat > 0)) >= 0.8)
+  assert.ok(queen < champion / 2, `beats the champion ${champion}, the queen ${queen}`); assert.ok(all >= 0.17 && all <= 0.21, `beats all four: ${all}`)
+  const seconds = good.map(r => r.seconds).sort((a, b) => a - b); assert.ok(mean(good, r => r.seconds) > 45 && seconds[good.length * 0.9] < 100, `${seconds[good.length * 0.9]} seconds`)
   const spam = mean(many('spammer', { stand: never }, 900), r => +(r.end === 'all')); assert.ok(spam < all / 2, `who flicks at random beats all four: ${spam}`)
-  const [saver, reader, spammer] = ['saver', 'reader', 'spammer'].map(kind => mean(many(kind), r => r.score))
+  const [saver, reader, spammer] = ['saver', 'reader', 'spammer'].map(kind => mean(many(kind, { stand: never }, 600), r => r.score))
   assert.ok(spammer < reader / 2 && saver > reader * 1.1, [saver, reader, spammer].map(n => n.toFixed(1)).join(' '))
+})
+
+// There is one hand to win from her, so this is the only chance to see what she is about. A tie and the hand after it are one round: there she plays honestly, or the two of you would tie for ever
+test('nine rounds in ten show how the champion cheats, never in the first three seconds', () => {
+  for (const kind of ['novice', 'saver']) {
+    const rounds = []
+    for (let seed = 1; seed <= 300; seed++) { let round = null, dealt = 0; run({ ...kinds[kind], stand: never }, seed, { ...table, each: (p, s, v, guest) => {
+      if (v.name !== 'champion') return
+      if (v.phase === 'play' && !guest.film) { if (!round) rounds.push(round = { seen: false, long: 0 }); round.long += 1 / 60; dealt += 1 / 60 } else if (v.phase === 'deal') dealt = 0
+      for (const e of guest.events) {
+        if (e.e === 'act' && e.real) { assert.ok(dealt >= 2.98, `${kind} ${seed}: after ${dealt} seconds`); round.seen = true }
+        if (e.e === 'caught' || e.e === 'show' && e.result !== 'tie') round = null
+      }
+    } }) }
+    const late = rounds.filter(r => r.long >= 3), seen = late.filter(r => r.seen).length / late.length
+    assert.ok(late.length > 100 && seen >= 0.9, `${kind}: ${seen} of ${late.length}`)
+  }
 })
 
 test('looking what her hand holds beats pointing at every movement of it', { todo: 'numbers alone cannot do it: pointing at an honest hand costs tangerines, but never the hand' }, () => {

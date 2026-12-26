@@ -1,7 +1,7 @@
 // npm test : what must stay true whatever the numbers in TUNE become, and at the end what the numbers are for
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'
 import { create, view, price, ranking, rng, TUNE, AT, DT } from '../src/rules.js'
-import { kinds, player, held, run, many, mindless, never } from '../tools/bots.mjs'
+import { kinds, player, held, run, many, mindless, never, after } from '../tools/bots.mjs'
 const SEEDS = 150, mean = l => l.reduce((a, b) => a + b, 0) / l.length, score = R => mean(R.map(r => r.score)), C = AT.card, idle = { x: C.x, y: C.y + 135, down: false }
 // play a run and look at every step of it
 function watch(seed, p, opt = {}, each = () => {}, limit = 900) { const s = create(seed, opt), events = [], inputs = []
@@ -133,5 +133,7 @@ test('every event in the list happens, and no event is missing from the list', (
 test('the ranking: more tangerines first, then the shorter run', () => { assert.deepEqual([{ score: 40, time: 50 }, { score: 41, time: 90 }, { score: 40, time: 40 }].sort(ranking).map(x => x.time), [90, 40, 50]) })
 // ---- what the numbers are for. These may fail after a change of TUNE, and then the change was a bad one
 test('a flick in the middle of a stare beats none, one just to make an opening gains nothing, and spamming is worst', () => {
-  const [saver, reader, opener, spammer] = ['saver', 'reader', 'opener', 'spammer'].map(k => score(many(kinds[k], 300))); assert.ok(saver > reader * 1.15 && opener < reader * 1.1 && spammer < reader * 0.5, [saver, reader, opener, spammer].map(x => x.toFixed(1)).join(' ')) })
+  // on the whole road: since there is one hand to win from the champion, a flick earns its price at the queen's table. Whoever stands up before her must at least not lose by it
+  const worth = (stand, names) => names.map(k => score(many({ ...kinds[k], stand }, 600))), [saver, reader, opener, spammer] = worth(never, ['saver', 'reader', 'opener', 'spammer']), [early, quiet] = worth(after(3), ['saver', 'reader'])
+  assert.ok(early > quiet * 0.95, `${early} ${quiet}`); assert.ok(saver > reader * 1.15 && opener < reader * 1.1 && spammer < reader * 0.5, [saver, reader, opener, spammer].map(x => x.toFixed(1)).join(' ')) })
 test('a flick in a stare pays whatever the input: mouse, trackpad, hold-only, slow person', () => { for (const [n, o, opt] of [['mouse', {}, {}], ['trackpad', { slow: 85 }, {}], ['hold', {}, { hold: true }], ['slow', { lag: 0.36, miss: 0.25 }, {}]]) { const [a, b] = ['saver', 'reader'].map(k => mean(many({ ...kinds[k], ...o, stand: never }, 300, opt).map(r => +(r.end === 'all')))); assert.ok(a > b * 1.5, `${n} ${a} ${b}`) } })

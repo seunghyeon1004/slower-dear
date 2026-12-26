@@ -47,3 +47,8 @@ Outside JetBrains tools: a grey prototype of the rules in a plain page, played b
 ## 27 December 2026, a shadow in the wrong place
 - While the shadows of the new hands were prepared, a measurement showed that the present shadow lay on top of our own card, on up to two thirds of it, since the cards had moved. It is drawn before the cards now, in a colour that fits each table. A new test, `test/stage.test.mjs`, fails when the order is turned round; that was tried on a copy. Found with a script and photographs, not with a tool of the IDE.
 - One gesture of the new hands covers your card, so the smallest move of the pointer ends it. Its test was written first. `lint_files` then reported two types in an older test that nobody had touched: a name in the new test had confused the guess of the IDE. The name was changed and both reports went away.
+
+## 27 December 2026, a shorter way to the last sister
+- The champion needs one won hand instead of two, so that one first-timer in four meets the last sister, who became harder in return. The goals were written as tests first, and they failed on the old numbers: nine rounds in ten must show how the champion cheats, never in the first three seconds.
+- Two older tests failed after the change. Taking it apart showed that a flick had not lost its worth: it earns it at the last table now, and those tests stood up before her. They measure the whole road now, with the same bounds. A softer setting for the champion was measured and thrown away, because her still mouth would have been an empty threat.
+- All numbers come from scripts. `rules.js` and the tests were written with `create_new_file` and checked with `lint_files`, which found nothing this time.
