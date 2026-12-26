@@ -82,3 +82,21 @@ test('in whole runs the hand is never late and never plays while she looks', () 
     if (v.name === 'queen') assert.ok(!drawings(book.wait[0].right).includes(right))
   }, i => i.down ? i : far)
 })
+
+test('sulking hides your card, so it ends in the step in which the pointer moves, and does not begin while it moves', () => {
+  for (const turn of [0, 1]) {
+    const sulk = drawings(listed(book.sore[turn]).map(n => [n])), shows = mine => i => { const { left, right } = mine.step(at(0, { state: 'watch' }), i, []); return sulk.includes(left) || sulk.includes(right) }
+    const blow = still => { // she has hit you, the next cards come, and the pointer lies still or creeps
+      const mine = acting(book, turn), sulks = shows(mine); mine.step(at(0), far, [{ e: 'caught' }]); let i = 0
+      for (; i < 60; i++) mine.step(at(0, { phase: 'deal' }), { ...far, x: far.x + (still ? 0 : i / 9 | 0) }, [])
+      return { sulks, i }
+    }
+    const { sulks } = blow(true), rest = { ...far }; let seen = 0
+    for (let i = 0; i < 20; i++) seen += +sulks(rest)
+    assert.ok(seen > 10, `run ${turn}: ${seen}`)
+    const moved = { ...rest, x: rest.x + 1 }
+    assert.equal(sulks(moved), false); for (let i = 0; i < 60; i++) assert.equal(sulks(moved), false)
+    const other = blow(false)
+    for (let i = other.i; i < other.i + 90; i++) assert.equal(other.sulks({ ...far, x: far.x + (i / 3 | 0) }), false, `step ${i}`)
+  }
+})

@@ -5,6 +5,7 @@ What the game must know about her (which drawing after which, and for how long) 
 """
 import json
 import re
+import runpy
 import shutil
 from itertools import groupby, takewhile
 from pathlib import Path
@@ -13,6 +14,7 @@ from PIL import Image, ImageChops
 
 HOME = Path(__file__).resolve().parents[1]
 ART = HOME.parent / 'animation'
+TRACE = ART / 'hands' / 'trace'
 SOUND = HOME.parent / 'direction' / 'sound'
 OUT = HOME / 'assets'
 SISTERS = ['tiny', 'laugh', 'champion', 'queen']
@@ -236,7 +238,16 @@ def things():
             parts[n] = Image.open(point / f'{n}.png').convert('RGBA')
     rolls = ['flick2', 'flick3', 'flick4', 'flick5', 'pull-4', 'pull-3', 'pull-2', 'pull-1', 'pull0']
     path = [[f'h{la[1]}', la[2], la[3]] for p in rolls for la in hands['drawings'][p]['layers'] if la[0] == 'bait']
-    save('things', {'sprites': pack(parts, 'things'), 'places': {**PLACES, **hands.get('places', {})}, 'poses': poses, 'path': path, 'fruit': list(dict.fromkeys(p[0] for p in [path[-1], *path]))})
+    save('things', {'sprites': pack(parts, 'things'), 'places': {**PLACES, **hands.get('places', {})}, 'poses': poses, 'shade': runpy.run_path(str(TRACE / 'shadow.py'))['COLOURS'], 'path': path, 'fruit': list(dict.fromkeys(p[0] for p in [path[-1], *path]))})
+
+
+def traced():
+    """The new hands, one drawing a number, each with its shadow. They come in all together or not at all: says what is still missing."""
+    there = {int(m[1]): f for f in TRACE.glob('*.png') if (m := re.fullmatch(r'[RLPB](\d+)', f.stem))}
+    drawn = [n for n in range(1, 60) if n not in there]
+    shaded = [n for n, f in there.items() if n < 60 and not f.with_name(f'{f.stem}_shadow.png').exists()]
+    if drawn or shaded:
+        print('new hands: no drawing', *drawn, '| no shadow for', len(shaded))
 
 
 def stand_in(file):
@@ -360,6 +371,7 @@ if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     ready = [n for n in SISTERS if sister(n)]
     things()
+    traced()
     films()
     opening()
     sounds()

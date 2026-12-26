@@ -21,6 +21,7 @@ const PILE = { x: 44, y: 146 }, HEAP = { x: 302, y: 133 }                       
  * @property {Object<string, number[]>} [places]
  * @property {Array[]} [path]
  * @property {string[]} [fruit]
+ * @property {Object<string, string>} [shade]
  *
  * @param {CanvasRenderingContext2D} g
  * @param {{ things: Sheet, films: Sheet, sisters: Object<string, Sheet> }} art
@@ -32,6 +33,17 @@ export function stage(g, art) {
 
   const blit = (from, name, x, y) => { const [u, v, w, h, dx, dy] = from.sprites[name]; g.drawImage(from.image, u, v, w, h, Math.round(x) + dx, Math.round(y) + dy, w, h) }
   const thing = (name, x, y) => blit(things, name, x, y)
+
+  // The shadow of a hand is one flat colour. On darker wood it takes another one, so it is a small picture of its own for each
+  const shades = new Map()
+  function shade(name, x, y) {
+    const [u, v, w, h, dx, dy] = things.sprites[name], colour = things.shade[sheet.name], key = name + colour
+    if (!shades.has(key)) {
+      const c = document.createElement('canvas'), dark = c.getContext('2d'); c.width = w; c.height = h
+      dark.drawImage(things.image, u, v, w, h, 0, 0, w, h); dark.globalCompositeOperation = 'source-in'; dark.fillStyle = colour; dark.fillRect(0, 0, w, h); shades.set(key, c)
+    }
+    g.drawImage(shades.get(key), x + dx, y + dy)
+  }
 
   // A drawing that is not made yet: the nearest one, said once
   function find(name) {
@@ -63,9 +75,12 @@ export function stage(g, art) {
   function hand(side, { pose, low, slide }, dx, dy) {
     for (const [part, at] of Object.entries(things.poses[pose])) if (part.startsWith(side) || side === 'right' && part === 'turn') thing(at[0], at[1] + low * dx + slide, at[2] + 5 + low * dy)
   }
+  function shadow({ left, right }) {
+    const fall = things.poses[right.pose].shadow
+    if (left.pose === right.pose && !right.low && fall) shade(fall[0], fall[1], fall[2] + 5)
+  }
   function hands(p) {
-    const { left, right } = p, shadow = things.poses[right.pose].shadow
-    if (left.pose === right.pose && !right.low && shadow) thing(shadow[0], shadow[1], shadow[2] + 5)
+    const { left, right } = p
     if (right.out > 0 || p.lead >= 0) thing('card9', nine[0] + (right.out || 4 + p.lead), nine[1])
     thing('deck', deck[0], deck[1] - right.lift)
     if (p.roll >= 0) rolling(p.roll); else if (p.pile > 0 && !p.hers) thing(things.fruit[0], ...next)
@@ -105,7 +120,7 @@ export function stage(g, art) {
     if (!front && over) her(over)
     heap(HEAP, p.heap); heap(PILE, p.pile - 1)
     if (p.moving) for (let i = 0; i < 3; i++) if (p.moving.beat - i >= 0) rolling(p.moving.beat - i, p.moving.from === 'heap')
-    cards(p); hands(p)
+    shadow(p); cards(p); hands(p)
     if (front && over) her(over)
     if (p.pile && !p.choice) write(g, String(p.pile), PILE.x, 126)
     write(g, String(p.heap), HEAP.x - 4, 114, '#ffdb96')

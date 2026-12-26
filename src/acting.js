@@ -30,7 +30,7 @@ const long = act => { const tracks = [act.right, act.left].filter(Boolean); retu
 export function acting(book, turn = 0) {
   /** @type {Act[]} */ let queue = []
   let clock = 0, since = 0, name = '', own = book.against.tiny, card = 0, held = false, still = 0, last = 0
-  let way = 0, path = [], pulls = 0, stare = 0, level = -1, turned = 0, doubt = 0, drip = -1, thrown = -1, aim = 0, idle = 0, waits = turn, sore = false, phase = ''
+  let way = 0, path = [], pulls = 0, stare = 0, level = -1, turned = 0, doubt = 0, drip = -1, thrown = -1, aim = 0, idle = 0, waits = turn, sore = false, phase = '', lies = 0, px = 0, py = 0
   const twelfths = from => Math.floor((clock - from) / BEAT)
   const play = (...acts) => { queue = acts; since = clock }
 
@@ -67,12 +67,15 @@ export function acting(book, turn = 0) {
 
   function step(v, p, events) {
     clock++
+    lies = p.x === px && p.y === py ? lies + 1 : 0; px = p.x; py = p.y
     if (v.name !== name) sit(v)
     hear(v, events)
     const free = v.phase === 'play' && !v.got, near = free ? 1 - Math.max(0, Math.min(1, (Math.hypot(p.x - AT.card.x, p.y - AT.card.y) - TUNE.size.card) / FAR)) : 0
     if (held && !v.held && free) play(book.open)
     while (queue.length && twelfths(since) >= long(queue[0])) { queue.shift(); since = clock }
     if (free && (v.held && !(queue[0] === book.relief && v.card <= card) || near > NEAR && !queue[0]?.near)) queue = []
+    // Sulking lies over your card: the smallest move ends it, and while the pointer still creeps it does not begin, or it would flash
+    if (book.sore.includes(queue[0]) && lies < (since === clock ? BEAT : 1)) queue = []
 
     // her eyes: gestures only while they are off you, and the very picture of innocence when they come back
     const off = free && !v.held && !v.blink && !['watch', 'stare', 'reach'].includes(v.state)
