@@ -70,7 +70,7 @@ export function run(kind, seed, options) {
   return { ...s.summary(), road: s.road, seconds: guest.seconds }
 }
 
-// what was packed from the drawings, for whoever plays without a page
+/** What was packed from the drawings, for whoever plays without a page. @returns {Promise<any>} */
 export async function packed() {
   const { readFile } = await import('node:fs/promises'), load = async n => JSON.parse(await readFile(new URL(`../assets/${n}.json`, import.meta.url), 'utf8'))
   /** @type {any} */ const sheets = Object.fromEntries(await Promise.all((await load('sisters')).map(async n => [n, await load(n)]))), books = Object.fromEntries(Object.entries(sheets).map(([n, s]) => [n, s.book]))

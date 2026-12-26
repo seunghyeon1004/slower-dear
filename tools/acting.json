@@ -1,5 +1,5 @@
 {
-  "about": "animation/hands/acting.md as data, the form that hands.json is expected to bring. A track is a list of [drawing, hold in twelfths]; hold 0 stays; drawing 0 is nothing. An act runs `times` rounds of its longest track, a shorter one goes round inside it",
+  "about": "animation/hands/acting.md as data, as tools/hands.py puts it into hands.json. A track is a list of [drawing, hold in twelfths]; hold 0 stays; drawing 0 is nothing. An act runs `times` rounds of its longest track, a shorter one goes round inside it",
   "rest":   { "right": [[1, 0]], "left": [[2, 0]] },
   "come":   [5, 6, 7, 8],
   "feint":  [7, 6],
@@ -14,11 +14,13 @@
   "back":   { "right": [[64, 8]], "left": [[65, 8]] },
   "fear": [
     { "right": [[27, 1], [28, 0]], "left": [[2, 0]] },
-    { "right": [[29, 0]], "left": [[3, 0]], "patch": [[30, 1], [31, 1], [0, 5], [30, 1], [31, 1], [0, 3], [30, 1], [31, 1], [0, 4]] },
-    { "right": [[32, 1], [33, 2], [34, 1]], "left": [[4, 1], [3, 1]] }
+    { "right": [[30, 1], [31, 1], [29, 5], [30, 1], [31, 1], [29, 3], [30, 1], [31, 1], [29, 4]], "left": [[3, 0]] },
+    { "right": [[32, 1], [33, 2], [34, 1], [33, 1]], "left": [[4, 0]] }
   ],
   "drop":   [[35, 1], [36, 1], [37, 0]],
+  "dark":   { "under": [28, 29, 30, 31], "box": [156, 164, 8, 3] },
   "relief": { "right": [[63, 4]], "near": true },
+  "again":  12,
   "wait": [
     { "right": [[66, 1], [67, 1], [68, 1], [69, 6]], "times": 2 },
     { "left": [[70, 1], [71, 3]], "times": 3 },
@@ -30,14 +32,14 @@
   "struck": [[51, 5], [52, 0]],
   "shake":  { "right": [[53, 1], [54, 1]], "times": 4 },
   "sore": [
-    { "right": [[57, 0]], "left": [[55, 3], [56, 3]], "times": 3 },
+    { "right": [[57, 0]], "left": [[55, 3], [56, 3]], "times": 3, "front": "left" },
     { "right": [[58, 10], [59, 4]], "left": [[0, 0]] }
   ],
   "show":   { "right": [[60, 5], [61, 1], [62, 1]] },
   "lose":   { "right": [[72, 3], [73, 3], [74, 4]] },
   "pay":    { "right": [[72, 1], [73, 1], [74, 6]] },
-  "hug":    { "right": [[75, 2], [77, 4]], "left": [[76, 2], [78, 4]] },
-  "vain":   { "right": [[79, 2], [80, 2]] },
+  "hug":    { "right": [[75, 2], [77, 4]], "left": [[76, 2], [78, 4]], "front": "left" },
+  "vain":   { "right": [[79, 2], [80, 2]], "left": [[78, 0]], "front": "left" },
   "point":  { "right": [[81, 4]] },
   "wrong":  { "right": [[82, 8]] },
   "stay":   { "right": [[85, 0]], "left": [[83, 0]] },

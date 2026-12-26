@@ -99,12 +99,12 @@ test('every film has its sounds, they all lie in the box, and each ends with its
     for (const cue of film.cues) { assert.ok(kit.files.includes(cue.play), `${name}: ${cue.play}`); assert.ok(cue.after < long, `${name}: ${cue.play} after the end`) }
   }
   for (const cue of kit.play.card) assert.ok(kit.files.includes(cue.play))
-  // Whoever has met the last sister: nothing sounds while the photograph lies open, and the steam comes back with the line
+  // Whoever has met the last sister: nothing sounds while the photograph lies open, and with the line comes a tune
   for (const name of ['end-lost', 'end-won']) {
     const { shots, cues, beds } = table.films[name], line = shots.findIndex(shot => shot.act === 'word'), from = i => shots.slice(0, i).reduce((sum, shot) => sum + shot.hold, 0) / 12
     const open = from(line - 1), back = from(line), steam = s => beds.steam.some(([a, b]) => s > a && s < b)
-    assert.ok(steam(open - 0.05) && !steam(open + 0.05) && !steam(back - 0.05) && steam(back + 0.05), name)
-    assert.ok(cues.every(cue => cue.after < open), name)
+    assert.ok(!steam(open + 0.05) && !steam(back - 0.05) && steam(back + 0.05), name)
+    assert.ok(cues.every(cue => cue.after < open && !(cue.after + cue.cut > open + 0.02) || cue.after > back - 0.02), name); assert.ok(cues.some(cue => Math.abs(cue.after - back) < 0.02), `${name}: no tune with the line`)
   }
 })
 

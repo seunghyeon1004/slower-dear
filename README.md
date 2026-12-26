@@ -5,7 +5,7 @@ Four sisters have not lost a holiday card game in forty years. You are the grand
     node tools/serve.mjs      then open http://127.0.0.1:5180/
     npm test                  the rules, the picture, and whether the numbers still do what they are for
     npm run reader            bots that see only the picture, beside the same bots who are told the rules
-    npm run pack              drawings and sounds into assets/ (Python 3 with Pillow)
+    npm run pack              drawings and sounds into assets/ (Python 3 with Pillow and numpy)
 
 ## Playing
 

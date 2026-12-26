@@ -1,4 +1,5 @@
 """Packs drawings and sounds into assets/. A new delivery is one command: python3.11 tools/pack.py
+Only our new hands, as far as they are drawn, into another folder: python3.11 tools/pack.py hands FOLDER
 
 A sister joins the game as soon as her folder holds an anim.json and every drawing of the states the rules put her in.
 What the game must know about her (which drawing after which, and for how long) is read from that file.
@@ -7,14 +8,17 @@ import json
 import re
 import runpy
 import shutil
+import sys
 from itertools import groupby, takewhile
 from pathlib import Path
 
 from PIL import Image, ImageChops
 
+sys.dont_write_bytecode = True
+import hands  # noqa: E402
+
 HOME = Path(__file__).resolve().parents[1]
 ART = HOME.parent / 'animation'
-TRACE = ART / 'hands' / 'trace'
 SOUND = HOME.parent / 'direction' / 'sound'
 OUT = HOME / 'assets'
 SISTERS = ['tiny', 'laugh', 'champion', 'queen']
@@ -30,7 +34,7 @@ def key(n):
     return (digits.zfill(2) if digits else '') + rest
 
 
-def pack(pictures, name, width=1024):
+def pack(pictures, name, width=1024, out=OUT):
     """Cuts the empty edges off, lays the rest out in rows, and remembers where each piece belongs in the picture."""
     pieces = {}
     for k, im in pictures.items():
@@ -49,12 +53,12 @@ def pack(pictures, name, width=1024):
     sheet = Image.new('RGBA', (width, y + row), CLEAR)
     for u, v, im in seen.values():
         sheet.paste(im, (u, v))
-    sheet.save(OUT / f'{name}.png', optimize=True)
+    sheet.save(out / f'{name}.png', optimize=True)
     return places
 
 
-def save(name, data):
-    (OUT / f'{name}.json').write_text(json.dumps(data, separators=(',', ':')) + '\n')
+def save(name, data, out=OUT):
+    (out / f'{name}.json').write_text(json.dumps(data, separators=(',', ':')) + '\n')
 
 
 def runs(names):
@@ -202,15 +206,15 @@ PLACES = {'own': [196, 134], 'hers': [160, 114], 'deck': [129, 131], 'nine': [12
 
 def things():
     """What belongs to the player: hands, cards, one tangerine."""
-    hands = json.loads((ART / 'hands' / 'hands.json').read_text())
+    former = json.loads((ART / 'hands' / 'hands.json').read_text())
     atlas = Image.open(ART / 'hands' / 'hands.png').convert('RGBA')
 
     def cut(i):
-        x, y, w, h = hands['sprites'][i]
+        x, y, w, h = former['sprites'][i]
         return atlas.crop((x, y, x + w, y + h))
 
     parts, poses = {}, {}
-    for pose, d in hands['drawings'].items():
+    for pose, d in former['drawings'].items():
         poses[pose] = {}
         for part, i, x, y in d['layers']:
             if part == 'tableCards':
@@ -218,8 +222,8 @@ def things():
             elif part != 'scratcher':
                 parts[f'h{i}'] = cut(i)
                 poses[pose][part] = [f'h{i}', x, y]
-    deck = next(la for la in hands['drawings']['rest0']['layers'] if la[0] == 'tableCards')
-    out = next(la for la in hands['drawings']['pull8']['layers'] if la[0] == 'tableCards')
+    deck = next(la for la in former['drawings']['rest0']['layers'] if la[0] == 'tableCards')
+    out = next(la for la in former['drawings']['pull8']['layers'] if la[0] == 'tableCards')
     parts['deck'] = cut(deck[1])
     nine = cut(out[1]).crop((38, 6, 70, 46))
     paper = nine.getpixel((16, 14))
@@ -237,40 +241,35 @@ def things():
         if (point / f'{n}.png').exists():
             parts[n] = Image.open(point / f'{n}.png').convert('RGBA')
     rolls = ['flick2', 'flick3', 'flick4', 'flick5', 'pull-4', 'pull-3', 'pull-2', 'pull-1', 'pull0']
-    path = [[f'h{la[1]}', la[2], la[3]] for p in rolls for la in hands['drawings'][p]['layers'] if la[0] == 'bait']
-    save('things', {'sprites': pack(parts, 'things'), 'places': {**PLACES, **hands.get('places', {})}, 'poses': poses, 'shade': runpy.run_path(str(TRACE / 'shadow.py'))['COLOURS'], 'path': path, 'fruit': list(dict.fromkeys(p[0] for p in [path[-1], *path]))})
+    path = [[f'h{la[1]}', la[2], la[3]] for p in rolls for la in former['drawings'][p]['layers'] if la[0] == 'bait']
+    save('things', {'sprites': pack(parts, 'things'), 'places': {**PLACES, **former.get('places', {})}, 'poses': poses, 'shade': runpy.run_path(str(hands.TRACE / 'shadow.py'))['COLOURS'], 'path': path, 'fruit': list(dict.fromkeys(p[0] for p in [path[-1], *path]))})
 
 
-def traced():
-    """The new hands, one drawing a number, each with its shadow. They come in all together or not at all: says what is still missing."""
-    there = {int(m[1]): f for f in TRACE.glob('*.png') if (m := re.fullmatch(r'[RLPB](\d+)', f.stem))}
-    drawn = [n for n in range(1, 60) if n not in there]
-    shaded = [n for n, f in there.items() if n < 60 and not f.with_name(f'{f.stem}_shadow.png').exists()]
-    if drawn or shaded:
-        print('new hands: no drawing', *drawn, '| no shadow for', len(shaded))
-    return not drawn and not shaded
+def hands_into(out):
+    """The new hands, as far as they are drawn."""
+    pictures, book = hands.ours()
+    save('hands', {**book, 'sprites': pack(pictures, 'hands', out=out)}, out)
+    print(len(pictures), 'pictures of our hands')
 
 
-def stand_in(file):
-    """For the one drawing of the end that is not made yet: the photograph, small, on bare wood."""
-    if file.stem != 'I':
-        raise FileNotFoundError(file)
-    print('stand-in for', file.name)
+def stand_in():
+    """The photograph, small, on bare wood."""
     table = Image.new('RGBA', (320, 180), '#a85f39')
     table.paste('#602b26', (22, 38, 150, 112))
-    table.paste(Image.open(file.with_name('G.png')).convert('RGBA').resize((124, 70), 0), (20, 34))
+    table.paste(Image.open(ART / 'story' / 'girl' / 'px' / 'G.png').convert('RGBA').resize((124, 70), 0), (20, 34))
     return table
 
 
 def films():
     """The films between the rules. What stands on the table is drawn live, so that heap, pile and room are the player's own; the rest are pieces."""
     play, pieces = json.loads((SOUND / 'play' / 'play.json').read_text()), {}
-    cues = {**play['cutins'], **play['story']}
+    cues = {**play['cutins'], **play['story'], **play['endings']}
 
     def piece(file, at):
         name = file.resolve().relative_to(ART.resolve()).as_posix().replace('layers/', '')[:-4]
         if name not in pieces:
-            pieces[name] = Image.open(file).convert('RGBA') if file.exists() else stand_in(file)
+            waits = 'hold' in file.parts and hands.waits()  # our own hands on the table: with the others or not at all
+            pieces[name] = stand_in() if waits else Image.open(file).convert('RGBA')
         return [name, *at]
 
     def pile(folder, d):
@@ -316,22 +315,11 @@ def films():
                 made[name] = film(folder, whole[:-1] + last, name)
         for who, looks in told.get('card', {}).get('states', {}).items():
             cards[who] = {look: pile(folder, d) for look, d in looks.items()}
-    # The end. A list of our own until the drawing side has one: story/why/story.json with the same names goes before it
-    theirs = ART / 'story' / 'why' / 'story.json'
-    for name, scene in json.loads((theirs if theirs.exists() else HOME / 'tools' / 'endings.json').read_text()).items():
+    # The end. The list is ours, the drawings and the sounds are theirs
+    for name, scene in json.loads((HOME / 'tools' / 'endings.json').read_text()).items():
         made[name] = film(ART, scene['exposures'], name)
-        if name in cues:
-            continue
-        # Until it has a sound of its own: the first `until` twelfths of another film, heard from `at` on, and the steam wherever a drawing is not `quiet`
-        lent = scene['sound']
-        late = lent.get('at', 0)
-        made[name]['cues'] = [{**c, 'on drawing': c['on drawing'] + late, 'after': round(c['after'] + late / 12, 3)} for c in made[lent['of']]['cues'] if c['on drawing'] < lent['until']]
-        steam, now = [], 0
-        for d in scene['exposures']:
-            if not d.get('quiet'):
-                steam.append([round(now / 12, 3), round((now + d['hold']) / 12, 3)])
-            now += d['hold']
-        made[name]['beds'] = {'steam': steam}
+        if cues[name]['holds'] != [d['hold'] for d in scene['exposures']]:
+            print(name, 'has sounds that were made for other holds')
     del made['under-table']  # it is part of the end now
     used = {name for f in made.values() for s in f['shots'] for name, *_ in s['over']} | {name for c in cards.values() for look in c.values() for name, *_ in look}
     save('films', {'sprites': pack({k: im for k, im in pieces.items() if k in used}, 'films'), 'films': made, 'cards': cards})
@@ -369,11 +357,17 @@ def sounds():
 
 
 if __name__ == '__main__':
+    if waits := hands.waits():
+        print('our new hands: the game waits for', *waits)
+    if sys.argv[1:2] == ['hands']:
+        hands_into(Path(sys.argv[2]))
+        sys.exit()
     OUT.mkdir(exist_ok=True)
     ready = [n for n in SISTERS if sister(n)]
     things()
     # The opening is drawn with the new hands: it waits for them, or the visitor would sit down with other hands than the ones that play
-    if traced():
+    if not waits:
+        hands_into(OUT)
         opening()
     films()
     sounds()

@@ -7,7 +7,7 @@ import { BEAT } from '../src/sister.js'
 import { acting } from '../src/acting.js'
 import { kinds, player, never } from '../tools/bots.mjs'
 
-const book = JSON.parse(readFileSync(new URL('acting.json', import.meta.url), 'utf8'))
+const book = JSON.parse(readFileSync(new URL('../tools/acting.json', import.meta.url), 'utf8'))
 const drawings = track => track.map(([n]) => n)
 /** @returns {number[]} every drawing in a part of the table, whether it is a track, a plain list or an act with several of them */
 const listed = part => {
@@ -64,8 +64,8 @@ test('the hand squares the deck twice against tiny, and never against the queen,
 })
 
 test('nothing but drawings of the table, and every one of them has its moment', () => {
-  const { about, out, between, against, ...acts } = book, seen = new Set()
-  const all = new Set(listed(acts)); assert.ok(about && out && between && against)
+  const { about, out, between, against, again, dark, ...acts } = book, seen = new Set()
+  const all = new Set(listed(acts)); assert.ok(about && out && between && against && all.has(again) && dark.under.every(n => all.has(n)))
   const look = ({ right, left, patches }) => { for (const n of [right, left, ...patches]) { assert.ok(!n || all.has(n), `no drawing ${n}`); seen.add(n) } }
   for (const where of [i => i, i => i.down ? i : far]) for (const kind of ['saver', 'novice', 'nopoint', 'pointer']) for (let seed = 1; seed <= 60; seed++) watch(kind, seed, look, where)
   // what the bots never do: load a finger over the pile, stand up. And the blow, which is a film
@@ -83,20 +83,36 @@ test('in whole runs the hand is never late and never plays while she looks', () 
   }, i => i.down ? i : far)
 })
 
-test('sulking hides your card, so it ends in the step in which the pointer moves, and does not begin while it moves', () => {
-  for (const turn of [0, 1]) {
-    const sulk = drawings(listed(book.sore[turn]).map(n => [n])), shows = mine => i => { const { left, right } = mine.step(at(0, { state: 'watch' }), i, []); return sulk.includes(left) || sulk.includes(right) }
-    const blow = still => { // she has hit you, the next cards come, and the pointer lies still or creeps
-      const mine = acting(book, turn), sulks = shows(mine); mine.step(at(0), far, [{ e: 'caught' }]); let i = 0
-      for (; i < 60; i++) mine.step(at(0, { phase: 'deal' }), { ...far, x: far.x + (still ? 0 : i / 9 | 0) }, [])
-      return { sulks, i }
-    }
-    const { sulks } = blow(true), rest = { ...far }; let seen = 0
-    for (let i = 0; i < 20; i++) seen += +sulks(rest)
-    assert.ok(seen > 10, `run ${turn}: ${seen}`)
-    const moved = { ...rest, x: rest.x + 1 }
-    assert.equal(sulks(moved), false); for (let i = 0; i < 60; i++) assert.equal(sulks(moved), false)
-    const other = blow(false)
-    for (let i = other.i; i < other.i + 90; i++) assert.equal(other.sulks({ ...far, x: far.x + (i / 3 | 0) }), false, `step ${i}`)
+// The pointer beside the card, so near that the hand has come, and nobody touches it
+const beside = { x: AT.card.x + TUNE.size.card + 40, y: AT.card.y }, jitter = i => ({ x: beside.x + [0, 2, -1, 3, -3, 1][i % 6], y: beside.y + [0, -2, 1][i % 3] })
+
+test('waiting and sulking go on under a trembling pointer and one that moves away, and end when it comes to the card or presses', () => {
+  const listedIn = act => { const all = new Set([act.right, act.left].filter(Boolean).flatMap(drawings)); all.delete(0); return ({ right, left }) => all.has(right) || all.has(left) }
+  const starts = {
+    waiting: [listedIn({ right: book.wait[0].right }), 'away', mine => { for (let i = 0; i < 40 * BEAT; i++) if (book.wait[0].right.some(([n]) => n === mine.step(at(0), jitter(i), []).right)) return; assert.fail('never waits beside the card') }],
+    ...Object.fromEntries([0, 1].map(turn => [`sulking ${turn}`, [listedIn(book.sore[turn]), 'watch', mine => { mine.step(at(0), beside, [{ e: 'caught' }]); for (let i = 0; i < 50; i++) mine.step(at(0, { phase: 'deal' }), jitter(i), []) }, turn]])),
   }
+  for (const [name, [plays, state, start, turn = 0]] of Object.entries(starts)) {
+    const begun = () => { const mine = acting(book, turn); start(mine); return mine }
+    let mine = begun(); for (let i = 0; i < 6 * BEAT; i++) assert.ok(plays(mine.step(at(0, { state }), jitter(i), [])), `${name}: a trembling hand ended it after ${i}`)
+    mine = begun(); for (let i = 0; i < 4 * BEAT; i++) assert.ok(plays(mine.step(at(0, { state }), { ...beside, x: beside.x + i * 6 }, [])), `${name}: going away ended it after ${i}`)
+    mine = begun(); let steps = 0; while (plays(mine.step(at(0, { state }), { ...beside, x: beside.x - steps * 3 }, []))) assert.ok(++steps < 8, `${name}: goes on while the pointer comes`)
+    for (let i = steps; i < 60; i++) assert.ok(!plays(mine.step(at(0, { state }), { ...beside, x: beside.x - steps * 3 }, [])), `${name}: came back`)
+    mine = begun(); assert.ok(book.fist.includes(mine.step(at(0, { state, held: true, card: 0.01 }), beside, [{ e: 'grab' }]).right), `${name}: a press had to wait`)
+  }
+})
+
+test('after a stare the hand goes along the card back to where the pull stood, and a pull that goes on does not wait for it', () => {
+  const rest = v => at(3, { state: 'away', held: true, ...v }), stood = i => i / (book.pull.length - 1), from = card => { const mine = acting(book); mine.step(rest({ card }), on, [{ e: 'grab' }]); return film(mine, 9, rest({ card }), on, [{ e: 'freeze', how: 'held' }]) }
+  assert.deepEqual(from(stood(5)), [[63, 4], [12, 1], [14, 1], [16, 3]])
+  assert.deepEqual(from(stood(8)), [[63, 4], [12, 1], [16, 1], [19, 3]])
+  for (const i of [1, 2]) assert.deepEqual(from(stood(i)), [[63, 4], [book.pull[i], 5]])
+  const mine = acting(book); mine.step(rest({ card: 0.6 }), on, [{ e: 'grab' }]); film(mine, 4, rest({ card: 0.6 }), on, [{ e: 'freeze', how: 'held' }])
+  assert.equal(mine.step(rest({ card: 0.63 }), on, []).right, book.pull[5])
+})
+
+test('hands that touch: the left one lies over the right one where the table says so', () => {
+  const mine = acting(book); mine.step(at(1, { held: true, card: 0.5 }), on, []); assert.equal(mine.step(at(1), far, []).front, 'right')
+  const show = []; for (let i = 0; i < 17 * BEAT; i++) show.push(mine.step(at(1, { phase: 'show' }), far, i ? [] : [{ e: 'show', result: 'win', beaten: true }]))
+  const pairs = new Set(show.filter(h => h.front === 'left').map(h => `${h.right} ${h.left}`)); assert.deepEqual([...pairs], ['75 76', '77 78', '79 78', '80 78'])
 })

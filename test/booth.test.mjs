@@ -64,7 +64,7 @@ test('whoever has met the last sister sees the long end, won or lost, everybody 
     assert.equal(lines.has('DON\'T TELL THE NEXT ONE.'), kind !== 'early')
   }
   assert.ok(seen.early && seen.won && seen.lost, JSON.stringify(seen))
-  for (const [name, twelfths] of [['early', 48], ['lost', 75], ['won', 93]]) {
+  for (const [name, twelfths] of [['early', 48], ['lost', 81], ['won', 99]]) {
     const film = reel(ending(table.films, { met: name === 'early' ? 1 : 4, end: name === 'won' ? 'all' : 'out' })); let steps = 0
     assert.equal(film.shots.map(shot => shot.hold).reduce((sum, hold) => sum + hold), twelfths)
     while (!film.shot.say) { film.step(true); assert.ok(++steps < 30, `${name}: the words come late`) }
