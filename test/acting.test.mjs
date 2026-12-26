@@ -67,9 +67,17 @@ test('letting go, the nine, the show: every hold as in the table', () => {
 
 test('the hand squares the deck twice against tiny, and never against the queen, who sees no drumming either', () => {
   for (const [sister, feints] of [[0, 2], [2, 1], [3, 0]]) {
-    const mine = acting(book); mine.step(at(sister), far, [])
-    const came = film(mine, 8, at(sister), on).map(([n]) => n)
-    assert.equal(came.reduce((times, n) => times + Number(n === book.feint[1]), 0), feints + 1, came.join(' ')); assert.ok(drawings(book.feel.right).includes(came.at(-1)))
+    // a pointer that takes a second and a half to the card, and one that is there at once: that one is no moment for games, and quick feints would only flicker
+    for (const [steps, squares] of [[90, feints], [1, 0]]) {
+      const mine = acting(book), came = []; mine.step(at(sister), far, [])
+      for (let i = 1; i <= 100; i++) {
+        const left = Math.max(0, 1 - i / steps), { right } = mine.step(at(sister), { x: on.x + (far.x - on.x) * left, y: on.y + (far.y - on.y) * left }, [])
+        if (came.at(-1)?.[0] === right) came.at(-1)[1]++; else came.push([right, 1])
+      }
+      const there = came.findIndex(([n]) => drawings(book.feel.right).includes(n)), seen = came.slice(0, there).map(([n]) => n)
+      assert.ok(there > 0, 'never came'); assert.equal(seen.filter(n => n === book.feint[1]).length, squares + 1, `${sister} in ${steps}: ${seen.join(' ')}`)
+      came.slice(0, there).forEach(([n, stood], i) => { if (came[i - 1]?.[0] === came[i + 1]?.[0]) assert.ok(stood >= BEAT, `${n} flickers: ${stood} steps`) })
+    }
   }
 })
 

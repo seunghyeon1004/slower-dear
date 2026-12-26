@@ -4,7 +4,7 @@ import { write, width, stamp } from './letters.js'
 
 const INK = '#221521', HOT = '#ff9e0d'
 const FINGER = ['  ##', ' #oo#', ' #oo#', ' #oo###', ' #oo#oo###', ' #oo#oo#oo#', '##oo#oo#oo##', '#o#oooooooo#', '#oo#ooooooo#', ' #ooooooooo#', ' #ooooooooo#', '  #ooooooo#', '  #########']
-const grid = p => ({ x: p.x / 4, y: p.y / 4 })
+const grid = p => ({ x: Math.round(p.x / 4), y: Math.round(p.y / 4) })
 const WORDS = { x: 276, y: 8 }                                                                              // the dark window: nothing lies there that has to be seen
 const PILE = { x: 44, y: 146 }, HEAP = { x: 302, y: 133 }                                                  // middle of the lowest row, and the ground
 

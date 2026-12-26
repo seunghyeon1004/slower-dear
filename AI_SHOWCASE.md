@@ -92,3 +92,9 @@ The first note here said the idea had no effect. That was wrong: it had been rea
 One condition failed in the 1200 runs: whoever only points at hands must win less often than whoever reads her. It failed without the rule as well, and at that length chance is as large as the difference. The 6000 runs were made after that, so they did not count as a pass. A last test was named beforehand, seeds from 40001, 6000 runs with the rule: reading her wins all four in 14.9 of 100, pointing in 8.9, pointing with quicker eyes in 13.0. The rule went in.
 
 The test that a flick for an opening gains nothing now plays 3000 runs instead of 600, with the same threshold, because 600 were too few to tell. The tests of the numbers moved into `test/numbers.test.mjs` and run beside the others: 46 seconds with the lint instead of 80 without. Files were written with `create_new_file` and checked with `lint_files`, no warning.
+
+## Every pixel of the film
+
+The sisters have new hands, 58 drawings, packed under the same names. For the film every call that draws was written down, the packed pictures were laid together again from that list by a second program, and each frame was held against the result. That found two mistakes nobody had seen by eye. The small hand that says where to point stood on half a pixel and was smeared into stripes. And our own hand flickered on its way to the card: it feints there, back and forth, and a quick pointer drove it through those drawings thirty times a second. Now a feint is only for a pointer that takes its time, and each of its drawings stands a whole beat.
+
+Both have a test that failed before the change. Files were written with `create_new_file` and checked with `lint_files`, no warning.

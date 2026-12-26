@@ -35,7 +35,7 @@ const long = act => { const tracks = [act.right, act.left].filter(Boolean); retu
 export function acting(book, turn = 0) {
   /** @type {Act[]} */ let queue = []
   let clock = 0, since = 0, name = '', own = book.against.tiny, card = 0, held = false, still = 0, opened = 0, last = { right: 0, left: 0, out: 0, slide: 0 }
-  let way = 0, path = [], pulls = 0, stare = 0, level = -1, turned = 0, doubt = 0, drip = -1, thrown = -1, aim = 0, idle = 0, waits = turn, sore = false, phase = '', gap = NaN, closing = 0, along = null
+  let way = 0, stood = 0, path = [], pulls = 0, stare = 0, level = -1, turned = 0, doubt = 0, drip = -1, thrown = -1, aim = 0, idle = 0, waits = turn, sore = false, phase = '', gap = NaN, closing = 0, along = null
   const twelfths = from => Math.floor((clock - from) / BEAT)
   const play = (...acts) => { queue = acts; since = clock }
   const pulling = step => pulls <= own.fists && book.fist[step] || book.pull[step]
@@ -70,6 +70,18 @@ export function acting(book, turn = 0) {
     if (['choice', 'enter', 'over'].includes(phase)) play()
   }
 
+  // The hand comes as the pointer comes, a drawing every other step. The feints are for a pointer that takes its time: there every drawing stands a whole beat,
+  // and who comes straight for the card, or turns back, passes them by. Otherwise a quick pointer would make the hand flicker
+  function walk(goal) {
+    const plain = book.come.length - 1, step = Math.sign(goal - way)
+    if (++stood < 2 || !step) return
+    if (way >= plain && goal === path.length) way = goal
+    else if (way > plain && goal <= plain) way = plain
+    else if (way + step <= plain || stood >= BEAT) way += step
+    else return
+    stood = 0
+  }
+
   // Slab, one finger, claw: how much she suspects, in thirds
   function fear(v) {
     stare = v.stare ? stare + 1 : 0
@@ -95,11 +107,10 @@ export function acting(book, turn = 0) {
     if (book.wait.includes(queue[0]) && !off) play(book.back)
     if (coming) idle = 0; else if (!off || queue.length) idle += off ? 0 : 1; else if (++idle > book.between * BEAT) { idle = 0; play(book.wait[own.waits[waits++ % own.waits.length]]) }
 
-    // the hand comes as the pointer comes, a drawing every other step. A press does not wait for it
-    // To wait and to sulk it goes back first, for those drawings lie where it rests
+    // a press does not wait for the hand to come. To wait and to sulk it goes back first, for those drawings lie where it rests
     const back = waiting(queue[0]) && queue[0].right || queue[0] === book.back && !way, goal = back ? 0 : Math.ceil(near * path.length)
     if (back && way) since = clock
-    way = v.held ? path.length : clock % 2 ? way : way + Math.sign(goal - way)
+    if (v.held) way = path.length; else walk(goal)
 
     let act = queue[0], n = twelfths(since)
     if (v.held && !act) {
