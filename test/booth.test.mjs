@@ -120,7 +120,7 @@ test('who only does what the screen says, slowly, wins both lessons, and every w
     }
     assert.deepEqual(won, ['win', 'win'], `seed ${seed} hold ${hold}`)
     const told = spans.filter(({ text }) => text), at = text => told.find(span => span.text === text)
-    assert.deepEqual(told.map(({ text }) => text), ['HIGH CARD WINS', PULL, 'YOU WIN', 'NEVER WATCH YOUR OWN HAND.', 'WATCH HER MOUTH', 'IT STOPS? LET GO!', 'hand', STILL, LET, 'SAFE', 'hand'], `seed ${seed} hold ${hold}`)
+    assert.deepEqual(told.map(({ text }) => text), ['HIGH CARD WINS', PULL, 'YOU WIN', 'NEVER WATCH YOUR OWN HAND.', 'WATCH HER MOUTH', `IT STOPS? ${LET}`, 'hand', STILL, LET, 'SAFE', 'hand'], `seed ${seed} hold ${hold}`)
     assert.ok(at(STILL).steps >= 14 * BEAT && at('SAFE').steps === 10 * BEAT, `seed ${seed}: ${JSON.stringify(told)}`)
     assert.ok(spans[spans.indexOf(at(STILL)) + 1] === at(LET) && shut === 6 * BEAT, `seed ${seed}: when her mouth stops, nothing else changes for six twelfths, not ${shut} steps`)
   }
@@ -152,6 +152,14 @@ test('her mouth stops before LET GO! comes, by six twelfths in the hand that tea
     }
   }
   assert.ok(counts.second > 300 && counts.later > 50, JSON.stringify(counts))
+})
+
+test('the card before the second hand says the very word that comes in the hand, in both ways of playing and with less motion', () => {
+  for (const hold of [false, true]) for (const calm of [false, true]) {
+    const guest = visit(5, { ...table, hold, calm }), person = pupil(5, () => guest.scene, hold), bot = hold ? held(person) : person; let i = { x: 900, y: 700, down: false }, card = '', word = ''; guest.step(i)
+    for (let n = 0; n < 60 * 40 && !word; n++) { i = bot(guest.run); guest.step(i); const { say, word: now } = guest.scene; if (guest.film && say.some(([text]) => text === 'IT STOPS?')) card = say.filter(([, , , bright]) => bright).map(([text]) => text).join(' '); if (/!$/.test(now)) word = now }
+    assert.equal(word, hold ? 'MOVE AWAY!' : 'LET GO!'); assert.equal(card, word, `hold ${hold}, calm ${calm}`)
+  }
 })
 
 test('LAST WARNING stands for fourteen twelfths, after a hit, a lower card and an innocent hand, and OUT! for nine after a hit', () => {

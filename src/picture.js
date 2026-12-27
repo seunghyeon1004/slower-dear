@@ -9,7 +9,7 @@ export const first = books => TUNE.sisters.name.findIndex((_, i, all) => all.sli
 
 const beats = seconds => Math.floor(Math.round(seconds / DT) / BEAT)
 const LATER = { strike: 0.5, beaten: 0.8, found: 0.5 } // seconds until the tangerines have moved
-const SAY = { move: { pull: 'PULL', still: 'DON\'T MOVE', let: 'LET GO!', safe: 'SAFE' }, hold: { pull: 'PRESS', still: 'DON\'T PRESS', let: 'MOVE AWAY!', safe: 'SAFE' } }
+export const SAY = { move: { pull: 'PULL', still: 'DON\'T MOVE', let: 'LET GO!', safe: 'SAFE' }, hold: { pull: 'PRESS', still: 'DON\'T PRESS', let: 'MOVE AWAY!', safe: 'SAFE' } }
 const MOUTH = 3, FIRST = 6, SAFE = 10, HALF = 0.5                              // twelfths: only her mouth speaks, before the word, and for how long in the hand that teaches it. That the good news stays. Until so much of the card is out one is told to pull
 
 // The small hand shows how it is done, twenty-four twelfths, round and round: it comes 4, presses 2, drags 12, stands 3, lets go 1, is gone 2. x, y: px from the edge of the deck, out: px of the nine that come along

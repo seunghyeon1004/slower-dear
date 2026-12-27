@@ -2,6 +2,7 @@
 // the dark between two sisters with its story, and the end. While one of them runs, the rules wait. Pure: no page, no clock of its own.
 import { DT, TUNE } from './rules.js'
 import { BEAT } from './sister.js'
+import { SAY } from './picture.js'
 import { finger } from './letters.js'
 
 const NAMES = TUNE.sisters.name, TWELFTH = BEAT * DT
@@ -48,15 +49,17 @@ const press = (film, free, ...marks) => film && { ...film, free, marks: [...mark
 // Over the first table, before the first hand and before the second: time for each sentence, and nobody presses it away unread.
 // The last one is shown as well: she looks at you, chews, and her mouth goes still, as it will in the hand. Only then do the words say what that means. bite: twelfths that it stays open or shut
 const teach = (hold, /** @type {Line[]} */ say, draw, firm) => ({ hold, act: 'advice', who: NAMES[0], draw, over: [], say, firm })
-const CHEWS = 14, /** @type {Line[]} */ WATCH = [['WATCH', 240, 66], ['HER MOUTH', 262, 86]], /** @type {Line[]} */ STILL = [['IT STOPS?', 262, 66], ['LET GO!', 250, 86, true]]
-const mouth = bite => [
+const CHEWS = 14, /** @type {Line[]} */ WATCH = [['WATCH', 240, 66], ['HER MOUTH', 262, 86]]
+// Then the word of the hand itself. Where one plays by holding it is too long for one line beside her, and stands in two, as it does there
+const answer = hold => /** @type {Line[]} */ ([['IT STOPS?', 262, 66], ...(hold ? SAY.hold.let.split(' ').map((line, i) => [line, [234, 240][i], 86 + 18 * i, true]) : [[SAY.move.let, 250, 86, true]])])
+const mouth = (bite, still) => [
   teach(24, [['NEVER WATCH', 160, 8], ['YOUR OWN HAND.', 160, 28]]),
-  teach(2, WATCH, '13', true), ...Array.from({ length: CHEWS / bite }, (_, i) => teach(bite, WATCH, i % 2 ? '12' : '12_chew', true)), teach(4, WATCH, '12', true), teach(4, STILL, '12', true), teach(10, STILL, '12'),
+  teach(2, WATCH, '13', true), ...Array.from({ length: CHEWS / bite }, (_, i) => teach(bite, WATCH, i % 2 ? '12' : '12_chew', true)), teach(4, WATCH, '12', true), teach(4, still, '12', true), teach(10, still, '12'),
   teach(2, [], '13'),
 ]
-const ADVICE = [
+const advice = hold => [
   press({ shots: [teach(24, [['HIGH CARD', 262, 86], ['WINS', 240, 106]])], cues: [], beds: { steam: [[0, 2]] } }, 12),
-  press({ shots: mouth(1), slow: mouth(2), cues: [], beds: { steam: [[0, 60 * TWELFTH]], chew: [[26 * TWELFTH, 40 * TWELFTH]] } }, 12, 24, 58),
+  press({ shots: mouth(1, answer(hold)), slow: mouth(2, answer(hold)), cues: [], beds: { steam: [[0, 60 * TWELFTH]], chew: [[26 * TWELFTH, 40 * TWELFTH]] } }, 12, 24, 58),
 ]
 
 /**
@@ -75,9 +78,10 @@ export function ending(films, { end, met }) {
  * Which film follows what has just happened. A film without files is left out, and nothing waits for it
  * @param {Object<string, Film>} films  made by tools/pack.py
  * @param {number} turn                 so many runs were played at this machine: the first story ends another way each time
+ * @param {boolean} hold                the way to play in which leaving the card lets go
  */
-export function director(films, turn = 0) {
-  let told = 0
+export function director(films, turn = 0, hold = false) {
+  const sentences = advice(hold); let told = 0
   const story = name => { const ends = Object.keys(films).filter(f => f === name || f.startsWith(name + '-')); return films[ends[turn % ends.length]] }
 
   // She pulls the cord, the dark covers what we may see, then a corner of the dark bends up and the next one is there
@@ -91,7 +95,7 @@ export function director(films, turn = 0) {
 
   /** @returns {Film | null} */
   return (events, v) => {
-    if (v.sister === 0 && v.hand === told && ADVICE[told]) return ADVICE[told++]
+    if (v.sister === 0 && v.hand === told && sentences[told]) return sentences[told++]
     for (const e of events) {
       if (e.e === 'caught') return press(linger(films[`caught-${v.name}`], v.strikes < TUNE.strikes ? WARNING : 0), 8)                       // the hit itself cannot be pressed away
       if (e.e === 'found') return press(films[`found-${v.name}`], 5)

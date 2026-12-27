@@ -202,3 +202,5 @@ Two more readers watched her mouth now, and did not know what was to happen ther
 The sound director measured our film of the opening and heard nothing for a second after the title had fallen: the first of the two music files had an empty second at its end, so the tune came late and stayed late against the picture. The file was corrected and packed again, without a change in the code. `test/test_sounds.py` now decodes both files and looks at the place where they meet. It fails for the old file and passes for the new one. One drawing of the opening was repaired as well: our right hand had only four fingers in it.
 
 The slow beginner still wins both lessons, 1,000 times out of 1,000, now in 27 seconds. The new files were copied into the project and then checked by the IDE's lint, no warning.
+
+Whoever plays by holding never reads LET GO! in the hand, but MOVE AWAY!, and the new card said LET GO! to them as well. It now takes its word from the same place as the hand. It is too long for one line beside her, so it stands in two. A test plays both ways, also with reduced motion, and compares the card with the hand.
