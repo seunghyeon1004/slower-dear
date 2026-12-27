@@ -60,12 +60,14 @@ export function input(canvas) {
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault()
     if (e.repeat) return
     held.add(e.code); struck.add(e.code); press = true
-    keys ??= { on: false, right: 1 }
+    keys ??= { on: false, right: 1, asked: false }
     if (e.code === 'Space') flick = true
   })
 
   function typed(v, hold) { // the keyboard moves a hand of its own. hold: the key pulls while it is down, and nothing has to move
     const hit = code => struck.delete(code), choose = v?.phase === 'choice'
+    if (!choose) keys.asked = false
+    else if (!keys.asked) { keys.asked = true; Object.assign(p, AT.stay) }                    // the hand that pulled lies where GO HOME comes up, and nobody has chosen that
     if (choose) {
       if (hit('ArrowLeft')) Object.assign(p, AT.stay)
       if (hit('ArrowRight')) Object.assign(p, AT.up)

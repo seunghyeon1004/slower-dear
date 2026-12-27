@@ -158,13 +158,31 @@ test('everything is drawn on whole pixels, or it smears', () => {
   assert.equal(taps.size, 6, [...taps].join(' '))
 })
 
+test('what one has to know is said: why to pull, what a tangerine is good for, that the hand will not wait, and to pull while she cannot look. Nothing of it lies over her eyes', () => {
+  const g = paper(), draw = on(g), said = new Set()
+  for (const kind of ['novice', 'sharp', 'careful']) for (let seed = 1; seed <= 25; seed++) {
+    let used = false
+    run({ ...kinds[kind], stand: never }, seed, { ...table, each: (p, s, v, guest) => {
+      if (guest.events.some(e => e.e === 'flick')) used = true
+      if (v.phase !== 'play' || guest.film) return
+      const text = p.say.map(([line]) => line).join(' '); if (text) said.add(text.replace(/\d/g, 'N')); if (p.word) said.add(p.word)
+      if (/^FLICK/.test(text)) { assert.ok(!used && v.sister === 1 && !v.got, 'told again'); assert.deepEqual(p.say.map(([, x]) => x), [62, 62, 62], 'beside her') }
+      if (/^\d BEATS/.test(text)) assert.ok(v.hers > v.mine && text.startsWith(`${v.hers} BEATS YOUR ${v.mine}.`))
+      if (p.word === 'PULL NOW!') assert.ok(v.ashamed && !v.got)
+    } })
+  }
+  for (const text of ['N BEATS YOUR N. SWAP IT FOR THE N!', 'FLICK ONE! SHE LOOKS AWAY.', 'CARDS UP IN N', 'PULL NOW!', 'SHE CHEATS!']) assert.ok(said.has(text), `${text} is never said: ${[...said].join(' | ')}`)
+  const guest = visit(5, table); guest.step({ x: 900, y: 700, down: false }); while (guest.film) guest.step({ x: 900, y: 700, down: false })
+  guest.step({ x: 900, y: 700, down: false, flick: true }); draw(guest.scene); assert.equal(guest.scene.say[0][0], 'WIN SOME TANGERINES FIRST.', 'the key does nothing yet, and says so')
+})
+
 test('every character that we write has a letter, or a word would lose it without a sound', () => {
   const texts = new Set(Object.values(table.films).flatMap(film => film.shots.flatMap(shot => (shot.say ?? []).map(([text]) => text))))
   for (const file of ['picture', 'film', 'visit', 'stage', 'staff', 'today']) {
     const code = readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8').replace(/(^|\s)\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
     for (const [, quoted, built] of code.matchAll(/'((?:[^'\\\n]|\\.)*)'|`([^`]*)`/g)) for (const part of (quoted ?? built).replaceAll('\\\'', '\'').split(/\$\{[^}]*}/)) if (/[A-Z]{2}|\d [A-Z]/.test(part) && !/[a-z]/.test(part)) texts.add(part)
   }
-  for (const text of ['PULL', 'HIGH CARD', 'YOUR OWN HAND.', 'LET GO!', 'DON\'T MOVE', 'ARE YOU ILL, DEAR?', 'GO HOME', 'HER MOUTH', 'IT STOPS?', 'AT YOU.', 'SOUND', 'NOBODY YET.', 'TODAY AT ', 'SLOWER, DEAR.']) assert.ok(texts.has(text), `${text} was not found, so this test looks in the wrong place: ${[...texts].join(' | ')}`)
+  for (const text of ['PULL', 'HIGH CARD', 'YOUR OWN HAND.', 'LET GO!', 'DON\'T MOVE', 'ARE YOU ILL, DEAR?', 'GO HOME', 'HER MOUTH', 'STOPS?', 'AT YOU.', 'SOUND', 'NOBODY YET.', 'TODAY AT ', 'SLOWER, DEAR.']) assert.ok(texts.has(text), `${text} was not found, so this test looks in the wrong place: ${[...texts].join(' | ')}`)
   for (const text of texts) for (const c of text) assert.ok(c === ' ' || legible(c) === c, `${text}: no letter for ${c}`)
   assert.equal(legible('Café Zürich & Jazz-Quiz 9 '), 'CAFE ZURICH JAZZ-QUIZ 9')
 })

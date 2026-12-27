@@ -16,10 +16,11 @@ test('the ranking knows your place, counts the guests, and is empty after midnig
   let hour = new Date(2026, 11, 26, 23, 59)
   const store = shelf(), today = board(store, () => hour)
   assert.deepEqual([[40, 50], [41, 90], [40, 40], [5, 10]].map(([score, time]) => today.add({ score, time, beat: 1, still: 0 }).place), [1, 1, 2, 4])
-  assert.deepEqual(today.read().runs.map(r => r.guest), [2, 3, 1, 4])
+  assert.deepEqual([[41, 95], [41, 80], [3, 1]].map(([score, time]) => today.add({ score, time, beat: 1, still: 0 }).tied), [true, false, false], 'with the same number the quicker one is first, and only the slower one is told why')
+  assert.deepEqual(today.read().runs.map(r => r.guest), [6, 2, 5, 3, 1, 4, 7])
   hour = new Date(2026, 11, 27, 0, 1)
   assert.equal(today.read().runs.length, 0)
-  assert.deepEqual(today.add({ score: 1, time: 1, beat: 1, still: 0 }), { guest: 1, place: 1 }); assert.equal(today.read().guests, 1)
+  assert.deepEqual(today.add({ score: 1, time: 1, beat: 1, still: 0 }), { guest: 1, place: 1, tied: false }); assert.equal(today.read().guests, 1)
   store.setItem('slower-dear today', '{'); assert.equal(today.read().runs.length, 0)
 })
 
@@ -60,17 +61,17 @@ test('whoever reaches the last sister and has cheated is asked one more thing, a
 })
 
 test('one lesson at a time, each gone for good once it is done, and none after the second sister', () => {
-  const words = ['PULL', 'DON\'T MOVE', 'LET GO!', 'SAFE'], after = { 'DON\'T MOVE': ['PULL'], 'LET GO!': ['PULL', 'DON\'T MOVE'], flick: words }   // what never comes back once it has gone this far
+  const after = { 'DON\'T MOVE': ['PULL'], 'LET GO!': ['PULL', 'DON\'T MOVE'] }   // what never comes back once it has gone this far
   for (const kind of ['saver', 'first', 'novice']) for (let seed = 1; seed <= 60; seed++) {
     const seen = new Set(), gone = new Set(); let got = false
     run({ ...kinds[kind], stand: never }, seed, { ...table, each: (p, s, v, guest) => {
       if (guest.events.some(e => e.e === 'got')) got = true
       if (v.phase !== 'play') return
-      const lesson = p.tap?.at === 'flick' ? 'flick' : p.word
-      if (v.sister > 1) { assert.equal(p.word, ''); if (p.tap) { assert.equal(p.tap.at, 'accuse'); assert.equal(v.sister, 2) } return }
+      const lesson = p.word
+      if (v.sister > 1) { assert.ok(['', 'SHE CHEATS!', 'PULL NOW!'].includes(p.word), p.word); assert.equal(p.word === 'PULL NOW!' && !v.ashamed, false); if (p.tap?.at === 'accuse') { assert.equal(p.word, 'SHE CHEATS!'); assert.equal(v.sister, 2) } return }
       if (!lesson) return
       assert.ok(!gone.has(lesson) && !(got && lesson === 'PULL'), `${kind} ${seed}: ${lesson} comes back`); seen.add(lesson)
-      if (lesson === 'LET GO!' || lesson === 'flick') for (const old of after[lesson]) if (old !== 'PULL' && old !== 'SAFE' || lesson === 'flick') gone.add(old)
+      if (lesson === 'LET GO!') for (const old of after[lesson]) if (old !== 'PULL') gone.add(old)
     } })
     assert.ok(seen.has('PULL') && seen.has('DON\'T MOVE'), `${kind} ${seed}: ${[...seen].join(' ')}`)
   }
@@ -120,7 +121,7 @@ test('who only does what the screen says, slowly, wins both lessons, and every w
     }
     assert.deepEqual(won, ['win', 'win'], `seed ${seed} hold ${hold}`)
     const told = spans.filter(({ text }) => text), at = text => told.find(span => span.text === text)
-    assert.deepEqual(told.map(({ text }) => text), ['HIGH CARD WINS', PULL, 'YOU WIN', 'NEVER WATCH YOUR OWN HAND.', 'WATCH HER MOUTH', `IT STOPS? ${LET}`, 'hand', STILL, LET, 'SAFE', 'hand'], `seed ${seed} hold ${hold}`)
+    assert.deepEqual(told.map(({ text }) => text), ['HIGH CARD WINS', PULL, 'YOU WIN', 'NEVER WATCH YOUR OWN HAND.', 'WATCH HER MOUTH', `HER MOUTH STOPS? ${LET}`, 'hand', STILL, LET, 'SAFE', 'hand'], `seed ${seed} hold ${hold}`)
     assert.ok(at(STILL).steps >= 14 * BEAT && at('SAFE').steps === 10 * BEAT, `seed ${seed}: ${JSON.stringify(told)}`)
     assert.ok(spans[spans.indexOf(at(STILL)) + 1] === at(LET) && shut === 6 * BEAT, `seed ${seed}: when her mouth stops, nothing else changes for six twelfths, not ${shut} steps`)
   }
@@ -173,7 +174,7 @@ test('when the queen has been found out your hand is free in the first drawing a
   }
 })
 
-const spoken = p => p.say.map(([text]) => text).join(' ')
+const spoken = p => p.say.map(([text]) => text).filter(text => !/^CARDS UP/.test(text)).join(' ')
 
 test('the queen says that she cannot look at you for eight twelfths before the table is free and for ten after, and her eyes stay away for as long as the whole card takes. The champion says nothing', () => {
   let queen = 0, champion = 0
@@ -221,7 +222,7 @@ test('who has caught the queen and pulls while her words stand has the nine befo
 test('the card before the second hand says the very word that comes in the hand, in both ways of playing and with less motion', () => {
   for (const hold of [false, true]) for (const calm of [false, true]) {
     const guest = visit(5, { ...table, hold, calm }), person = pupil(5, () => guest.scene, hold), bot = hold ? held(person) : person; let i = { x: 900, y: 700, down: false }, card = '', word = ''; guest.step(i)
-    for (let n = 0; n < 60 * 40 && !word; n++) { i = bot(guest.run); guest.step(i); const { say, word: now } = guest.scene; if (guest.film && say.some(([text]) => text === 'IT STOPS?')) card = say.filter(([, , , bright]) => bright).map(([text]) => text).join(' '); if (/!$/.test(now)) word = now }
+    for (let n = 0; n < 60 * 40 && !word; n++) { i = bot(guest.run); guest.step(i); const { say, word: now } = guest.scene; if (guest.film && say.some(([text]) => text === 'STOPS?')) card = say.filter(([, , , bright]) => bright).map(([text]) => text).join(' '); if (/!$/.test(now)) word = now }
     assert.equal(word, hold ? 'MOVE AWAY!' : 'LET GO!'); assert.equal(card, word, `hold ${hold}, calm ${calm}`)
   }
 })
@@ -232,7 +233,7 @@ test('LAST WARNING stands for fourteen twelfths, after a hit, a lower card and a
     let word = '', steps = 0
     run({ ...kinds.first, stand: never }, seed, { ...table, from, each: (p, s, v, guest) => {
       const now = guest.film ? p.word : ''; if (now === word) { steps++; return }
-      if (word) { assert.equal(steps, (word === 'OUT!' ? 9 : 14) * BEAT, `${v.name} ${word}`); seen.add(`${v.name} ${word}`) }
+      if (word) { assert.equal(steps, ({ 'OUT!': 9, 'CAUGHT!': 14 }[word] ?? 14) * BEAT, `${v.name} ${word}`); seen.add(`${v.name} ${word}`) }
       word = now; steps = 1
     } })
   }
@@ -255,7 +256,7 @@ test('before the second hand she shows what to watch: she looks at you, chews, a
     while (guest.film) { const { draw, say } = guest.scene, line = [draw, say.map(([text]) => text).join(' ')]; if (`${shots.at(-1)?.[0]}` !== `${line}`) shots.push([line, 0]); shots.at(-1)[1]++; guest.step({ ...i, down: false }) }
     const [first, ...rest] = shots.map(([[draw, say], steps]) => [draw, say, steps / BEAT]); assert.equal(first[1], 'NEVER WATCH YOUR OWN HAND.'); assert.ok(Math.abs(first[2] - 24) < 0.5)
     const chews = rest.slice(1, -3), last = rest.at(-3)
-    assert.deepEqual([rest[0], ...rest.slice(-2)], [[way, 'WATCH HER MOUTH', 2], [at, 'IT STOPS? LET GO!', 14], [way, '', 2]])
+    assert.deepEqual([rest[0], ...rest.slice(-2)], [[way, 'WATCH HER MOUTH', 2], [at, 'HER MOUTH STOPS? LET GO!', 14], [way, '', 2]])
     assert.ok(chews.every(([draw, say, long], n) => draw === (n % 2 ? at : chew) && say === 'WATCH HER MOUTH' && long === bite), JSON.stringify(chews))
     assert.equal(last[0], at); assert.equal(last[2], calm ? 4 : 5); assert.equal([...chews, last].reduce((sum, [, , long]) => sum + long, 0), 18)
   }
@@ -266,7 +267,7 @@ test('the first sentence before the second hand can be pressed away after one se
   const guest = visit(5, table), person = pupil(5, () => guest.scene); let i = { x: 900, y: 700, down: false }, n = 0; guest.step(i); const said = {}
   while (guest.run.hand < 1 || !guest.film) { i = person(); guest.step(i) }
   while (guest.film) { const text = guest.scene.say.map(([line]) => line).join(' '); said[text] = (said[text] ?? 0) + 1; guest.step({ x: 900, y: 500, down: n++ % 2 === 0 }) }
-  assert.ok(Math.abs(said['NEVER WATCH YOUR OWN HAND.'] - 12 * BEAT) <= 2 && Math.abs(said['WATCH HER MOUTH'] - 20 * BEAT) <= 2 && Math.abs(said['IT STOPS? LET GO!'] - 4 * BEAT) <= 2 && said[''] <= 2 * BEAT, JSON.stringify(said))
+  assert.ok(Math.abs(said['NEVER WATCH YOUR OWN HAND.'] - 12 * BEAT) <= 2 && Math.abs(said['WATCH HER MOUTH'] - 20 * BEAT) <= 2 && Math.abs(said['HER MOUTH STOPS? LET GO!'] - 4 * BEAT) <= 2 && said[''] <= 2 * BEAT, JSON.stringify(said))
 })
 
 test('one sentence before the first hand: two seconds, and a press is enough after one', () => {

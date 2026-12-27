@@ -112,3 +112,13 @@ test('a pull with a finger takes about as long as with a mouse, also back and fo
     assert.ok(mouse > 1.9 && mouse < 2.4 && finger >= mouse && finger < mouse + most, `${speed} px a second, ${stroke} px: ${mouse.toFixed(2)} s and ${finger.toFixed(2)} s`)
   }
 })
+
+test('a key that is still down when the question comes answers nothing: STAY is lit, and only a new key and ENTER choose', () => {
+  const heard = browser(1280, 720), canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), addEventListener: () => {} }, hand = input(/** @type {any} */ (canvas))
+  const key = (sign, code) => heard[sign]({ code, repeat: false, preventDefault: () => {} }), play = { phase: 'play', got: false }, choice = { phase: 'choice' }
+  key('keydown', 'ArrowRight'); let i = hand.read(play); for (let n = 0; n < 200; n++) i = hand.read(play)
+  assert.ok(i.down && i.x > AT.card.x)
+  for (let n = 0; n < 60; n++) { i = hand.read(choice); assert.deepEqual([i.x, i.y, i.down], [AT.stay.x, AT.stay.y, false]) }
+  key('keyup', 'ArrowRight'); key('keydown', 'ArrowRight'); i = hand.read(choice); assert.deepEqual([i.x, i.down], [AT.up.x, false])
+  key('keydown', 'Enter'); i = hand.read(choice); assert.deepEqual([i.x, i.down], [AT.up.x, true])
+})

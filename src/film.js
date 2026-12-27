@@ -51,7 +51,7 @@ const press = (film, free, ...marks) => film && { ...film, free, marks: [...mark
 const teach = (hold, /** @type {Line[]} */ say, draw, firm) => ({ hold, act: 'advice', who: NAMES[0], draw, over: [], say, firm })
 const CHEWS = 14, /** @type {Line[]} */ WATCH = [['WATCH', 240, 66], ['HER MOUTH', 262, 86]]
 // Then the word of the hand itself. Where one plays by holding it is too long for one line beside her, and stands in two, as it does there
-const answer = hold => /** @type {Line[]} */ ([['IT STOPS?', 262, 66], ...(hold ? SAY.hold.let.split(' ').map((line, i) => [line, [234, 240][i], 86 + 18 * i, true]) : [[SAY.move.let, 250, 86, true]])])
+const answer = hold => /** @type {Line[]} */ ([['HER MOUTH', 262, 46], ['STOPS?', 250, 66], ...(hold ? SAY.hold.let.split(' ').map((line, i) => [line, [234, 240][i], 86 + 18 * i, true]) : [[SAY.move.let, 250, 86, true]])])
 const mouth = (bite, still) => [
   teach(24, [['NEVER WATCH', 160, 8], ['YOUR OWN HAND.', 160, 28]]),
   teach(2, WATCH, '13', true), ...Array.from({ length: CHEWS / bite }, (_, i) => teach(bite, WATCH, i % 2 ? '12' : '12_chew', true)), teach(4, WATCH, '12', true), teach(4, still, '12', true), teach(10, still, '12'),

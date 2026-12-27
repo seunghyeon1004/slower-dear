@@ -63,5 +63,5 @@ test('nothing flashes at the table: hits, warnings, a hand that trembles, a hand
     }
     passes(eye, `${kind} ${seed} from ${from}`)
   }
-  for (const what of ['you LAST WARNING', 'you OUT!', 'strike ', 'show LAST WARNING', 'choice ']) assert.ok(seen.has(what), `${what} in ${[...seen].join(', ')}`)
+  for (const what of ['you LAST WARNING', 'you OUT!', 'strike CAUGHT!', 'show LAST WARNING', 'choice ']) assert.ok(seen.has(what), `${what} in ${[...seen].join(', ')}`)
 })

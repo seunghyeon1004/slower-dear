@@ -7,14 +7,14 @@ import { packed, run } from '../tools/reader.mjs'
 
 const table = await packed()
 
-test('one in four meets the queen, and she is the one who is hard: who reads her beats all four in 18 to 24 of 100, a little less without flicking and a little more with it. Flicking at random does harm, and nine runs in ten are over after 100 seconds', () => {
+test('one in four meets the queen, and she is the one who is hard: who reads her beats all four in 18 to 26 of 100, a little less without flicking and a little more with it. Flicking at random does harm, and nine runs in ten are over after 100 seconds', () => {
   const many = (kind, more = {}, length = 300) => Array.from({ length }, (_, i) => run({ ...kinds[kind], ...more }, i + 1, table)), mean = (l, f) => l.reduce((sum, r) => sum + f(r), 0) / l.length
   const good = many('saver', { stand: never }, 1200), beats = n => good.filter(r => r.beat > n).length / good.filter(r => r.beat >= n).length, [champion, queen] = [beats(2), beats(3)]
   const [first, second] = ['first', 'novice'].map(kind => many(kind, { stand: never })), met = runs => mean(runs, r => +(r.beat > 2)), all = mean(good, r => +(r.end === 'all'))
   assert.ok(met(first) >= 0.2 && met(second) >= 0.25, `meets the queen: in the first run ${met(first)}, in the second ${met(second)}`); assert.ok(mean(first, r => +(r.beat > 0)) >= 0.8)
-  // It was 17 to 21 while nobody could profit from finding the queen out. Now a good eye wins hands from her, and she is still the hard one
+  // It was 17 to 21 while nobody could profit from finding the queen out. Now a good eye wins hands from her, and she is still the hard one. It was two or three less until the champion gave as much time as the queen to who finds her out: the first person at the table had found her out and still lost the hand
   const honest = many('reader', { stand: never }, 1200), plain = mean(honest, r => +(r.end === 'all')), middle = (all + plain) / 2
-  assert.ok(queen < champion / 2, `beats the champion ${champion}, the queen ${queen}`); assert.ok(middle >= 0.18 && middle <= 0.24 && plain >= 0.15 && all <= 0.26, `beats all four: ${plain} and ${all}`)
+  assert.ok(queen < champion / 2, `beats the champion ${champion}, the queen ${queen}`); assert.ok(middle >= 0.18 && middle <= 0.26 && plain >= 0.15 && all <= 0.29, `beats all four: ${plain} and ${all}`)
   const seconds = good.map(r => r.seconds).sort((a, b) => a - b); assert.ok(mean(good, r => r.seconds) > 45 && seconds[good.length * 0.9] < 100, `${seconds[good.length * 0.9]} seconds`)
   const wild = many('spammer', { stand: never }, 900), spam = mean(wild, r => +(r.end === 'all')); assert.ok(spam < plain, `who flicks at random beats all four: ${spam}, who never flicks ${plain}`)
   // In tangerines too the flick brings little now: a good fifth more over 28,800 runs, where it was two thirds. So few runs as here can only tell that it brings something

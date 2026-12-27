@@ -134,16 +134,16 @@ test('two movements in one hand: until her lap or her sleeve opens in the second
     const what = `${first}, ${open ? 'open' : 'shut'}`; assert.equal(answer, cases[what], `${TUNE.sisters.name[from]} ${i}: ${what}, ${start}`); seen[`${from} ${what}, ${start}`] = (seen[`${from} ${what}, ${start}`] ?? 0) + 1 }
   assert.equal(Object.keys(seen).length, 16, JSON.stringify(seen, null, 1))
 })
-test('found out, the champion cannot meet your eye for 1.6 seconds and the queen for three, in which nothing makes her look: there is time for the whole card', () => {
-  for (const [from, seconds] of [[2, 1.6], [3, 3]]) for (const pulls of [false, true]) { let found = 0, nine = 0
+test('found out, neither the champion nor the queen can meet your eye for three seconds, in which nothing makes her look: there is time for the whole card', () => {
+  for (const [from, seconds] of [[2, 3], [3, 3]]) for (const pulls of [false, true]) { let found = 0, nine = 0
     for (let i = 1; i <= 120; i++) { let at = -1, back = false, y = C.y, d = 2.5
       const hand = s => { if (s.phase !== 'play') return idle; if (at < 0) return s.act?.real && s.act.t > s.act.opens + 2 * DT ? { ...AT.hers[s.act.hand], down: true } : idle   // not before the card is to be seen, or the finger speaks of the scratch before it
         if (!pulls || s.got) return idle; if (y > C.y + 90 || y < C.y) d = -d; y += d; return { x: C.x, y, down: true } }       // on the card in the very next step, the button has never been up: her film lies between
       watch(i, hand, { from }, (s, now) => { if (s.sis !== from || s.hand) return
         if (at < 0) { if (now.some(e => e.e === 'found')) { at = s.t; found++; assert.ok(s.left > seconds + TUNE.grace - 0.02, `${s.left} seconds left`) } return }
         if (now.some(e => e.e === 'got') && s.look.kind === 'shame') nine++
-        if (!back && now.some(e => e.e === 'her') && (back = true) && !s.got && !(from === 2 && pulls)) assert.ok(Math.abs(s.t - at - seconds) < 0.04, `${s.her.name} ${i}: her eyes are back after ${s.t - at}`) }, 14) }
-    assert.ok(found > 40, `${found}`); if (from === 3 && pulls) assert.equal(nine, found) }
+        if (!back && now.some(e => e.e === 'her') && (back = true) && !s.got) assert.ok(Math.abs(s.t - at - seconds) < 0.04, `${s.her.name} ${i}: her eyes are back after ${s.t - at}`) }, 14) }
+    assert.ok(found > 40, `${found}`); if (pulls) assert.equal(nine, found) }
 })
 test('she did cheat, and you point too late: nothing happens, for her hand was not clean', () => {
   let late = 0; for (let i = 1; i <= 40; i++) { let done = -1, pile = 0

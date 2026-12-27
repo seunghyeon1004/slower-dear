@@ -18,6 +18,7 @@
 //   act     { hand, kind, real, turn }  a hand of hers moves: a cheat of kind 1 or 2, or only a scratch (kind 0). turn: seconds until her head is turned away and her arm goes
 //   cheated { hand }                 she has done it, and nobody said a word
 //   found   { hand, won }            you have found her out     late: she has done it, but you pointed too late, and nothing happens
+//   poor    {}                       you wanted to flick a tangerine and have none to spare
 //   wrong   { hand }                 you pointed at an honest hand: she shows it to you, and the hand of cards is lost
 //   reach                            her tangerine is eaten, she reaches for your card
 //   caught  { by, lost }             by: moved, doubt, grab     strike { n } a lost hand, for whatever reason
@@ -47,8 +48,8 @@ export const TUNE = {
     her:    [[0, 0], [0], [2, 2], [1]],                     // how she cheats in each of her hands: 0 not, 1 sleeve, 2 lap. One way for each sister, as it is drawn
     chance: [0, 0, 0.95, 0.5],                              // chance that she does. The champion: you have one hand to see it in
     decoy:  [0, 0, 1, 1],                                   // and if she does not: chance that her hand goes there all the same, for a scratch
-    shame:  [0, 0, 1.6, 3],                                 // found out: for so long she cannot meet your eye
-    vow:    [0, 0, 0, 1],                                   // and not even when she feels the pull. The champion does look back for it
+    shame:  [0, 0, 3, 3],                                   // found out: for so long she cannot meet your eye, and that is time for a whole card
+    vow:    [0, 0, 1, 1],                                   // and not even when she feels the pull
     both:   [0, 0, 1, 1],                                   // and if she does: chance of a scratch in the same hand, before it or after it
     opens:  [0, 0, 2 / 12, 3 / 12],                         // seconds from the beginning of a movement until one sees into her lap or her sleeve, if her head is turned away already
     follow: [[0.8], [0.8, 0.4], [0.95], [0.5]], // your first, second, third flick at her: how long her eyes go with it. No number: she ignores it, and the last two fall for it only once
@@ -190,7 +191,8 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
   function aside() { waited = 0; s.waits = !!s.lesson && !s.held && !s.got; see('away', 'right', s.lesson ? T.lesson.away : span(s.her.away)) }
   function flick() { // one of your own. Her eyes go with it, less every time, and it costs more every time. Never the last one
     const n = price(s), seconds = s.her.follow[s.flicks] ?? 0
-    if (s.flick || s.got || s.reach || s.pile <= n) return
+    if (s.flick || s.got || s.reach) return
+    if (s.pile <= n) return say('poor')
     s.pile -= n; s.flicks++; s.n.flicks++; s.n.paid += n; s.flick = { n, t: 0, flight: T.flight, arc: T.arc }; say('flick', { n, seconds })
     if (!seconds) { s.n.ignored++; return }
     if (s.look.kind === 'act' || s.look.kind === 'shame') return                                        // she is not looking at you anyway

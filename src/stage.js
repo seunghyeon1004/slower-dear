@@ -5,7 +5,7 @@ import { write, width, finger } from './letters.js'
 const INK = '#221521', HOT = '#ff9e0d'
 const grid = p => ({ x: Math.round(p.x / 4), y: Math.round(p.y / 4) })
 const WORDS = { x: 276, y: 8 }                                                                              // the dark window: nothing lies there that has to be seen
-const LESSON = { pull: { y: 104 }, still: { y: 84 }, let: { y: 84 }, safe: { y: 93 } }, BESIDE = { x: 240 }, LAUGH = { x: 248, up: 32 }                        // beside her face, where one looks anyway. Laugh is wider, there they stand higher
+const LESSON = { pull: { y: 104 }, still: { y: 84 }, let: { y: 84 }, safe: { y: 93 }, now: { y: 104 } }, BESIDE = { x: 240 }, LAUGH = { x: 248, up: 32 }                        // beside her face, where one looks anyway. Laugh is wider, there they stand higher
 const EDGE = { x: 166, y: 138 }                                                                             // of the deck: here the nine is pulled
 const PILE = { x: 44, y: 146 }, HEAP = { x: 302, y: 133 }                                                  // middle of the lowest row, and the ground
 

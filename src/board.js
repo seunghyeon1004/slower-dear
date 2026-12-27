@@ -29,11 +29,11 @@ export function board(store = openShelf(), now = () => new Date()) {
   return {
     read,
     /** @param {{ score: number, time: number, beat: number, still: number }} run
-     *  @returns {{ guest: number, place: number }} */
+     *  @returns {{ guest: number, place: number, tied: boolean }} tied: somebody quicker has as many */
     add({ score, time, beat, still }) {
       const page = read(), entry = { guest: ++page.guests, score, time, beat, still: Math.round(still * 10) / 10 }
       page.runs.push(entry); page.runs.sort(ranking); write(page)
-      return { guest: entry.guest, place: page.runs.indexOf(entry) + 1 }
+      const at = page.runs.indexOf(entry); return { guest: entry.guest, place: at + 1, tied: page.runs[at - 1]?.score === score }
     },
     clear() { write({ day: day(), guests: 0, runs: [] }) },
     onChange(tell) { new BroadcastChannel(CHANNEL).addEventListener('message', tell) },
