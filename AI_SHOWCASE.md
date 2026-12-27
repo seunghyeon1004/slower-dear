@@ -153,10 +153,14 @@ To see whether the lessons work we wrote a new player for our bots, a slow one w
 
 ## What the IDE did, and what it did not
 
-**Run configurations.** Start, test, bots and "replay one seed" are in `.idea/runConfigurations` now. We wrote the four files by hand, and `get_run_configurations`, which had answered with an empty list the day before, named all four. "Replay one seed" is a small new tool, `tools/replay.mjs`: the same seed and the same player give the same visit, written down line by line.
+**Run configurations.** Start, test, bots and "replay one seed" are in `.idea/runConfigurations` now. We wrote the four files by hand, and `get_run_configurations`, which had answered with an empty list until then, named all four. "Replay one seed" is a small new tool, `tools/replay.mjs`: the same seed and the same player give the same visit, written down line by line.
 
 **The debugger.** The question was a real one: in the second lesson the screen says DON'T MOVE, so why were 11 of 1,200 players struck there who never let go? We set two breakpoints with conditions through `xdebug_set_breakpoints`, at the lines of `src/rules.js` that add doubt for a moving hand and that strike. Starting the session made the IDE ask on the screen whether an outside program may run something. That is for a person to answer, so the question was cancelled and the debugger never ran. The replay and a count of our own gave the answer instead. In all 11 runs the hand had crept, by 1.5 to 2.5 pixels more than the four that are allowed, and without that creeping her doubt would have been between 0.61 and 0.75 of what it takes. A hand that lies still is not struck in the lesson, so the rule stayed as it is, and the replay now prints how far the hand has crept.
 
 **Coverage.** The IDE's coverage starts a run configuration too and would ask the same question, so we did not call it. Node's own coverage (`--experimental-test-coverage`) showed what no test had ever reached. Nearly every line was covered, and still a whole way of playing was missing: with "hold to play" the screen says PRESS, DON'T PRESS and MOVE AWAY!, and no test had ever seen one of these words. Neither had any test looked at the films or the opening with reduced motion, or at places like 11TH and 21ST in the ranking. All of them have tests now. The slow beginner wins both lessons in that way of playing too. Nothing in the game was wrong; one expectation in a new test was, and it was corrected.
 
 **A word on our own inspection.** The first time it runs, the IDE downloads its Kotlin compiler into its cache, 192 MB here. Whoever tries `inspections/PureStaysPure.inspection.kts` will see the same.
+
+## The jury's first page
+
+The README is new: a picture of the game, one line to start it, and what one does at this table, with the numbers of the game as it is now. It went in through the IDE like the rest. While writing it we held every sentence against `src/rules.js`, and one was wrong: not only being caught costs the whole pile, but also a hand with the lower card.
