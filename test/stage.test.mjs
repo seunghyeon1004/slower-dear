@@ -128,6 +128,7 @@ test('every card has its number on it, the nine under our finger too, and at the
     if (guest.film || !['play', 'show'].includes(v.phase)) return
     g.list.length = 0; draw(p); const digits = numbers().filter(w => w === width('9') + 4).length, cards = 1 + !!p.hers + !!p.out
     assert.ok(digits >= cards, `${v.phase}: ${digits} numbers on ${cards} cards`); if (p.out) seen.add('nine')
+    assert.equal(named(g, 'things', table.sprites).filter(({ name }) => name === 'back').length, p.hers ? 0 : 1, 'she has a card from the start, face down until it is shown')
     const line = p.say[0]?.[0] ?? ''; if (v.phase !== 'show' || !line) return
     assert.equal(line, `${Math.max(v.mine, v.hers)} BEATS ${Math.min(v.mine, v.hers)}`); assert.equal(p.say[0][3], v.mine > v.hers); assert.equal(p.own, v.mine); seen.add(v.result)
   } })

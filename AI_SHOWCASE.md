@@ -386,4 +386,6 @@ Until now only bots had played. Then the person in our team sat down, and two th
 
 "I pull the card, but I don't know why that wins." The cards showed tangerines to count and no numbers, and the end of a hand only said YOU WIN. A bot knows the rule before it sits down. Now every card has its number on it, also the nine under your finger, the end of a hand says 9 BEATS 4, and in the first lesson it stands there for more than a second longer.
 
+When these two were repaired came the third: "Her card is only there in the tutorial." Her card is open in the first lesson, and after that we had drawn it only when it was shown. Now it lies on the table from the start of every hand, face down.
+
 We played 1,500 visits with each of four bots, once from the first sister and once at the queen's table, before and after. All eight results are the same to the tenth.

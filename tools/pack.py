@@ -18,7 +18,7 @@ from itertools import groupby, takewhile
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw
 
 sys.dont_write_bytecode = True
 import hands  # noqa: E402
@@ -269,6 +269,15 @@ def things():
                 x, y = 4 + p % 3 * 9, 5 + p // 3 * 11
                 card.paste(paper, (x, y, x + 7, y + 9))
         parts[f'card{n}'] = card
+    # And their back, as one sees it when the next sister looks out from under her card: the same frame, the same lozenge, the tangerine of the nine.
+    back, pip, line = nine.copy(), nine.crop((13, 16, 20, 25)), '#a85f39'
+    pip.putdata([(*c[:3], 0) if c == paper else c for c in pip.get_flattened_data()])
+    d = ImageDraw.Draw(back)
+    d.rectangle((1, 1, 30, 38), '#351b2a')
+    d.rectangle((2, 2, 29, 37), None, line)
+    d.polygon([(16, 5), (27, 20), (16, 34), (5, 20)], '#590c28', line)
+    back.alpha_composite(pip, (13, 15))
+    parts['back'] = back
     rolls = ['flick2', 'flick3', 'flick4', 'flick5', 'pull-4', 'pull-3', 'pull-2', 'pull-1', 'pull0']
     path = [[f'fruit{la[1]}', la[2], la[3]] for la in (layer(p, 'bait') for p in rolls)]
     parts |= {name: cut(int(name[5:])) for name, *_ in path}

@@ -77,7 +77,7 @@ export function stage(g, art) {
   function card(n, [x, y], up) { thing(`card${n}`, x, y - up); number(n, x + 16, y - up + 13) }
   function cards(p) {
     if (['choice', 'enter', 'over'].includes(p.phase)) return                                // the round is over, the table is asked for something else
-    card(p.own, own, p.slap && p.beat === 5 ? 5 : 0); if (p.hers) card(p.hers, hers, p.slap && p.beat < 1 ? 6 : 0)
+    card(p.own, own, p.slap && p.beat === 5 ? 5 : 0); if (p.hers) card(p.hers, hers, p.slap && p.beat < 1 ? 6 : 0); else thing('back', ...hers) // face down from the start: she has one too
   }
 
   function shadows({ left, right, slide, shift }) {
