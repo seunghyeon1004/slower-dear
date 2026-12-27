@@ -227,7 +227,7 @@ test('the ranking: more tangerines first, then the shorter run', () => { assert.
 // ---- what the numbers are for. These may fail after a change of TUNE, and then the change was a bad one
 test('a flick in the middle of a stare beats none, one just to make an opening gains nothing, and spamming is worst', () => {
   // Since the queen can be found out, a flick is worth far less than it was. Who reads her and flicks used to beat all four about 2.5 times as often as who only reads her; now it is about 1.1 times.
-  // So say the rules alone. With the pictures and her films in between it was 1.6 times, and it is 1.1 now as well.
+  // So say the rules alone. With the pictures and her films in between it was 1.6 to 1.7 times, and it is less than 1.2 now.
   // Pointing at the right moment wins hands that only a flick could win before. That is a change of the game, not of this test: the flick helps a little, it is no longer the way to beat her.
   // on the whole road: since there is one hand to win from the champion, a flick earns its price at the queen's table. Whoever stands up before her must at least not lose by it
   const worth = (stand, names) => names.map(k => score(many({ ...kinds[k], stand }, 3000))), [saver, reader, opener, spammer] = worth(never, ['saver', 'reader', 'opener', 'spammer']), [early, quiet] = worth(after(3), ['saver', 'reader'])

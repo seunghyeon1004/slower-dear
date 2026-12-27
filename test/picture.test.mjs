@@ -141,22 +141,23 @@ test('the champion always cheats before a round is over, unless you lose it firs
   }
 })
 
-test('the rules know when her lap or her sleeve opens in a second movement, in nine hands of ten to the very drawing', () => {
-  const tune = structuredClone(TUNE.sisters.both); TUNE.sisters.both = [0, 0, 1, 1]
-  try {
-    for (const from of [2, 3]) { const book = table.books[TUNE.sisters.name[from]], rub = book.cheat.rub.map(([name]) => name), sum = line => line.reduce((n, [, hold]) => n + hold, 0); let all = 0, off = 0
-      assert.deepEqual([sum(book.toAway), sum(book.cheat.in)], [TUNE.turn, TUNE.sisters.opens[from]].map(s => Math.round(s * 12)))
-      for (const kind of ['nopoint', 'honest', 'statue']) for (let seed = 1; seed <= 150; seed++) { let nth = 0, hand = -1, since = -1
-        run({ ...kinds[kind], stand: never }, seed, { ...table, from, each: (p, s, v, guest) => {
-          if (v.sister !== from || guest.film) return
-          if (v.hand !== hand) { hand = v.hand; nth = 0; since = -1 }
-          if (guest.events.some(e => e.e === 'act') && ++nth === 2) since = 0
-          if (since < 0 || !s.act) { since = -1; return }
-          if (rub.includes(p.draw.replace('_clean', ''))) { all++; if (Math.round((s.act.opens * 60 - since) / BEAT)) off++; since = -1 } else since++
-        } }) }
-      assert.ok(all > 150 && off / all < 0.1, `${TUNE.sisters.name[from]}: ${off} of ${all} are not`)          // the others come out of a stare, by a longer way
+test('whatever she was doing when her hand goes, you can see into her sleeve or her lap for three drawings at least, with the card if there is one, and from the moment that the rules name', () => {
+  for (const from of [2, 3]) { const met = [new Set(), new Set()], { cheat, toAway, off, away } = books[TUNE.sisters.name[from]], beats = line => line.reduce((sum, [, n]) => sum + n, 0)
+    assert.deepEqual([beats(toAway), beats(cheat.in)], [TUNE.turn, TUNE.sisters.opens[from]].map(s => Math.round(s * 12)))   // what the rules guess with, when no picture is there to ask
+    for (const kind of ['saver', 'opener', 'panicker', 'sharp', 'statue']) for (let seed = 1; seed <= 250; seed++) { let act = null, steps = 0, seen = 0, first = -1
+      run({ ...kinds[kind], point: '', stand: never }, seed, { ...table, from, each: (p, s, v, guest) => {
+        const { act: now, phase } = s, where = `${v.name}, ${kind} ${seed} at ${v.t.toFixed(2)}`
+        if (act && now !== act && phase === 'play' && !guest.film) {                     // it ran to its end: you did nothing about it
+          assert.ok(seen >= 3 * BEAT, `${where}: ${act.real ? 'the card' : 'an empty hand'} for ${seen / BEAT} drawings`)
+          assert.ok(Math.abs(first - act.opens * 60) < 0.01, `${where}: to be seen after ${first} steps, and the rules say ${act.opens * 60}`); met[+act.real].add(Math.round(act.opens * 12) - beats(cheat.in))
+        }
+        if (now !== act) { act = phase === 'play' && s.sis === from ? now : null; steps = seen = 0; first = -1 }
+        if (act && !guest.film) { if (cheat.rub.some(([name]) => p.draw === (act.real ? name : `${name}_clean`))) { seen++; if (first < 0) first = steps } steps++ }
+      } })
     }
-  } finally { TUNE.sisters.both = tune }
+    const ways = [...new Set([0, beats(toAway), ...off.map(beats)])].sort((a, b) => a - b)                              // her head is away already, she looks up from her work, or from each of the three stops of a stare
+    for (const real of [0, 1]) assert.deepEqual([...met[real]].sort((a, b) => a - b), ways, `${away} ${real}`)
+  }
 })
 
 test('however early you point at an honest hand, you see it empty before you pay: hers in the sleeve, the champion\'s in the lap', () => {
