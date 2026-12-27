@@ -1,25 +1,34 @@
 // Mouse, touch, pen and keyboard become the one input of the rules: { x, y, down, flick } in the 1280 x 720 space of TUNE.at,
 // and with it, for the picture and the films: press, anything went down since the last look, and keys, the keyboard was used last.
 //   mouse, pen   press and move; the other button flicks
-//   touch        one finger pulls, a second one flicks
+//   touch        one finger pulls, a second one flicks. A fingertip never lies as still as a mouse, so it has the point on a leash.
+//                What goes down beside the picture only holds the phone: that is a press, but not the hand at the table
 //   keyboard     right: pull, let go of the key: hold still, left: let go of the card, up: point at her, space: flick, enter: sit down, choose
 import { AT } from './rules.js'
+
+const LEASH = 6 // CSS px, about a millimetre: so far a fingertip rolls before the point comes along
 
 export function input(canvas) {
   const p = { x: AT.card.x, y: 716 }, held = new Set(), struck = new Set()                    // struck: gone down since the last look, however short
   let down = false, tap = false, flick = false, press = false, finger = null, keys = null
 
-  const place = e => { const box = canvas.getBoundingClientRect(); p.x = (e.clientX - box.left) * 1280 / box.width; p.y = (e.clientY - box.top) * 720 / box.height; keys = null }
+  function place(e, leash = 0) {
+    const box = canvas.getBoundingClientRect(), x = (e.clientX - box.left) * 1280 / box.width, y = (e.clientY - box.top) * 720 / box.height
+    const way = Math.hypot(x - p.x, y - p.y), slack = leash * 1280 / box.width
+    if (way > slack) { p.x = x - (x - p.x) * slack / way; p.y = y - (y - p.y) * slack / way }
+    keys = null
+  }
   addEventListener('pointerdown', e => {
     press = true
     if (e.button > 0 || finger !== null && e.pointerId !== finger) { flick = true; return }
+    if (e.pointerType === 'touch' && e.target !== canvas) return
     finger = e.pointerId; place(e); down = tap = true; canvas.setPointerCapture?.(e.pointerId)
   })
   addEventListener('pointermove', e => {
-    if (finger !== null && e.pointerId !== finger) return
+    if (e.pointerId !== finger && (finger !== null || e.pointerType === 'touch')) return
     // a second mouse button does not send pointerdown while the first is held, only a move that names it
     if (e.button > 0 && e.buttons & ~1) flick = true
-    place(e); if (e.pointerType === 'mouse') down = !!(e.buttons & 1)
+    place(e, e.pointerType === 'touch' ? LEASH : 0); if (e.pointerType === 'mouse') down = !!(e.buttons & 1)
   })
   const up = e => { if (e.pointerId === finger) { finger = null; down = false } }
   addEventListener('pointerup', up); addEventListener('pointercancel', up)

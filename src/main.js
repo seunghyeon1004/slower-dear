@@ -80,7 +80,7 @@ function draw() {
 const ARROW = ['#', '##', '#o#', '#oo#', '#ooo#', '#oooo#', '#ooooo#', '#oooooo#', '#oooo###', '#oo#oo#', '#o# #oo#', '##  #oo#', '     ##']
 let arrow = 'default'
 fit(canvas, scale => {
-  const z = Math.min(scale, 9), c = document.createElement('canvas')
+  const z = Math.max(1, Math.min(Math.round(scale), 9)), c = document.createElement('canvas')
   c.width = 9 * z; c.height = 13 * z; stamp(c.getContext('2d'), ARROW, 0, 0, z)
   arrow = `url(${c.toDataURL()}) 0 0, default`
 })
