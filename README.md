@@ -30,7 +30,7 @@ When she looks at you, watch her mouth. As long as she chews, she is only passin
 
 After each of the first three sisters you choose. Go home and your tangerines are yours. Stay, and the next sister plays you for twice as many. (On the keyboard, left is stay, right is go home, and Enter confirms.) If you lose a hand, your whole pile is gone, whether she caught you or simply had the higher card. Lose a second one and you are out. She won't send you home with nothing, though. You get a tangerine for every time you cheated (and one if you never did).
 
-The last two sisters hide a card in the lap or up a sleeve. Every second time the hand is empty, so look for the card before you point. Accuse a clean hand and she shows it to you, and the round is hers.
+The last two sisters hide a card in the lap or up a sleeve. More often than not the hand is empty, so look for the card before you point. Accuse a clean hand and she shows it to you, and the round is hers.
 
 One visit takes one to two minutes.
 
