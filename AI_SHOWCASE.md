@@ -301,6 +301,8 @@ One test is red on this branch and stays red for now: at most 24 of 100 should b
 
 The IDE's question about this diary was answered in the meantime. Everything in this step was written with `create_new_file` again, and `lint_files` found nothing.
 
+One gap was left. The recordings of a scratch and of a real trick were different from their first moment, so good ears could have told them apart before the sleeve was open. Our sound agent gave both the same beginning, up to the moment one can see inside, and the same importance in the mix: until now a scratch became quieter while you pulled your card and a trick did not. A test in `test/test_sounds.py` compares the two files sample by sample. It fails with the files from before and passes with these. It was written into the project with `create_new_file`.
+
 ### The queen eats faster, and that makes her easier
 
 With her visible card the queen of this branch is too easy: the sharp bot beats her in 45 of 100, and we wanted 43 at most. Our lead agent gave one knob to turn, the time she needs for her tangerine before she reaches for your card, from 5.8 seconds down to 5.0. We turned it, 6,000 visits for each bot and step, and it went the wrong way:
