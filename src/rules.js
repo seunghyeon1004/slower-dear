@@ -100,8 +100,8 @@ export const TUNE = {
   pause: [0.3, 1.1], honest: 1.5, tail: 0.2, // after you have the nine: a pause, her cheat or as long without one, and a little more
   lateTail: 0.5,       // the same when you got it at the last moment
   // ---- the two lessons
-  lesson: { away: 7, wait: 20 }, // in both she counts the heap for so long, and no clock runs before you have the card in your hand, or until nobody seems to want it. In the first one her card lies open
-  second: { back: 0.5, grave: true, tell: 14 / 12, stay: 42 / 12 }, // she looks back when half the card is out, and it is always serious: she chews for so long, then her mouth goes still before your eyes, and there is time to let go
+  lesson: { away: 7, wait: 20, got: 1 }, // in both she counts the heap for so long, and no clock runs before you have the card in your hand, or until nobody seems to want it. So long after the nine is in the cards are shown: who has just done it right for the first time must not wonder what is wanted now. In the first one her card lies open
+  second: { back: 0.5, grave: true, tell: 14 / 12, stay: 42 / 12, jitter: 12 }, // she looks back when half the card is out, and it is always serious: she chews for so long, then her mouth goes still before your eyes, and there is time to let go. Nobody's hand is quite still for so long, and nobody learns to keep still from being struck for it
   pairs: [[2, 4], [1, 3], [3, 5], [2, 5], [3, 6], [1, 4]], // your card and hers in the two lessons: hers beats yours, the nine beats hers
   mine: [1, 6],        // your card, from and to: always less than nine
   // ---- the flight of a tangerine
@@ -109,8 +109,8 @@ export const TUNE = {
   // ---- places, px. Her gaze is a point in this space: the deck, or screen right, never you and never the left
   at: { deck: { x: 580, y: 612 }, card: { x: 640, y: 620 }, face: { x: 604, y: 165 }, hers: [{ x: 440, y: 370 }, { x: 790, y: 360 }],
     right: { x: 1272, y: 430 }, heap: { x: 1168, y: 484 }, pile: { x: 250, y: 520 }, mine: { x: 848, y: 616 },
-    stay: { x: 236, y: 88 }, up: { x: 1044, y: 88 } },
-  size: { card: 104, hand: 80, body: [240, 440], pile: [230, 78], button: [204, 68] }, // how far from those places a click still counts
+    stay: { x: 236, y: 100 }, up: { x: 1044, y: 100 } },
+  size: { card: 104, hand: 80, body: [240, 440], pile: [230, 78], button: [204, 84] }, // how far from those places a click still counts
 }
 export const AT = TUNE.at
 export const sisters = T => T.sisters.name.map((_, i) => Object.fromEntries(Object.entries(T.sisters).map(([k, col]) => [k, col[i]])))
@@ -255,7 +255,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     else { if (press && onCard(p)) s.held = true; if (!down) s.held = false; moving = s.speed < T.still ? 0 : Math.min(1, s.speed / T.full) }
     if (s.got) return
     if (s.held && !had) say('grab')
-    const q = s.stare; if (q?.anchor && !hold && far(p, q.anchor) <= T.jitter + q.over) moving = 0       // trembling where she has let it pass does not pull the card on
+    const q = s.stare; if (q?.anchor && !hold && far(p, q.anchor) <= q.jitter + q.over) moving = 0       // trembling where she has let it pass does not pull the card on
     if (!s.held) { if (had && s.card > T.visible) { s.n.letgo++; say('drop') } s.card = Math.max(0, s.card - DT / T.slip); return }
     if (!moving) return
     if (!s.card) pulledAt = s.t
@@ -266,7 +266,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (s.reach) { s.left = T.lateTail; s.reach = 0; plan = {}; return }
     const wait = Math.max(T.herAt[0] - clock, span(T.pause)), left = coming(); let end = wait + T.honest   // the same pause whatever comes, or the pause would give her away
     left.forEach((a, i) => { a.at = Math.min(a.at, clock + (i ? end + T.apart : wait)); end = a.at + a.time - clock })
-    s.left = Math.min(s.left, end + T.tail)
+    s.left = Math.min(s.left, s.lesson ? T.lesson.got : end + T.tail)
   }
   function endLook(how) { if (s.stare.t > T.count) { s.n.freezes++; s.n[how]++; if (!s.stare.lesson) s.n.still = Math.max(s.n.still, s.stare.t); say('freeze', { how }) } s.stare = null } // still: the longest look of a run that you got away with. In the lesson she waits for you, that is no feat
   function stare(p, down) { // her eyes are on your hand and the card is half out: the place where you hold your breath
@@ -274,7 +274,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (!s.stare) {
       if (!(s.watching && s.held && s.card > T.visible)) { s.doubt = Math.max(0, s.doubt - T.forget * DT); return }
       const lied = s.look.kind === 'fake', lesson = plan.teach, grave = r() < (lied ? T.trap : Q.grave) || !!T[s.lesson]?.grave; s.n.looks++
-      s.stare = { t: 0, stay: Math.max(span(grave ? Q.heavy : Q.look), lesson?.stay ?? 0), on: 0, beat: span(T.beat), rate: 1, over: 0, anchor: null, nudged: -9, grave, lesson, tell: Math.max(span(T.tell), lesson?.tell ?? 0), chew: true }
+      s.stare = { t: 0, stay: Math.max(span(grave ? Q.heavy : Q.look), lesson?.stay ?? 0), on: 0, beat: span(T.beat), rate: 1, over: 0, anchor: null, nudged: -9, grave, lesson, jitter: lesson?.jitter ?? T.jitter, tell: Math.max(span(T.tell), lesson?.tell ?? 0), chew: true }
       if (lied) s.doubt = Math.min(T.trapMost, s.doubt + T.trapped)                                     // you believed her, and she saw it
       if (queen) s.doubt = Math.max(T.half, s.doubt)                                                    // the segment has stopped halfway. 
       return see('stare', 'deck', 99)
@@ -288,7 +288,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (s.watching) {
       s.doubt += DT / Q.doubt * q.rate * (queen ? (q.grave ? 1 : -1) : (q.grave ? T.serious : T.light) * (T.more[0] + T.more[1] * s.card))
       if ((q.on += DT) >= T.settle) { // time to stop is over: from here she sees every px
-        q.anchor ||= p; const over = hold ? q.over + (down ? 1 : 0) : Math.max(0, far(p, q.anchor) - T.jitter)
+        q.anchor ||= p; const over = hold ? q.over + (down ? 1 : 0) : Math.max(0, far(p, q.anchor) - q.jitter)
         if (over > q.over) { s.doubt += (over - q.over) * T.nudge; q.over = over; q.nudged = q.t } }
     } else { q.on = 0; q.anchor = null; q.over = 0 }
     if (s.doubt >= 1) { s.doubt = 1; return caught(q.t - q.nudged < T.moved ? 'moved' : 'doubt') }

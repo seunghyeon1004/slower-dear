@@ -30,7 +30,7 @@ function shown(n, { hold, calm }) {
  */
 export function picture(books, hands, cards = {}, { hold = false, calm = false, turn = 0 } = {}) {
   const mine = acting(hands, turn), known = new Set(), words = SAY[hold ? 'hold' : 'move']
-  let her = null, name = '', own = 0, told = { pile: 0, heap: 0 }, due = 0, bitten = false, warning = '', under = false, silent = 0, safe = 0, again = false, demo = 0
+  let her = null, name = '', own = 0, told = { pile: 0, heap: 0 }, due = 0, bitten = false, warning = '', under = false, silent = 0, safe = 0, again = false, demo = 0, lesson = ''
 
   // What you have done once, you are never told again
   function learn(v, events) {
@@ -57,7 +57,7 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
     if (draw.includes(books[name].bite)) bitten = true
     if (safe > 0) return 'safe'
     if (!known.has('still') && under && v.held && v.card > TUNE.visible) return 'still'
-    if (silent) return !known.has('let') ? silent > MOUTH * BEAT ? 'let' : '' : !known.has('flick') && !v.flick && v.pile > v.price ? 'flick' : ''
+    if (silent) return !known.has('let') ? silent > MOUTH * BEAT ? 'let' : lesson === 'still' ? lesson : '' : !known.has('flick') && !v.flick && v.pile > v.price ? 'flick' : ''
     if (under || ['stare', 'reach'].includes(v.state) || !bitten && books[name].lies) return ''   // not before the first bite: until then it may be a lie
     return !known.has('pull') && v.card < HALF ? 'pull' : again || v.lesson === 'second' ? 'again' : ''    // the second hand of cards is there to do the same once more
   }
@@ -92,14 +92,15 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
     learn(v, events)
     due -= DT
     if (due <= 0) told = { pile: v.pile, heap: v.heap }
-    const { draw, peels } = her.step(v), beat = beats(v.pt), open = v.phase === 'show' || v.phase === 'choice', lesson = hint(v, draw)
+    const { draw, peels } = her.step(v), beat = beats(v.pt), open = v.phase === 'show' || v.phase === 'choice', ours = mine.step(v, pointer, events); lesson = hint(v, draw)
     const lead = ['pull', 'again'].includes(lesson) && !v.held ? shown(Math.floor(demo++ / BEAT), { hold, calm }) : null; if (!lead) demo = 0
     return {
       ...face(name, draw), peels, hit: -1, over: [], bare: false, film: '', lines: [], say: [], phase: v.phase, beat,
-      ...mine.step(v, pointer, events),
+      ...ours,
       pile: told.pile, heap: told.heap, moving: due > 0 && due < 0.5 && v.pile !== told.pile ? { from: v.pile < told.pile ? 'pile' : 'heap', beat: 6 - beats(due) } : null,
       own: open && (v.phase === 'choice' || beat > 5) ? v.mine : own, hers: v.hers, slap: v.phase === 'show' && (beat < 1 || beat === 5),
-      word: word(v, lesson), lesson, lead: lead ? lead.out : -1,
+      word: word(v, lesson), lesson, shows: !!lead,
+      lead: lead && !hands.feel.right.some(([n]) => n === ours.right) ? lead.out : -1,         // under our own hand the nine never moves by itself, or one learns to wait for it
       tap: lead ? lead.gone ? null : { at: 'pull', keys: !!pointer.keys, down: lead.down, x: lead.x, y: lead.y } : lesson === 'flick' || lesson === 'accuse' ? { at: lesson, keys: !!pointer.keys, down: !calm && beats(v.t) % 6 < 2 } : null,
       choice: v.phase === 'choice' ? pointer : null, ...card(v, pointer),
     }
@@ -111,13 +112,13 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
     return {
       ...table, ...(who ? face(who, draw) : {}), hit, over, say, bare: !who, film: act, beat,
       ...(shots.some(s => s.act === 'strike') ? { ...mine.struck(beat), patches: [] } : {}),
-      word: mouth ? warning : '', lesson: '', lead: -1, tap: null, choice: null, slap: false, moving: null,
+      word: mouth ? warning : '', lesson: '', shows: false, lead: -1, tap: null, choice: null, slap: false, moving: null,
     }
   }
-  // The last word is hers: she looks at you from close up. said: so many lines of it
-  function close(table, lines) {
+  // The last word is hers: she looks at you from close up. gift: so many tangerines she gives you
+  function close(table, lines, gift = 0) {
     const { portrait } = books[table.name], you = portrait.filter(n => !n.includes('_')).at(-1)
-    return { ...table, ...face(table.name, you), over: [['cutins/3', 0, 0]], say: [], bare: false, film: 'end', lines, word: '', moving: null, tap: null, choice: null }
+    return { ...table, ...face(table.name, you), over: [['cutins/3', 0, 0]], say: [], bare: false, film: 'end', lines, gift, word: '', moving: null, tap: null, choice: null }
   }
   return { step, cut, close }
 }

@@ -58,7 +58,7 @@ test('what has an end comes to it: the sore wrist, the vain finger', () => {
 })
 test('the hand that goes to the sore wrist comes from below, in one drawing more, and this takes no longer than before', () => {
   const mine = acting(book), hit = at(1, { phase: 'deal' }), track = []; mine.step(at(1), far, []); mine.step(at(1, { phase: 'ouch' }), far, [{ e: 'caught' }])
-  film(mine, book.shake.right.length * book.shake.times, hit, far)
+  film(mine, book.shake.right.reduce((sum, [, hold]) => sum + hold, 0) * book.shake.times, hit, far)
   for (let i = 0; i < 20; i++) { const { left, shift } = mine.step(hit, far, []); track.push(`${left} ${shift}`); for (let j = 1; j < BEAT; j++) assert.equal(`${mine.step(hit, far, []).shift}`, `${shift}`) }
   const rub = ['55 0,0', '55 0,0', '55 0,0', '56 0,0', '56 0,0', '56 0,0']
   assert.deepEqual(track, ['55 -34,20', ...rub.slice(1), ...rub, ...rub, '2 0,0', '2 0,0'])

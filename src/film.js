@@ -38,6 +38,9 @@ function join(...films) {
   return all
 }
 
+const WARNING = 5                                                               // twelfths that LAST WARNING stands longer than OUT!: there is more to read, and it is said only once
+const linger = (film, more) => film && { ...film, shots: film.shots.map((shot, i, all) => i < all.length - 1 ? shot : { ...shot, hold: shot.hold + more }) }
+
 /** @type {function(any, number, ...number): any} the film, and where a press leads */
 const press = (film, free, ...marks) => film && { ...film, free, marks: [...marks, long(film.shots)] }
 
@@ -79,7 +82,7 @@ export function director(films, turn = 0) {
   return (events, v) => {
     if (v.sister === 0 && v.hand === told && ADVICE[told]) return ADVICE[told++]
     for (const e of events) {
-      if (e.e === 'caught') return press(films[`caught-${v.name}`], 8)                       // the hit itself cannot be pressed away
+      if (e.e === 'caught') return press(linger(films[`caught-${v.name}`], v.strikes < TUNE.strikes ? WARNING : 0), 8)                       // the hit itself cannot be pressed away
       if (e.e === 'found') return press(films[`found-${v.name}`], 5)
       if (e.e === 'sister') return change(NAMES[e.index - 1], e.name)
       if (e.e === 'stand') return press({ shots: [{ hold: 2, act: 'drop', who: v.name, over: [['cutins/call0', 0, 0]] }], cues: [], beds: { steam: [[0, 1]] } }, 0) // the corner of the card falls shut

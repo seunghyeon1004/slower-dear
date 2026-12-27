@@ -52,6 +52,21 @@ test('the room does not step back when something else sounds, and the music does
   assert.deepEqual(['room_steam_loop', 'pot_loop', 'organ_loop'].map(name => [...ways[name]]), [['loud'], ['loud'], ['soft']])
 })
 
+test('one hears her put down as many as she gives, one, two or three, and nothing where the tune plays', () => {
+  const heard = {}, first = kit.play.events.over.gift.play
+  for (let seed = 1; seed <= 30; seed++) for (const kind of ['first', 'honest', 'sharpSaver']) {
+    const ctx = machine(), gifts = []; let steps = 0, given = -1; const ears = sound(ctx, kit, files, () => steps * DT)
+    const r = run({ ...kinds[kind], stand: never }, seed, { ...table, toTheEnd: true, each: (p, s, v, guest) => {
+      steps++; const before = ctx.sources.length; ears.step(v, p, guest.events, guest.film)
+      if (p.gift && given < 0) given = steps * DT
+      if (v.phase === 'over' && !guest.film) gifts.push(...ctx.sources.slice(before).filter(s => s.buffer.name === first[0].play).map(s => +(s.from - given).toFixed(3)))
+    } })
+    const n = r.met === 4 ? 0 : Math.max(1, r.cheats)
+    assert.deepEqual(gifts, first.slice(0, n).map(entry => entry.after), `${kind} ${seed}: ${n}`); heard[Math.min(n, 4)] = true
+  }
+  assert.deepEqual(Object.keys(heard), ['0', '1', '2', '3', '4'])
+})
+
 test('one hears the room while she tells you what she saw, from the cut to her face to the film, and it is not begun again under the question', () => {
   const seen = new Set()
   for (let seed = 1; seed <= 12; seed++) for (const kind of ['saver', 'honest']) for (const from of [0, 3]) for (const stand of [after(1), never]) {

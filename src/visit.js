@@ -43,7 +43,7 @@ export function visit(seed, { books, hands, films, cards, from = 0, hold = false
     if (left[0] === 'stand') scene = table = show.step(seen, { x: 0, y: 0 }, [])
     else if (left[0] === 'said' || left[0] === 'told') scene = show.close(table, said())
     else if (left[0] === 'asked') scene = show.close(table, ['WHO GAVE YOU', sum.cheats > 1 ? 'THE NINES?' : 'THE NINE?'])  // the film that follows is the answer
-    else if (left[0] === 'given') scene = show.close(table, [gift()])
+    else if (left[0] === 'given') scene = show.close(table, [gift()], sum.score)
     else if (left[0] === 'place') scene = { ...scene, ...result() }
   }
 

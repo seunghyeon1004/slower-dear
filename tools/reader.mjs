@@ -50,7 +50,7 @@ export function eyes(books, hands) {
     return last = {
       phase, pt: since / SECOND, hand, sister: TUNE.sisters.name.indexOf(p.name), pile: p.pile, price: Math.max(1, Math.round(p.pile * TUNE.price[Math.min(flicks, 2)])), flicks, flick: rolling || null,
       card: pulling ? step <= 1 ? 0.05 : Math.min(0.95, step / 8) : 0, held: pulling, got, reach: Math.min(1, reach / SECOND / TUNE.reach),
-      gaze: off ? AT.right : AT.deck, shut: false, blink: coming, state: off ? 'away' : stare ? 'stare' : 'watch', stare, waits: p.lead >= 0,
+      gaze: off ? AT.right : AT.deck, shut: false, blink: coming, state: off ? 'away' : stare ? 'stare' : 'watch', stare, waits: p.shows,
       chew: stare ? bite <= b.stare[1] * BEAT + 1 : !b.lies || calm || bitten, doubt: stare && level >= 0 ? Math.min(marks[level + 1], low + 0.8 * sat / SECOND) : stare ? 0.5 : 0, act,                                              // the longer she sits at one stop, the nearer the next
     }
   }

@@ -66,6 +66,11 @@ test('the second lesson teaches her mouth: it chews first, then goes still, and 
     const from = events.findIndex(e => e.e === 'her' && e.state === 'stare'), how = events.slice(from).find(e => e.e === 'freeze' || e.e === 'caught')
     assert.ok(chewed && stopped, `seed ${i}: no change of her mouth to be seen`); assert.equal(how.how, 'held', `seed ${i}`) }
 })
+test('nobody is struck in the lesson for a hand that only trembles: it may creep, and it may not go on pulling', () => {
+  for (let i = 1; i <= 1200; i++) watch(i, bot('statue', i), {}, (s, now) => { if (s.sis === 0 && s.hand === 1) assert.ok(!now.some(e => e.e === 'caught' && e.by === 'doubt') || !s.stare?.lesson, `seed ${i}`) }, 40)
+  let struck = 0; for (let i = 1; i <= 40; i++) struck += watch(i, pullThen((s, y) => ({ x: C.x + 90 * s.stare.t, y, down: true })), {}, () => {}, 40).events.some(e => e.e === 'caught' && e.by === 'moved') ? 1 : 0
+  assert.equal(struck, 40)
+})
 test('laugh stops dead a quarter of a second before her eyes are open, and nothing is seen until then', () => {
   let stops = 0; for (let i = 1; i <= 60; i++) { let shut = -1, before = ''
     watch(i, bot('reader', i), { from: 1 }, (s, now) => { if (s.her.name !== 'laugh' || s.phase !== 'play') { shut = -1; before = ''; return }

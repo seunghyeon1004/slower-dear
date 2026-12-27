@@ -348,11 +348,15 @@ def films():
     print(len(made), 'films,', len(used), 'pieces')
 
 
+LAUGH = [56, 56, 57, 57, 58, 58, 62, 63]  # was 56 to 63, a drawing each: with every grin she flashed more than three times in a second
+
+
 def opening():
     page = (ART / 'opening' / 'index.html').read_text()
     read = json.JSONDecoder().raw_decode
     frames = read(page, page.index('frames=[') + 7)[0]
     cues = read(page, page.index('cues={') + 5)[0]
+    frames[77:85] = LAUGH
     sheet = ART / 'opening' / 'opening.png'
     put(OUT / 'opening.png', lambda new: shutil.copy(sheet, new))
     x, y = frames[1] % 10 * 320, frames[1] // 10 * 180  # what hangs there until somebody pulls it: the page shows it before anything else is here

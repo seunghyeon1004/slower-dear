@@ -36,7 +36,7 @@ const long = act => { const tracks = [act.right, act.left].filter(Boolean); retu
 export function acting(book, turn = 0) {
   /** @type {Act[]} */ let queue = []
   let clock = 0, since = 0, name = '', own = book.against.tiny, card = 0, held = false, still = 0, opened = 0, last = { right: 0, left: 0, out: 0, slide: 0, shift: [0, 0] }
-  let way = 0, stood = 0, path = [], pulls = 0, stare = 0, level = -1, turned = 0, doubt = 0, drip = -1, thrown = -1, aim = 0, idle = 0, waits = turn, sore = false, phase = '', gap = NaN, closing = 0, along = null
+  let way = 0, stood = 0, going = 0, path = [], pulls = 0, stare = 0, level = -1, turned = 0, doubt = 0, drip = -1, thrown = -1, aim = 0, idle = 0, waits = turn, sore = false, phase = '', gap = NaN, closing = 0, along = null
   const twelfths = from => Math.floor((clock - from) / BEAT)
   const play = (...acts) => { queue = acts; since = clock }
   const pulling = step => pulls <= own.fists && book.fist[step] || book.pull[step]
@@ -72,15 +72,16 @@ export function acting(book, turn = 0) {
   }
 
   // The hand comes as the pointer comes, a drawing every other step. The feints are for a pointer that takes its time: there every drawing stands a whole beat,
-  // and who comes straight for the card, or turns back, passes them by. Otherwise a quick pointer would make the hand flicker
+  // and who comes straight for the card, or turns back, passes them by. Otherwise a quick pointer would make the hand flicker.
+  // To turn round takes it a third of a second: a pointer that went back and forth made it flash four times a second
   function walk(goal) {
     const plain = book.come.length - 1, step = Math.sign(goal - way)
-    if (++stood < 2 || !step) return
+    if (++stood < (step === -going ? 4 * BEAT : 2) || !step) return
     if (way >= plain && goal === path.length) way = goal
     else if (way > plain && goal <= plain) way = plain
     else if (way + step <= plain || stood >= BEAT) way += step
     else return
-    stood = 0
+    stood = 0; going = step
   }
 
   // Slab, one finger, claw: how much she suspects, in thirds

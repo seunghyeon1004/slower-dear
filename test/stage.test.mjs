@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { after, kinds, never } from '../tools/bots.mjs'
 import { packed, run } from '../tools/reader.mjs'
 import { stage } from '../src/stage.js'
-import { legible } from '../src/letters.js'
+import { AT, TUNE } from '../src/rules.js'
+import { legible, width } from '../src/letters.js'
 import { opening, reel } from '../src/film.js'
 import { BEAT } from '../src/sister.js'
 import { readFileSync } from 'node:fs'
@@ -93,6 +94,20 @@ test('under the last words nothing of the picture looks out: they stand on the f
     const [[x, , wide]] = plates({ ...p, lines: ['YOU CHEATED 12 TIMES.', 'WE SAW 12.'] }); assert.ok(x > 2 && x + wide < 318)
   } })
   assert.equal(names.size, 4); assert.deepEqual([...results], [3]); assert.ok(['ARE YOU ILL, DEAR?', 'WE SAW IT.', 'WE SAW 4.', 'THE NINE?', 'THE NINES?'].every(text => seconds.has(text)), [...seconds].join(' '))
+})
+
+test('both lines of a plate stand inside it, apart from each other, also with three digits', () => {
+  const [w, h] = TUNE.size.button.map(n => n / 2), g = paper(), draw = on(g); let p = null, plates = 0
+  run({ ...kinds.sharpSaver, stand: after(1) }, 1, { ...table, each: scene => { if (scene.choice) p ??= scene } })
+  for (const pile of [10, 160]) for (const [button, title, under, nth] of /** @type {['stay' | 'up', string, string, number][]} */ ([['stay', 'STAY', `${pile * 2} OR 0`, 0], ['up', 'STAND UP', `KEEP ${pile}`, 2]])) {
+    g.list.length = g.boxes.length = 0; draw({ ...p, pile, choice: AT[button] }); const x = AT[button].x / 4, y = AT[button].y / 4
+    assert.ok(g.boxes.some(box => `${box}` === `${[x - w / 2, y - h / 2, w, h]}`)); plates++
+    const [first, second] = g.list.filter(([image]) => image.g).slice(-4).slice(nth, nth + 2)  // the last things written are the four lines
+    assert.deepEqual([first, second].map(([image]) => image.width), [title, under].map(text => width(text) + 4))
+    assert.ok(first[2] > y - h / 2 && first[2] + 19 <= second[2] && second[2] + 19 <= y + h / 2, `${title}: rows ${first[2]} and ${second[2]} in ${y - h / 2} to ${y + h / 2}`)
+    for (const [image, left] of [first, second]) assert.ok(left > x - w / 2 && left + image.width < x + w / 2, `${title} ${under}`)
+  }
+  assert.equal(plates, 4)
 })
 
 test('everything is drawn on whole pixels, or it smears', () => {

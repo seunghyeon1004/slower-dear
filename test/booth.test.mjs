@@ -1,7 +1,7 @@
 // What the booth relies on: a ranking that is right, starts anew at midnight and survives nonsense, and a last word that is true.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { TUNE } from '../src/rules.js'
+import { AT, TUNE } from '../src/rules.js'
 import { board, stillest } from '../src/board.js'
 import { ending, reel } from '../src/film.js'
 import { BEAT } from '../src/sister.js'
@@ -105,18 +105,50 @@ test('whoever has met the last sister sees the long end, won or lost, everybody 
 
 test('who only does what the screen says, slowly, wins both lessons, and every word has its time. So does who plays by holding, with less motion and words of its own', () => {
   for (let seed = 1; seed <= 120; seed++) for (const hold of [false, true]) {
-    const [PULL, STILL, LET] = hold ? ['PRESS', 'DON\'T PRESS', 'MOVE AWAY!'] : ['PULL', 'DON\'T MOVE', 'LET GO!'], guest = visit(seed, { ...table, hold, calm: hold }), won = [], spans = []; let i = { x: 900, y: 700, down: false }; guest.step(i)
+    const [PULL, STILL, LET] = hold ? ['PRESS', 'DON\'T PRESS', 'MOVE AWAY!'] : ['PULL', 'DON\'T MOVE', 'LET GO!'], guest = visit(seed, { ...table, hold, calm: hold }), won = [], spans = []; let i = { x: 900, y: 700, down: false }, shut = 0, since = -1; guest.step(i)
     const person = pupil(seed, () => guest.scene, hold), bot = hold ? held(person) : person
     for (let n = 0; n < 60 * 60 && won.length < 2; n++) {
-      i = bot(guest.run); guest.step(i); const p = guest.scene, text = guest.film ? p.say.map(([line]) => line).join(' ') : p.word || (p.lead >= 0 ? 'hand' : '')
+      i = bot(guest.run); guest.step(i); const p = guest.scene, text = guest.film ? p.say.map(([line]) => line).join(' ') : p.word || (p.shows ? 'hand' : '')
       if (spans.at(-1)?.text !== text) spans.push({ text, steps: 0 }); spans.at(-1).steps++
-      for (const e of guest.events) if (e.e === 'show' || e.e === 'caught') won.push(e.result ?? 'caught')
+      if (text === STILL && guest.seen.stare && !guest.seen.chew) shut++
+      if (since >= 0) since++
+      for (const e of guest.events) {
+        if (e.e === 'got') since = 0
+        if (e.e === 'show') { assert.ok(since >= 0 && since <= 12 * BEAT + 1, `seed ${seed}: ${since} steps between the nine and the cards`); since = -1 }
+        if (e.e === 'show' || e.e === 'caught') won.push(e.result ?? 'caught')
+      }
     }
     assert.deepEqual(won, ['win', 'win'], `seed ${seed} hold ${hold}`)
-    const told = spans.filter(({ text }) => text), at = text => told.find(span => span.text === text), gap = spans[spans.indexOf(at(LET)) - 1]
+    const told = spans.filter(({ text }) => text), at = text => told.find(span => span.text === text)
     assert.deepEqual(told.map(({ text }) => text), ['HIGH CARD WINS', PULL, 'YOU WIN', 'NEVER WATCH YOUR OWN HAND.', 'hand', STILL, LET, 'SAFE', 'hand'], `seed ${seed} hold ${hold}`)
-    assert.ok(at(STILL).steps >= 14 * BEAT && at('SAFE').steps === 10 * BEAT && gap.text === '' && gap.steps === 3 * BEAT, `seed ${seed}: ${JSON.stringify(told)}, ${gap.steps}`)
+    assert.ok(at(STILL).steps >= 14 * BEAT && at('SAFE').steps === 10 * BEAT, `seed ${seed}: ${JSON.stringify(told)}`)
+    assert.ok(spans[spans.indexOf(at(STILL)) + 1] === at(LET) && shut === 3 * BEAT, `seed ${seed}: when her mouth stops, nothing else changes for three twelfths, not ${shut} steps`)
   }
+})
+
+test('under our own hand the nine stays in the deck, whatever the small hand shows', () => {
+  const /** @type {any} */ hands = table.hands; let shown = 0, alone = 0
+  for (let seed = 1; seed <= 20; seed++) for (const calm of [false, true]) {
+    const guest = visit(seed, { ...table, calm }), away = { x: 900, y: 700, down: false }, on = { ...AT.card, down: false }
+    for (let n = 0; n < 60 * 14; n++) {                                                       // a guest who comes to the card and goes away again, at every moment of the small hand
+      guest.step(Math.floor(n / (37 + seed)) % 2 ? on : away); const p = guest.scene; if (guest.film || !p.shows) continue
+      if (hands.feel.right.some(([n]) => n === p.right)) { assert.ok(p.lead < 0 && p.out === 0, `seed ${seed} after ${n} steps: ${p.lead} px`); if (p.tap) shown++ } else if (p.lead > 0) alone++
+    }
+  }
+  assert.ok(shown > 500 && alone > 500, `${shown} ${alone}`)
+})
+
+test('LAST WARNING stands for fourteen twelfths and OUT! for nine, whoever says it', () => {
+  const seen = new Set()
+  for (let seed = 1; seed <= 30; seed++) for (const from of [0, 1, 2, 3]) {
+    let word = '', steps = 0
+    run({ ...kinds.first, stand: never }, seed, { ...table, from, each: (p, s, v, guest) => {
+      const now = guest.film ? p.word : ''; if (now === word) { steps++; return }
+      if (word) { assert.equal(steps, (word === 'OUT!' ? 9 : 14) * BEAT, `${v.name} ${word}`); seen.add(`${v.name} ${word}`) }
+      word = now; steps = 1
+    } })
+  }
+  for (const what of ['tiny LAST WARNING', ...['laugh', 'champion', 'queen'].flatMap(name => [`${name} LAST WARNING`, `${name} OUT!`])]) assert.ok(seen.has(what), what)   // tiny alone hardly ever throws anybody out
 })
 
 test('one sentence before the first hand and one before the second: two seconds each, and a press is enough after one', () => {

@@ -140,8 +140,8 @@ export function stage(g, art) {
 
   function plaque(at, title, under, hot) {
     const { x, y } = grid(at), [w, h] = TUNE.size.button.map(n => n / 4)
-    g.fillStyle = INK; g.fillRect(x - w, y - h, 2 * w, 2 * h); g.fillStyle = hot ? HOT : '#80422d'; g.fillRect(x - w + 1, y - h + 1, 2 * w - 2, 2 * h - 2); g.fillStyle = hot ? '#c63c12' : '#602b26'; g.fillRect(x - w + 1, y + h - 3, 2 * w - 2, 2)
-    write(g, title, x, y - 14); write(g, under, x, y + 1, '#ffda48')
+    g.fillStyle = INK; g.fillRect(x - w, y - h, 2 * w, 2 * h); g.fillStyle = hot ? '#c63c12' : '#80422d'; g.fillRect(x - w + 1, y - h + 1, 2 * w - 2, 2 * h - 2); g.fillStyle = '#602b26'; g.fillRect(x - w + 1, y + h - 3, 2 * w - 2, 2)
+    write(g, title, x, y - 17); write(g, under, x, y + 2, '#ffda48')
   }
 
   function draw(p) {

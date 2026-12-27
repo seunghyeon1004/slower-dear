@@ -174,6 +174,7 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     if (!lit) { bed('steam', true); lit = !!beds.steam }
     for (const e of list) event(e, v, list)
     if (p.film === 'end') for (const id of on.over['close-up'].beds) bed(id, true)            // she looks at you, and one hears that it is quiet
+    if (p.gift && !before.gift) all(on.over.gift.play.slice(0, p.gift))                       // she puts them down one by one, and more than three are not counted by ear
     if (v.blink && !before.blink) { if (v.held && v.card > TUNE.visible) hush(); else { organ(false); pot(false) } }
     stare(v); laughter(v); chuckle(v)
     if (quiet > 0 && (quiet -= DT) <= 0 && v.phase === 'play' && v.state === 'watch') pot(true)
@@ -184,7 +185,7 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     if (pulling !== !!beds.pull) bed('pull', pulling, { gain: loops.pull.gain, fade: 0.01, loudly: true })
     if (pulling && beds.pull) beds.pull.level.gain.setTargetAtTime(db(loops.pull.gain) * Math.min(1, speed) ** 2, now + 0.01, 0.01)
     duck()
-    before = { card: v.card, doubt: v.doubt, blink: v.blink, draw: p.draw, pile: v.pile, wink: p.wink }
+    before = { card: v.card, doubt: v.doubt, blink: v.blink, draw: p.draw, pile: v.pile, wink: p.wink, gift: p.gift }
   }
   function duck() {
     const now = clock(), push = !!beds.pull || !!beds.chew || voices.some(o => o.priority === 1 && o.start <= now)
