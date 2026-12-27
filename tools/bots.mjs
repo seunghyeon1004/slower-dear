@@ -70,6 +70,7 @@ export function pupil(seed, look) {
     clock += DT; const p = look(), says = p.film ? 'film' : p.word || (p.lead >= 0 ? 'hand' : p.phase); m.down = m.flick = false
     if (says !== was) { was = says; since = clock }
     if (clock - since > 0.55 + 0.15 * r()) read = says                                                    // to see that a word is new, and to read it
+    if (p.phase === 'choice') { m.down = m.to(AT.stay, 700) && clock - since > 2.5; return { ...m } }
     if (p.phase !== 'play' || p.film || p.own === TUNE.nine) { pulling = false; m.to(ready, 500); return { ...m } }
     if (read === 'LET GO!') pulling = false
     if (!pulling && p.lead >= 0 && clock - since > 2) pulling = true                                       // has watched the small hand once
