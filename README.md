@@ -2,17 +2,21 @@
 
 ![The second sister laughs with her eyes shut, and our hand pulls a nine out from under the deck](docs/table.png)
 
-    node tools/serve.mjs      and open http://127.0.0.1:5180/ (Node 22 or newer, nothing to install)
+    node tools/serve.mjs
 
-Four sisters play the same card game every holiday, and nobody beats them. Sit down across from them, one after the other, and pull the nine from under your deck while they look away.
+Open http://127.0.0.1:5180/ and press anywhere. You need Node 22 or newer, and there is nothing to install.
 
-Cheating is the game here. You do it, and sooner or later so do they. It is played for tangerines and nothing else: no money, no bets, nothing to buy. What you practise is keeping your hand still when everything in you wants to move, and reading one face before you act.
+Four sisters play the same card game every holiday, and nobody beats them. You play them one at a time. Your cards are bad, but there is a nine under your deck. Pull it out while she looks away. If her eyes come back when the card is half out, don't move.
 
-It was made in Korea, where tangerines in winter and cards on a holiday belong together. The four sisters are invented.
+You have to cheat. Play fair and the first sister beats you every time. The first two play fair themselves. Watch the other two. You all play for tangerines, and there is no money in it.
 
-## Playing
+If you have ever held an angle in a shooter, you know the feeling. Your hand wants to move, and moving is what gives you away.
 
-The higher card wins the hand. Your own cards are poor, and there is a nine under your deck.
+We made this in Korea, where a bowl of tangerines stands on the table all winter and somebody gets the cards out on holidays.
+
+## How to play
+
+The higher card wins.
 
 | | Mouse | Touch | Keyboard |
 |---|---|---|---|
@@ -22,42 +26,46 @@ The higher card wins the hand. Your own cards are poor, and there is a nine unde
 | Flick a tangerine, her eyes go after it | click your pile, or the other button | tap your pile, or a second finger | space |
 | Point at a sister who cheats | click her | tap her | up arrow |
 
-The first two hands teach you, and they wait until your hand is on the card. When her eyes come back, do not move. As long as she chews she is only passing the time; when her mouth goes still, let go.
+When she looks at you, watch her mouth. As long as she chews, she is only passing the time. When it stops, let go. The card slips back under the deck and you can try again. The first two hands teach you this, and they wait until your hand is on the card.
 
-After each sister you choose: stand up and keep your tangerines, or stay and play for more. If she catches you, or if your card is the lower one, your whole pile is gone, and the second time you are out. Nobody leaves with nothing, though: whoever is thrown out is given a tangerine for every time they cheated, and one if they never did.
+After each sister you choose. Go home and your tangerines are yours. Stay, and the next sister plays you for twice as many. If you lose a hand, your whole pile is gone, whether she caught you or simply had the higher card. Lose a second one and you are out. She won't send you home with nothing, though. You get a tangerine for every time you cheated (and one if you never did).
 
-The first two sisters never cheat. The last two do, but every second time a hand of theirs goes away for nothing. Look for the card in it before you point: accuse a clean hand and she shows it to you, and the round is hers.
+The last two sisters hide a card in the lap or up a sleeve. Every second time the hand is empty, so look for the card before you point. Accuse a clean hand and she shows it to you, and the round is hers.
 
-A visit takes one to two minutes.
+One visit takes one to two minutes.
 
 ## At a booth, with two screens
 
-Start the server and open the game on the screen in front of the visitor. Alt+T opens today's ranking in a second window, for the other screen. The ranking can carry the name of the event:
+It runs on one machine and needs no Wi-Fi. Start the server and open the game on the screen in front of the visitor. Alt+T opens today's ranking in a second window, which you drag to the other screen. To put the name of your event on it:
 
     http://127.0.0.1:5180/today.html?at=NAME
 
-If the game itself is opened with `?at=NAME`, Alt+T passes the name on. Both windows must run in the same browser on the same machine: the ranking lives in that browser and starts anew at midnight. It shows the five best and, below them, who has kept still under her eyes for longest.
+You can also open the game itself with `?at=NAME`, and Alt+T passes the name on. Keep both windows in the same browser, because the ranking lives there. It shows the five best of the day and, below them, the guest who kept still under her eyes for longest. At midnight it starts again.
 
     chrome --kiosk --autoplay-policy=no-user-gesture-required http://127.0.0.1:5180/
 
-The first press pulls the lamp cord, and it also allows the page to make sound until it is loaded again. The flag allows sound without that press. If a version of the browser ignores it, nothing is lost but the sound before the first press.
+Without the flag there is no sound before the first press, and again after every reload. That press pulls the lamp cord, so the sound comes on with the light.
 
 | Key | |
 |---|---|
-| Alt+N | a clean table: back to the opening, nothing is written down |
+| Alt+N | clears the table and goes back to the opening, nothing is written down |
 | Alt+M | sound off or on |
 | Alt+H | hold to play: down pulls, up holds still, leaving the card lets go. For hands that cannot move and hold at once |
 | Alt+R | reduced motion. It is on from the start if the system asks for it |
 | Alt+T | today's ranking in a second window |
 | Alt+Shift+X | clears today's ranking |
 
-A table that nobody touches for twenty seconds in the middle of a game clears itself. The switches are kept for the next start, and `?mute=1`, `?hold=1` and `?calm=1` in the address go before them.
+If a visitor walks off in the middle of a game, the table clears itself after twenty seconds. The switches are remembered for the next start. `?mute=1`, `?hold=1` and `?calm=1` in the address override them.
 
-## How it is made
+## How we made it
 
-Plain ES modules on one canvas of 320 x 180 pixels, no engine, no dependency, and nothing leaves your browser. It runs from any plain web server, also in a sub-folder, and in our test runs Chromium, Firefox and WebKit drew the same pixels.
+The game is plain ES modules on one canvas of 320 x 180 pixels. It has no engine and no dependencies, and nothing leaves your browser. It runs from any web server, also in a sub-folder. In our test runs Chromium, Firefox and WebKit drew the same pixels. We have not tried it on a real iPhone or on Windows yet.
 
-The source files were changed through the MCP server of IntelliJ IDEA and went through its lint after every step. What helped most was a rule of our own that the IDE now watches over: `inspections/PureStaysPure.inspection.kts` marks every line in which a file that calls itself pure touches the page, a clock or chance. The bots that test the game play through these same files, so their results count only as long as that holds. The search for what no test had ever reached, with Node's coverage, found a whole way of playing, "hold to play", whose words no test had seen. What each tool found, and which ones we did not use and why, is in the [diary](AI_SHOWCASE.md). The diary gives away the ending, so play first.
+We changed the source through the MCP server of IntelliJ IDEA and ran its lint after every step. The part that helped most is an inspection we wrote ourselves, `inspections/PureStaysPure.inspection.kts`. Our bots play thousands of games through the same rules and pictures as you do. Their results only count if those files stay pure, which means that they never touch the page, a clock or chance. The IDE now marks every line that does.
+
+Node's coverage showed us what no test had ever reached. The biggest hole was "hold to play", a whole way of playing whose words no test had seen.
+
+The [diary](AI_SHOWCASE.md) says what each tool found, and which ones we did not use and why. It gives away the ending, so play first.
 
     npm test                                 the rules, the picture, and whether the numbers still do what they are for
     npm run reader                           bots that see only the picture, beside the same bots who are told the rules
@@ -66,4 +74,4 @@ The source files were changed through the MCP server of IntelliJ IDEA and went t
 
 ## Licence
 
-MIT, see `LICENSE`, for the code, the drawings and the sounds. All drawings and sounds were made for this game with AI tools under our direction.
+MIT, see `LICENSE`, for the code, the drawings and the sounds. All drawings and sounds were made for this game with AI tools, under our direction. The four sisters are invented.

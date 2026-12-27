@@ -96,10 +96,21 @@ test('under the last words nothing of the picture looks out: they stand on the f
   assert.equal(names.size, 4); assert.deepEqual([...results], [3]); assert.ok(['ARE YOU ILL, DEAR?', 'WE SAW IT.', 'WE SAW 4.', 'THE NINE?', 'THE NINES?'].every(text => seconds.has(text)), [...seconds].join(' '))
 })
 
+test('the first sister has her tangerines on the table without a number, the others with one', () => {
+  const g = paper(), draw = on(g), scenes = {}, written = []
+  for (let seed = 1; seed <= 40 && Object.keys(scenes).length < 4; seed++) run({ ...kinds.sharpSaver, stand: never }, seed, { ...table, each: (p, s, v, guest) => { if (v.phase === 'play' && !guest.film) scenes[p.name] ??= p } })
+  for (const [name, p] of Object.entries(scenes)) {
+    g.list.length = 0; draw({ ...p, heap: 14, word: '', tap: null })
+    written.push(g.list.filter(([image, x, y]) => image.g && image.width === width('14') + 4 && x > 270 && y > 105 && y < 120).length)
+    assert.ok(named(g, 'things', table.sprites).some(({ name, x, y }) => name === table.fruit[0] && x > 260 && y < 133), name)
+  }
+  assert.deepEqual(Object.keys(scenes), TUNE.sisters.name); assert.deepEqual(written, [0, 1, 1, 1])
+})
+
 test('both lines of a plate stand inside it, apart from each other, also with three digits', () => {
   const [w, h] = TUNE.size.button.map(n => n / 2), g = paper(), draw = on(g); let p = null, plates = 0
   run({ ...kinds.sharpSaver, stand: after(1) }, 1, { ...table, each: scene => { if (scene.choice) p ??= scene } })
-  for (const pile of [10, 160]) for (const [button, title, under, nth] of /** @type {['stay' | 'up', string, string, number][]} */ ([['stay', 'STAY', `${pile * 2} OR 0`, 0], ['up', 'STAND UP', `KEEP ${pile}`, 2]])) {
+  for (const pile of [10, 160]) for (const [button, title, under, nth] of /** @type {['stay' | 'up', string, string, number][]} */ ([['stay', 'STAY', `${pile * 2} OR 0`, 0], ['up', 'GO HOME', `KEEP ${pile}`, 2]])) {
     g.list.length = g.boxes.length = 0; draw({ ...p, pile, choice: AT[button] }); const x = AT[button].x / 4, y = AT[button].y / 4
     assert.ok(g.boxes.some(box => `${box}` === `${[x - w / 2, y - h / 2, w, h]}`)); plates++
     const [first, second] = g.list.filter(([image]) => image.g).slice(-4).slice(nth, nth + 2)  // the last things written are the four lines
@@ -128,7 +139,7 @@ test('every character that we write has a letter, or a word would lose it withou
     const code = readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8').replace(/(^|\s)\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
     for (const [, quoted, built] of code.matchAll(/'((?:[^'\\\n]|\\.)*)'|`([^`]*)`/g)) for (const part of (quoted ?? built).replaceAll('\\\'', '\'').split(/\$\{[^}]*}/)) if (/[A-Z]{2}|\d [A-Z]/.test(part) && !/[a-z]/.test(part)) texts.add(part)
   }
-  for (const text of ['PULL', 'HIGH CARD', 'YOUR OWN HAND.', 'LET GO!', 'DON\'T MOVE', 'ARE YOU ILL, DEAR?', 'STAND UP', 'SOUND', 'NOBODY YET.', 'TODAY AT ', 'SLOWER, DEAR.']) assert.ok(texts.has(text), `${text} was not found, so this test looks in the wrong place: ${[...texts].join(' | ')}`)
+  for (const text of ['PULL', 'HIGH CARD', 'YOUR OWN HAND.', 'LET GO!', 'DON\'T MOVE', 'ARE YOU ILL, DEAR?', 'GO HOME', 'HER MOUTH', 'SOUND', 'NOBODY YET.', 'TODAY AT ', 'SLOWER, DEAR.']) assert.ok(texts.has(text), `${text} was not found, so this test looks in the wrong place: ${[...texts].join(' | ')}`)
   for (const text of texts) for (const c of text) assert.ok(c === ' ' || legible(c) === c, `${text}: no letter for ${c}`)
   assert.equal(legible('Café Zürich & Jazz-Quiz 9 '), 'CAFE ZURICH JAZZ-QUIZ 9')
 })

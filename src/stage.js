@@ -135,7 +135,7 @@ export function stage(g, art) {
     cards(p); table(p)
     if (over && front) her(over); else if (over && column) beyond(over, column)
     if (p.pile && !p.choice) write(g, String(p.pile), PILE.x, 126)
-    write(g, String(p.heap), HEAP.x - 4, 114, '#ffdb96')
+    if (p.name !== TUNE.sisters.name[0]) write(g, String(p.heap), HEAP.x - 4, 114, '#ffdb96') // with the first sister nothing can be done about it yet, and a number nobody explains is only one more thing to read
   }
 
   function plaque(at, title, under, hot) {
@@ -153,7 +153,7 @@ export function stage(g, art) {
     for (const [piece, x, y] of p.over) blit(art.films, piece, x, y)
     if (p.choice) {
       if (p.bare) fingers(p)
-      plaque(AT.stay, 'STAY', `${p.pile * 2} OR 0`, onButton(p.choice, 'stay')); plaque(AT.up, 'STAND UP', `KEEP ${p.pile}`, onButton(p.choice, 'up'))
+      plaque(AT.stay, 'STAY', `${p.pile * 2} OR 0`, onButton(p.choice, 'stay')); plaque(AT.up, 'GO HOME', `KEEP ${p.pile}`, onButton(p.choice, 'up'))
     }
     if (p.tap) tap(p.tap)
     if (p.word) words(p.word, place(p))

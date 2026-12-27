@@ -7,10 +7,10 @@ import { finger } from './letters.js'
 const NAMES = TUNE.sisters.name, TWELFTH = BEAT * DT
 
 /**
- * @typedef {{ hold: number, act: string, who?: string, draw?: string, hit?: number, over: [string, number, number][], say?: [string, number, number][] }} Shot
- *   hold: twelfths. act: what it is for. who, draw, hit: a sister at the table, her drawing (none: the one that is up), twelfths since her stick hit. over: pieces laid over it, and where. say: words, their middle and their top
- * @typedef {{ shots: Shot[], cues: Object[], beds: Object<string, number[][]>, free?: number, marks?: number[], final?: boolean }} Film
- *   cues, beds: as in play.json, seconds from the first drawing. A press from `free` on jumps to the next of `marks`, in twelfths
+ * @typedef {{ hold: number, act: string, who?: string, draw?: string, hit?: number, over: [string, number, number][], say?: [string, number, number][], firm?: boolean }} Shot
+ *   hold: twelfths. act: what it is for. who, draw, hit: a sister at the table, her drawing (none: the one that is up), twelfths since her stick hit. over: pieces laid over it, and where. say: words, their middle and their top. firm: not to be pressed away
+ * @typedef {{ shots: Shot[], cues: Object[], beds: Object<string, number[][]>, free?: number, marks?: number[], final?: boolean, slow?: Shot[] }} Film
+ *   cues, beds: as in play.json, seconds from the first drawing. A press from `free` on jumps to the next of `marks`, in twelfths. slow: its shots for reduced motion, where leaving some out would not do
  */
 
 const long = shots => shots.reduce((sum, shot) => sum + shot.hold, 0)
@@ -44,9 +44,19 @@ const linger = (film, more) => film && { ...film, shots: film.shots.map((shot, i
 /** @type {function(any, number, ...number): any} the film, and where a press leads */
 const press = (film, free, ...marks) => film && { ...film, free, marks: [...marks, long(film.shots)] }
 
-// Over the first table, before the first hand and before the second: two seconds for one sentence, and nobody presses it away unread
-const sentence = (...say) => press({ shots: [{ hold: 24, act: 'advice', who: NAMES[0], over: [], say }], cues: [], beds: { steam: [[0, 2]] } }, 12)
-const ADVICE = [sentence(['HIGH CARD', 262, 86], ['WINS', 240, 106]), sentence(['NEVER WATCH', 160, 8], ['YOUR OWN HAND.', 160, 28])]
+// Over the first table, before the first hand and before the second: two seconds for each sentence, and nobody presses it away unread.
+// The last one is shown as well: she looks at you, chews, and her mouth goes still, as it will in the hand. bite: twelfths that it stays open or shut
+const teach = (hold, /** @type {[string, number, number][]} */ say, draw, firm) => ({ hold, act: 'advice', who: NAMES[0], draw, over: [], say, firm })
+const CHEWS = 14, WATCH = /** @type {[string, number, number][]} */ ([['WATCH', 240, 66], ['HER MOUTH', 262, 86]])
+const mouth = bite => [
+  teach(24, [['NEVER WATCH', 160, 8], ['YOUR OWN HAND.', 160, 28]]),
+  teach(2, WATCH, '13', true), ...Array.from({ length: CHEWS / bite }, (_, i) => teach(bite, WATCH, i % 2 ? '12' : '12_chew', true)), teach(4, WATCH, '12', true), teach(4, WATCH, '12'),
+  teach(2, [], '13'),
+]
+const ADVICE = [
+  press({ shots: [teach(24, [['HIGH CARD', 262, 86], ['WINS', 240, 106]])], cues: [], beds: { steam: [[0, 2]] } }, 12),
+  press({ shots: mouth(1), slow: mouth(2), cues: [], beds: { steam: [[0, 50 * TWELFTH]], chew: [[26 * TWELFTH, 40 * TWELFTH]] } }, 12, 24, 48),
+]
 
 /**
  * The film after the last word: one for whoever has met the last sister, lost or won, and a short one for everybody else. A press goes to its words, the next one past them
@@ -99,14 +109,15 @@ const steady = shots => shots.reduce((all, shot) => [...all, shot.hold > 1 || sh
  * @param {boolean} [calm]  reduced motion
  */
 export function reel(film, calm = false) {
-  const shots = calm ? steady(film.shots) : film.shots, last = long(film.shots); let n = 0
+  const shots = calm ? film.slow ?? steady(film.shots) : film.shots, last = long(film.shots); let n = 0
+  const now = () => { let left = Math.floor(n / BEAT); return shots.find(shot => (left -= shot.hold) < 0) ?? shots.at(-1) }
   return {
     ...film, shots,
-    step(press) { n++; if (press && n >= film.free * BEAT) n = film.marks.find(mark => mark * BEAT > n) * BEAT || n },
+    step(press) { n++; if (press && n >= film.free * BEAT && !now().firm) n = film.marks.find(mark => mark * BEAT > n) * BEAT || n },
     get seconds() { return n * DT },
     get beat() { return Math.floor(n / BEAT) },
     get done() { return n >= last * BEAT },
-    get shot() { let left = Math.floor(n / BEAT); return shots.find(shot => (left -= shot.hold) < 0) ?? shots.at(-1) },
+    get shot() { return now() },
   }
 }
 

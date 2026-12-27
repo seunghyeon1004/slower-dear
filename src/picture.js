@@ -10,7 +10,7 @@ export const first = books => TUNE.sisters.name.findIndex((_, i, all) => all.sli
 const beats = seconds => Math.floor(Math.round(seconds / DT) / BEAT)
 const LATER = { strike: 0.5, beaten: 0.8, found: 0.5 } // seconds until the tangerines have moved
 const SAY = { move: { pull: 'PULL', still: 'DON\'T MOVE', let: 'LET GO!', safe: 'SAFE' }, hold: { pull: 'PRESS', still: 'DON\'T PRESS', let: 'MOVE AWAY!', safe: 'SAFE' } }
-const MOUTH = 3, SAFE = 10, HALF = 0.5                                         // twelfths: only her mouth speaks, before the word. That the good news stays. Until so much of the card is out one is told to pull
+const MOUTH = 3, FIRST = 6, SAFE = 10, HALF = 0.5                              // twelfths: only her mouth speaks, before the word, and for how long in the hand that teaches it. That the good news stays. Until so much of the card is out one is told to pull
 
 // The small hand shows how it is done, twenty-four twelfths, round and round: it comes 4, presses 2, drags 12, stands 3, lets go 1, is gone 2. x, y: px from the edge of the deck, out: px of the nine that come along
 const COMES = [18, 9, 5, 3], WAY = 18
@@ -57,7 +57,7 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
     if (draw.includes(books[name].bite)) bitten = true
     if (safe > 0) return 'safe'
     if (!known.has('still') && under && v.held && v.card > TUNE.visible) return 'still'
-    if (silent) return !known.has('let') ? silent > MOUTH * BEAT ? 'let' : lesson === 'still' ? lesson : '' : !known.has('flick') && !v.flick && v.pile > v.price ? 'flick' : ''
+    if (silent) return !known.has('let') ? silent > (v.lesson === 'second' ? FIRST : MOUTH) * BEAT ? 'let' : lesson === 'still' ? lesson : '' : !known.has('flick') && !v.flick && v.pile > v.price ? 'flick' : ''
     if (under || ['stare', 'reach'].includes(v.state) || !bitten && books[name].lies) return ''   // not before the first bite: until then it may be a lie
     return !known.has('pull') && v.card < HALF ? 'pull' : again || v.lesson === 'second' ? 'again' : ''    // the second hand of cards is there to do the same once more
   }

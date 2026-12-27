@@ -6,8 +6,8 @@ import { board, stillest } from '../src/board.js'
 import { ending, reel } from '../src/film.js'
 import { BEAT } from '../src/sister.js'
 import { visit } from '../src/visit.js'
-import { kinds, after, held, never, pupil } from '../tools/bots.mjs'
-import { packed, run } from '../tools/reader.mjs'
+import { kinds, after, held, never, player, pupil } from '../tools/bots.mjs'
+import { eyes, packed, run } from '../tools/reader.mjs'
 
 const table = await packed()
 const shelf = () => { const kept = new Map(); return { getItem: key => kept.get(key) ?? null, setItem: (key, text) => { kept.set(key, text) } } }
@@ -120,9 +120,9 @@ test('who only does what the screen says, slowly, wins both lessons, and every w
     }
     assert.deepEqual(won, ['win', 'win'], `seed ${seed} hold ${hold}`)
     const told = spans.filter(({ text }) => text), at = text => told.find(span => span.text === text)
-    assert.deepEqual(told.map(({ text }) => text), ['HIGH CARD WINS', PULL, 'YOU WIN', 'NEVER WATCH YOUR OWN HAND.', 'hand', STILL, LET, 'SAFE', 'hand'], `seed ${seed} hold ${hold}`)
+    assert.deepEqual(told.map(({ text }) => text), ['HIGH CARD WINS', PULL, 'YOU WIN', 'NEVER WATCH YOUR OWN HAND.', 'WATCH HER MOUTH', 'hand', STILL, LET, 'SAFE', 'hand'], `seed ${seed} hold ${hold}`)
     assert.ok(at(STILL).steps >= 14 * BEAT && at('SAFE').steps === 10 * BEAT, `seed ${seed}: ${JSON.stringify(told)}`)
-    assert.ok(spans[spans.indexOf(at(STILL)) + 1] === at(LET) && shut === 3 * BEAT, `seed ${seed}: when her mouth stops, nothing else changes for three twelfths, not ${shut} steps`)
+    assert.ok(spans[spans.indexOf(at(STILL)) + 1] === at(LET) && shut === 6 * BEAT, `seed ${seed}: when her mouth stops, nothing else changes for six twelfths, not ${shut} steps`)
   }
 })
 
@@ -138,7 +138,23 @@ test('under our own hand the nine stays in the deck, whatever the small hand sho
   assert.ok(shown > 500 && alone > 500, `${shown} ${alone}`)
 })
 
-test('LAST WARNING stands for fourteen twelfths and OUT! for nine, whoever says it', () => {
+// How long her mouth has been still, in the rules and in the drawing, when the word comes. Later hands give three twelfths
+test('her mouth stops before LET GO! comes, by six twelfths in the hand that teaches it', () => {
+  const counts = { second: 0, later: 0 }
+  for (let seed = 1; seed <= 150; seed++) for (const kind of ['statue', 'pupil', 'first']) for (const from of [0, 1]) {
+    const guest = visit(seed, { ...table, from }), see = eyes(table.books, table.hands); let i = { x: 900, y: 700, down: false }, now, still = 0, was = ''; guest.step(i); now = see(guest.scene)
+    const bot = kind === 'pupil' ? pupil(seed, () => guest.scene) : player({ ...kinds[kind], stand: never }, seed, () => now)
+    for (let n = 0; n < 60 * 40 && guest.run.hand < 3 && !guest.done; n++) {
+      i = bot(guest.run); guest.step(i); const p = guest.scene; now = see(p)
+      still = guest.seen.stare && !guest.seen.chew && !guest.film && !p.draw.endsWith('_chew') ? still + 1 : 0
+      if (p.word === 'LET GO!' && was !== p.word) { const lesson = guest.seen.lesson === 'second'; counts[lesson ? 'second' : 'later']++; assert.ok(still > (lesson ? 6 : 3) * BEAT, `${kind} ${seed} from ${from}: ${still} steps`) }
+      was = p.word
+    }
+  }
+  assert.ok(counts.second > 300 && counts.later > 50, JSON.stringify(counts))
+})
+
+test('LAST WARNING stands for fourteen twelfths, after a hit and after a lower card, and OUT! for nine after a hit', () => {
   const seen = new Set()
   for (let seed = 1; seed <= 30; seed++) for (const from of [0, 1, 2, 3]) {
     let word = '', steps = 0
@@ -148,10 +164,36 @@ test('LAST WARNING stands for fourteen twelfths and OUT! for nine, whoever says 
       word = now; steps = 1
     } })
   }
+  for (let seed = 1; seed <= 60; seed++) { // who never cheats loses by the cards alone
+    let steps = 0, all = 0; run({ ...kinds.honest, stand: never }, seed, { ...table, each: (p, s, v) => { if (v.phase === 'show' && p.word === 'LAST WARNING') steps++; else if (steps) { assert.ok(Math.abs(steps - 14 * BEAT) <= 1, `seed ${seed}: ${steps} steps`); steps = 0; all++ } } }); assert.equal(all, 1, `seed ${seed}`)
+  }
   for (const what of ['tiny LAST WARNING', ...['laugh', 'champion', 'queen'].flatMap(name => [`${name} LAST WARNING`, `${name} OUT!`])]) assert.ok(seen.has(what), what)   // tiny alone hardly ever throws anybody out
 })
 
-test('one sentence before the first hand and one before the second: two seconds each, and a press is enough after one', () => {
+test('before the second hand she shows what to watch: she looks at you, chews, and her mouth goes still. With less motion half as fast', () => {
+  const { stops, between } = table.books.tiny, [{ at, chew }] = stops, [[way]] = between[0]
+  for (const [calm, bite] of [[false, 1], [true, 2]]) {
+    const guest = visit(5, { ...table, calm }), shots = []; let i = { x: 900, y: 700, down: false }
+    const person = pupil(5, () => guest.scene); guest.step(i)
+    while (guest.run.hand < 1 || !guest.film) { i = person(); guest.step(i) }
+    while (guest.film) { const { draw, say } = guest.scene, line = [draw, say.map(([text]) => text).join(' ')]; if (`${shots.at(-1)?.[0]}` !== `${line}`) shots.push([line, 0]); shots.at(-1)[1]++; guest.step({ ...i, down: false }) }
+    const [first, ...rest] = shots.map(([[draw, say], steps]) => [draw, say, steps / BEAT]); assert.equal(first[1], 'NEVER WATCH YOUR OWN HAND.'); assert.ok(Math.abs(first[2] - 24) < 0.5)
+    const chews = rest.slice(1, -2), last = rest.at(-2)
+    assert.deepEqual([rest[0], rest.at(-1)], [[way, 'WATCH HER MOUTH', 2], [way, '', 2]])
+    assert.ok(chews.every(([draw, say, long], n) => draw === (n % 2 ? at : chew) && say === 'WATCH HER MOUTH' && long === bite), JSON.stringify(chews))
+    assert.equal(last[0], at); assert.equal(last[2], calm ? 8 : 9); assert.equal([...chews, last].reduce((sum, [, , long]) => sum + long, 0), 22)
+  }
+})
+
+// Whoever presses at once and all the time: when does each sentence give way?
+test('the first sentence before the second hand can be pressed away after one second, the second only when her mouth has been still for half of its time', () => {
+  const guest = visit(5, table), person = pupil(5, () => guest.scene); let i = { x: 900, y: 700, down: false }, n = 0; guest.step(i); const said = {}
+  while (guest.run.hand < 1 || !guest.film) { i = person(); guest.step(i) }
+  while (guest.film) { const text = guest.scene.say.map(([line]) => line).join(' '); said[text] = (said[text] ?? 0) + 1; guest.step({ x: 900, y: 500, down: n++ % 2 === 0 }) }
+  assert.ok(Math.abs(said['NEVER WATCH YOUR OWN HAND.'] - 12 * BEAT) <= 2 && Math.abs(said['WATCH HER MOUTH'] - 20 * BEAT) <= 2 && said[''] <= 2 * BEAT, JSON.stringify(said))
+})
+
+test('one sentence before the first hand: two seconds, and a press is enough after one', () => {
   for (const [press, least, most] of [[false, 1.95, 2.05], [true, 0.98, 1.05]]) {
     const guest = visit(5, table); let n = 0
     do guest.step({ x: 900, y: 500 + n % 2, down: press && n % 4 > 1 }); while (guest.film && ++n < 300)

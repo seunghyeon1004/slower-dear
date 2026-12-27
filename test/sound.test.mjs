@@ -83,3 +83,15 @@ test('one hears the room while she tells you what she saw, from the cut to her f
   }
   for (const way of ['early 0', 'early 1', 'out 0', 'out 1', 'all 1']) assert.ok(seen.has(way), [...seen].join(', '))
 })
+
+test('while she shows her mouth one hears it chew, and it is quiet when the mouth is still', () => {
+  const name = kit.play.events.chew['in a stare'].play[0].play.replace(/.*\//, '').replace('{who}', 'tiny'), ctx = machine(); let steps = 0, open = 0, shut = 0
+  const ears = sound(ctx, kit, files, () => steps * DT), on = () => ctx.sources.some(s => s.loop && s.buffer.name === name && !(s.to < steps * DT + 0.1)), steam = new Set()
+  run({ ...kinds.reader, stand: never }, 5, { ...table, each: (p, s, v, guest) => {
+    steps++; ears.step(v, p, guest.events, guest.film); if (p.film !== 'advice' || v.hand !== 1) return
+    ctx.sources.filter(s => s.buffer.name === 'room_steam_loop' && s.to === undefined).forEach(s => steam.add(s))
+    const beat = Math.floor(guest.film.seconds * 12 + 0.01), chews = beat >= 26 && beat < 40
+    assert.equal(on(), chews, `drawing ${beat}, ${p.draw}`); if (chews) open++; else shut++
+  } })
+  assert.equal(open, 14 * 5); assert.ok(shut > 30 * 5); assert.equal(steam.size, 1)
+})

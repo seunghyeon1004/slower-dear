@@ -60,6 +60,7 @@ export const TUNE = {
   strikes: 2,          // lost hands until you are out
   // ---- seconds between the hands
   deal: 0.7, enter: 1.2, show: 1.4, ouch: 0,                     // the strike itself is a film of its own, and the rules wait for it
+  warned: 25 / 12,     // the cards lie open for so long when you have lost your first hand: LAST WARNING stands as long as after a hit
   choice: 7,           // no answer for so long: you have stood up
   ready: 0.3,          // a button cannot be hit earlier than this
   // ---- your hand
@@ -228,7 +229,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (s.phase === 'deal' || s.phase === 'enter') { if (s.pt > T[s.phase]) { go('play'); eager = down && onCard(p) } } // you were quicker than the cards: your hand is on them already
     else if (s.phase === 'ouch') { if (s.pt > T.ouch) s.strikes >= T.strikes ? finish('out') : again() }
     else if (s.phase === 'wrong') { if (s.act && s.pt > T.wrong.lost) { s.act = null; strike() } if (s.pt > T.wrong.seconds) s.strikes >= T.strikes ? finish('out') : again() }
-    else if (s.phase === 'show') { if (s.pt > T.show) s.beaten ? s.sis === Q4.length - 1 ? finish('all') : go('choice') : s.strikes >= T.strikes ? finish('out') : again() }
+    else if (s.phase === 'show') { if (s.pt > (s.result === 'lose' && s.strikes < T.strikes ? T.warned : T.show)) s.beaten ? s.sis === Q4.length - 1 ? finish('all') : go('choice') : s.strikes >= T.strikes ? finish('out') : again() }
     else if (s.phase === 'choice') {
       if (s.pt > T.choice || (press && s.pt > T.ready && onButton(p, 'up'))) finish('up')
       else if (press && s.pt > T.ready && onButton(p, 'stay')) nextSister() }

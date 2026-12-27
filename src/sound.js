@@ -140,7 +140,9 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     if (film !== playing) { playing = film; heard = 0; owed = list.filter(e => ['her', 'caught', 'found', 'stand'].includes(e.e)); laughing = false; stop('') /* everything */; for (const id of Object.keys(beds)) bed(id, false) }
     if (n - heard > 1) stop('film')                                                          // a press has skipped a part of it
     for (const cue of film.cues) if (Math.floor(cue.after / DT + 0.001) === n) play({ ...cue, after: Math.max(0, cue.after - now) }, { group: 'film' })
-    for (const id of ['steam', 'pot']) bed(id, !!film.beds[id]?.some(([a, b]) => now >= a - DT / 2 && now < b - DT / 2))
+    const goes = id => !!film.beds[id]?.some(([a, b]) => now >= a - DT / 2 && now < b - DT / 2)
+    for (const id of ['steam', 'pot']) bed(id, goes(id))
+    chewing(goes('chew'))
     heard = n
   }
 
