@@ -150,9 +150,6 @@ def book(anim, has, rhythm, beside):
     cheat = states.get('Cheat', [])
     rub = cheat[1:-1] if len(cheat) > 4 else cheat[1:2]
     bite = jaw.get('away') or jaw.get('Away')
-    looks = [[*line(branches['Let go from one'][:-1] if branches else leaving), *tell], [*line(leaving), *tell], [*line([grip, elbow, *leaving]), *tell]]
-    # when her hand goes, every drawing on the way stands for one twelfth, and from the nearest look two are left out
-    short = [[[n, 1] for n, _ in way if i < 2 or n not in (key(grip), key(leaving[0]))] for i, way in enumerate(looks)]
     return {
         'lies': bool(states.get('Lie')), 'stare': rhythm,
         'peel': runs(takewhile(lambda n: n not in (key(away[0]), key(states.get('Follow', [0])[0])), film)),
@@ -165,13 +162,13 @@ def book(anim, has, rhythm, beside):
         'stops': [{'at': key(n), 'chew': chew.get(str(n), key(n)), 'doubt': s.get('doubt', 0)}
                   for n, s in zip((one, two, three), anim['stops'])],
         'between': [line([step]), line([elbow, grip])],
-        'off': looks,
+        'off': [[*line(branches['Let go from one'][:-1] if branches else leaving), *tell], [*line(leaving), *tell], [*line([grip, elbow, *leaving]), *tell]],
         'snatch': line([off[0], enter[-1]]),
         'drop': [line([step, *[n for n in settle if n != step]]), line(settle), line([grip, elbow, *settle])],
         'contact': key(states['Strike'][2]),
         'portrait': [key(n) + s for n in states['Strike'][-2:] for s in ('', '_chew') if key(n) + s in has],
         'reach': line(states['Reach'][:1]), 'reaching': key(states['Reach'][1]),
-        'cheat': {'off': short, 'in': line(cheat[:1]), 'rub': [held(n, rub[:i].count(n)) for i, n in enumerate(rub)], 'out': [held(cheat[1 + len(rub)])]} if cheat else None,
+        'cheat': {'in': line(cheat[:1]), 'rub': [held(n, rub[:i].count(n)) for i, n in enumerate(rub)], 'out': [held(cheat[1 + len(rub)])]} if cheat else None,
         'joy': line(states.get('Joy', [])),
         'stand': [['up1', 1], ['up2', 1], ['up3', 1], ['up4', 17]],
         'under': under([n for n in [*states['Strike'][:4], *(states['Reach'] if beside else [])] if n not in states['Peel'] and n not in back], has),

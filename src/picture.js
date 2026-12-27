@@ -120,5 +120,5 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
     const { portrait } = books[table.name], you = portrait.filter(n => !n.includes('_')).at(-1)
     return { ...table, ...face(table.name, you), over: [['cutins/3', 0, 0]], say: [], bare: false, film: 'end', lines, gift, word: '', moving: null, tap: null, choice: null }
   }
-  return { step, cut, close, opening: () => her?.opening() }
+  return { step, cut, close, turning: () => her?.turning() }
 }

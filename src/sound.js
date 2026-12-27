@@ -120,7 +120,7 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
     else if (e.e === 'freeze') { bed('steam', true); all(E[e.how].play); if (e.how === 'let') pot(true)
     } else if (e.e === 'flick') { all(E.play); if (e.n > 2) play(E.play[1], { after: 0.06, gain: -6 })
     } else if (e.e === 'landing') { stop('roll'); all(E.play); for (let i = 0; i < Math.min(3, e.heap > e.n ? e.n : e.n - 1); i++) play(E['one lies there already'][0], { after: i * 0.07, gain: -3 * i })
-    } else if (e.e === 'act') all(E[`kind ${e.kind}`], { group: 'act', pan: e.hand ? 0.4 : -0.4 })
+    } else if (e.e === 'act') all(E[`kind ${e.kind}`], { group: 'act', after: e.turn, pan: e.hand ? 0.4 : -0.4 })   // the cloth begins to move when her head is turned away
     else if (e.e === 'cheated') stop('act')
     else if (e.e === 'found') tumble(e.won, lostHand['after caught'][0])
     else if (e.e === 'reach') { hush(false); all(E.play)
