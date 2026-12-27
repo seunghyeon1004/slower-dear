@@ -16,7 +16,8 @@ export function eyes(books, hands) {
   let phase = '', since = 0, early = false, stop = -1, waited = 0, hand = -1, flicks = 0, name = '', off = false, calm = false, bitten = false, coming = false, going = false, shown = false, stare = false, bite = 0, reach = 0, act = null, got = false, rolling = false, last = BLANK
   const base = name => /^\d/.test(name) ? name.replace(/_.*/, '') : name                       // 12_chew is still the look of 12
   return p => {
-    if (p.film) { phase = 'film'; since = 0; return { ...last, phase, stare: false, act: null, held: false, card: 0 } }   // nothing to do but watch
+    const says = p.say.map(([text]) => text).join(' ')
+    if (p.film) { phase = 'film'; since = 0; coming = false; return { ...last, phase, stare: false, act: null, held: false, card: 0, says } }   // nothing to do but watch
     const b = books[p.name], draw = p.draw, plain = base(draw), has = line => line.some(([n]) => base(n) === plain)
     if (p.name !== name) { name = p.name; flicks = 0; off = calm = coming = stare = going = false }
     shown = !!p.hers && (shown || p.slap)          // her card may lie open from the start
@@ -48,7 +49,7 @@ export function eyes(books, hands) {
     const marks = [...b.stops.map(s => s.doubt), 1], low = marks[early && level === 1 ? 0 : level], sat = level === stop ? ++waited : waited = 0 // looking up from her work she skips stop one
     stop = level
     return last = {
-      phase, pt: since / SECOND, hand, sister: TUNE.sisters.name.indexOf(p.name), pile: p.pile, price: Math.max(1, Math.round(p.pile * TUNE.price[Math.min(flicks, 2)])), flicks, flick: rolling || null,
+      says, phase, pt: since / SECOND, hand, sister: TUNE.sisters.name.indexOf(p.name), pile: p.pile, price: Math.max(1, Math.round(p.pile * TUNE.price[Math.min(flicks, 2)])), flicks, flick: rolling || null,
       card: pulling ? step <= 1 ? 0.05 : Math.min(0.95, step / 8) : 0, held: pulling, got, reach: Math.min(1, reach / SECOND / TUNE.reach),
       gaze: off ? AT.right : AT.deck, shut: false, blink: coming, state: off ? 'away' : stare ? 'stare' : 'watch', stare, waits: p.shows,
       chew: stare ? bite <= b.stare[1] * BEAT + 1 : !b.lies || calm || bitten, doubt: stare && level >= 0 ? Math.min(marks[level + 1], low + 0.8 * sat / SECOND) : stare ? 0.5 : 0, act,                                              // the longer she sits at one stop, the nearer the next

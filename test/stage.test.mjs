@@ -139,7 +139,7 @@ test('every character that we write has a letter, or a word would lose it withou
     const code = readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8').replace(/(^|\s)\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
     for (const [, quoted, built] of code.matchAll(/'((?:[^'\\\n]|\\.)*)'|`([^`]*)`/g)) for (const part of (quoted ?? built).replaceAll('\\\'', '\'').split(/\$\{[^}]*}/)) if (/[A-Z]{2}|\d [A-Z]/.test(part) && !/[a-z]/.test(part)) texts.add(part)
   }
-  for (const text of ['PULL', 'HIGH CARD', 'YOUR OWN HAND.', 'LET GO!', 'DON\'T MOVE', 'ARE YOU ILL, DEAR?', 'GO HOME', 'HER MOUTH', 'IT STOPS?', 'SOUND', 'NOBODY YET.', 'TODAY AT ', 'SLOWER, DEAR.']) assert.ok(texts.has(text), `${text} was not found, so this test looks in the wrong place: ${[...texts].join(' | ')}`)
+  for (const text of ['PULL', 'HIGH CARD', 'YOUR OWN HAND.', 'LET GO!', 'DON\'T MOVE', 'ARE YOU ILL, DEAR?', 'GO HOME', 'HER MOUTH', 'IT STOPS?', 'AT YOU.', 'SOUND', 'NOBODY YET.', 'TODAY AT ', 'SLOWER, DEAR.']) assert.ok(texts.has(text), `${text} was not found, so this test looks in the wrong place: ${[...texts].join(' | ')}`)
   for (const text of texts) for (const c of text) assert.ok(c === ' ' || legible(c) === c, `${text}: no letter for ${c}`)
   assert.equal(legible('Café Zürich & Jazz-Quiz 9 '), 'CAFE ZURICH JAZZ-QUIZ 9')
 })

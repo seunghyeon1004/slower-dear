@@ -48,9 +48,9 @@
   "stay":   { "right": [[85, 0]], "left": [[83, 0]] },
   "up":     { "right": [[86, 0]], "left": [[84, 0]] },
   "against": {
-    "tiny":     { "fists": 99, "feints": 2, "waits": [0, 1, 2] },
-    "laugh":    { "fists": 1,  "feints": 1, "waits": [0, 1, 2] },
-    "champion": { "fists": 0,  "feints": 1, "waits": [0, 1, 2] },
-    "queen":    { "fists": 0,  "feints": 0, "waits": [1, 2] }
+    "tiny":     { "fists": 99, "feints": 2, "waits": [0, 1, 2], "collects": true },
+    "laugh":    { "fists": 1,  "feints": 1, "waits": [0, 1, 2], "collects": true },
+    "champion": { "fists": 0,  "feints": 1, "waits": [0, 1, 2], "collects": true },
+    "queen":    { "fists": 0,  "feints": 0, "waits": [1, 2], "collects": false }
   }
 }

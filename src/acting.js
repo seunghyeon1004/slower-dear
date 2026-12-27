@@ -60,7 +60,8 @@ export function acting(book, turn = 0) {
       if (e === 'got') play(late ? book.late : book.tuck, book.calm)
       if (e === 'freeze' && how === 'held') play(book.relief, ...resume(v.card))
       if (e === 'flick') thrown = clock
-      if (e === 'found') play(book.point, book.pay, book.hug, book.vain)
+      if (e === 'found') play(book.point, ...(own.collects ? [book.pay, book.hug, book.vain] : []))
+      if (e === 'found' && !own.collects) since -= long(book.point) * BEAT - 1                // the finger stays for her film. After it the hand is free at once, for her words say now
       if (e === 'wrong') play(book.point, book.wrong, book.lose)
       if (e === 'caught') sore = true
       if (e === 'show') play(book.show, ...(beaten ? [book.hug, book.vain] : result === 'lose' ? [book.lose] : []))
@@ -150,5 +151,6 @@ export function acting(book, turn = 0) {
     const right = at(book.struck, n - 1), open = n - 1 - book.struck[0][1]
     return { right, out: open < 0 ? last.out : Math.min(last.out, SLIPS[Math.min(open, SLIPS.length - 1)]), slide: 0 }
   }
-  return { step, struck }
+  const rest = () => ({ right: at(book.rest.right, 0), left: at(book.rest.left, 0), front: 'right', out: 0, slide: 0, shift: [0, 0] })
+  return { step, struck, rest }
 }

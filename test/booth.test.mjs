@@ -154,19 +154,68 @@ test('her mouth stops before LET GO! comes, by six twelfths in the hand that tea
   assert.ok(counts.second > 300 && counts.later > 50, JSON.stringify(counts))
 })
 
+// Points at her real trick, and then does what `then` says, from the first step of the film on. each: sees every step from there
+function caughtAt(from, seed, options, then, each) {
+  const guest = visit(seed, { ...table, ...options, from }), away = { x: 900, y: 700, down: false }; let i = away
+  for (let n = 0; n < 60 * 9 && !guest.events.some(e => e.e === 'found'); n++) { guest.step(i); const { act } = guest.run; i = act?.real ? { ...AT.hers[act.hand], down: true } : away }
+  if (guest.run.n.seen !== 1 || !guest.film) return false
+  for (let n = 1, free = 0; n < 60 * 6 && guest.run.hand === 0; n++) { guest.step(then(n, guest)); if (!guest.film) free++; if (each(guest, n, free) === false) break }
+  return true
+}
 test('when the queen has been found out your hand is free in the first drawing after her film, even if it has been on the card with the button down all along', () => {
   for (const hold of [false, true]) for (const comes of [30, 60, 200]) { let found = 0                                     // so many steps after the pointing the button goes down on the card: in the film, or after it
     for (let seed = 1; seed <= 40; seed++) {
-      const guest = visit(seed, { ...table, hold, from: 3 }), away = { x: 900, y: 700, down: false }; let i = away
-      for (let n = 0; n < 60 * 9 && !guest.events.some(e => e.e === 'found'); n++) { guest.step(i); const { act } = guest.run; i = act?.real ? { ...AT.hers[act.hand], down: true } : away }
-      if (!guest.run.n.seen) continue
-      const pull = n => ({ x: AT.card.x + (hold ? 0 : 2 * n), y: AT.card.y, down: n >= 0 }); let n = -comes
-      while (n < 0 || guest.film) guest.step(pull(n++))
-      for (let k = 1; k < BEAT; k++) guest.step(pull(n++))                                       // the step that ended the film was the first of this drawing
-      found++; assert.ok(guest.seen.ashamed && guest.seen.held && guest.seen.card > 0, `hold ${hold}, comes ${comes}, seed ${seed}`)
+      const pull = n => ({ x: AT.card.x + (hold || n < comes ? 0 : 2 * (n - comes)), y: AT.card.y, down: n >= comes })
+      if (caughtAt(3, seed, { hold }, pull, (guest, n, free) => { if (free < BEAT || n < comes + BEAT) return true
+        assert.ok(guest.seen.ashamed && guest.seen.held && guest.seen.card > 0, `hold ${hold}, comes ${comes}, seed ${seed}`); return false })) found++
     }
     assert.ok(found > 10, `${found}`)
   }
+})
+
+const spoken = p => p.say.map(([text]) => text).join(' ')
+
+test('the queen says that she cannot look at you for eight twelfths before the table is free and for ten after, and her eyes stay away for as long as the whole card takes. The champion says nothing', () => {
+  let queen = 0, champion = 0
+  for (let seed = 1; seed <= 40; seed++) for (const calm of [false, true]) {
+    let before = 0, after = 0, away = 0, steps = 0
+    const idle = () => ({ x: 900, y: 700, down: false }), was = caughtAt(3, seed, { calm }, idle, (guest, n, free) => {
+      const p = guest.scene, text = spoken(p); if (guest.film) steps = n + 1
+      if (text) { assert.equal(text, 'I CAN\'T LOOK AT YOU.'); if (free) after++; else { before++; assert.deepEqual([p.draw, p.right, p.left, p.out, p.own > 0], ['10', 1, 2, 0, true]) } }
+      if (text && free) assert.ok(['08', '09'].includes(p.draw) && guest.seen.ashamed && ![72, 73, 74, 75, 77, 79, 80, 81].includes(p.right), `${p.draw} ${p.right}`)
+      if (guest.seen.ashamed && free) away++; return guest.seen.ashamed })
+    if (was) { queen++; assert.deepEqual([steps / BEAT, before / BEAT, after / BEAT], [32, 8, 10]); assert.ok(Math.abs(away / 60 - 3) < 0.04, `${away / 60} seconds`) }
+    if (caughtAt(2, seed, { calm }, idle, (guest, n, free) => { assert.equal(spoken(guest.scene), ''); return !free })) champion++
+  }
+  assert.ok(queen > 20 && champion > 20, `${queen} ${champion}`)
+})
+
+test('a drop of sweat that lies on the table before the queen is found out still lies there under her words', () => {
+  let drops = 0
+  for (let seed = 1; seed <= 60; seed++) { let before = []; run({ ...kinds.sharp, stand: never }, seed, { ...table, from: 3, each: p => { if (p.film !== 'words') before = p.patches; else { assert.deepEqual(p.patches, before, `seed ${seed}`); drops += p.patches.length } } }) }
+  assert.ok(drops > 0)
+})
+
+test('the first press in that film leads to her words, the second to the table, and only a hand that lies on the card then has hold of it', () => {
+  const card = { x: AT.card.x, y: AT.card.y }, pile = { ...AT.pile }, aside = { x: 900, y: 700 }; let tries = 0
+  for (let seed = 1; seed <= 40; seed++) for (const [place, holds] of /** @type {[{ x: number, y: number }, boolean][]} */ ([[card, true], [aside, false], [pile, false]])) {
+    const words = [], freed = []
+    const was = caughtAt(3, seed, {}, n => ({ x: place.x + (n > 60 ? (n - 60) * 2 : 0), y: place.y, down: n >= 40 && n < 44 || n >= 60 }), (guest, n, free) => {   // a press after eight twelfths, and one a third of a second later that stays down
+      if (spoken(guest.scene) && !words.length) words.push(n); if (free === 1) freed.push(n)
+      if (free === BEAT) { assert.equal(guest.seen.held, holds, `seed ${seed}`); assert.equal(guest.seen.card > 0, holds); assert.equal(guest.run.n.flicks, 0) } return free < BEAT })
+    if (was) { tries++; assert.deepEqual([words, freed], [[40], [60]]) }
+  }
+  assert.ok(tries > 30, `${tries}`)
+})
+
+test('who has caught the queen and pulls while her words stand has the nine before she looks, and her words are never seen in the show', () => {
+  let tries = 0
+  for (let seed = 1; seed <= 40; seed++) for (const late of [0, 10]) { let start = 0, nine = 0                              // so many twelfths after the table is free
+    const was = caughtAt(3, seed, {}, (n, guest) => { if (!guest.film && !start) start = n + late * BEAT; const m = start && n >= start ? n - start : -1; return { x: AT.card.x + (m > 0 ? Math.abs((m * 2.5 + 90) % 180 - 90) : 0), y: AT.card.y, down: m >= 0 && !guest.seen.got } }, (guest, n, free) => {
+      if (guest.events.some(e => e.e === 'got')) { nine = n; assert.ok(guest.seen.ashamed) } if (guest.seen.phase === 'show') { assert.equal(spoken(guest.scene), ''); assert.equal(guest.seen.result, 'win') } return free < 60 * 5 })
+    if (was) { tries++; assert.ok(nine, `seed ${seed}, ${late} twelfths late`) }
+  }
+  assert.ok(tries > 20, `${tries}`)
 })
 
 test('the card before the second hand says the very word that comes in the hand, in both ways of playing and with less motion', () => {

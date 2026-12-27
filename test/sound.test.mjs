@@ -97,3 +97,20 @@ test('while she shows her mouth one hears it chew, and it is quiet when the mout
   assert.equal(open, 14 * 5); assert.ok(shut > 40 * 5); assert.equal(steam.size, 1)
   assert.ok(from > 0 && ctx.sources.slice(from, to).every(s => s.buffer.name === name), 'nothing else is to be heard: nobody holds a card yet')
 })
+
+test('when the queen says that she cannot look at you one hears her turn away, once, and nothing else but the steam', () => {
+  const [{ play }] = kit.play.events.her.shame.play, name = play.replace(/.*\//, '').replace('{who}', 'queen'); let films = 0
+  for (let seed = 1; seed <= 25; seed++) {
+    const ctx = machine(); let steps = 0, words = 0, free = 0, turns = 0, from = 0
+    const ears = sound(ctx, kit, files, () => steps * DT), on = () => ctx.sources.filter(s => s.from <= steps * DT && !(s.to < steps * DT + 0.1)).map(s => s.buffer.name)
+    run({ ...kinds.sharp, stand: never }, seed, { ...table, from: 3, each: (p, s, v, guest) => {
+      if (v.phase !== 'play') free = words = 0
+      steps++; if (p.film === 'words' && !words) from = ctx.sources.length
+      ears.step(v, p, guest.events, guest.film)
+      if (p.film === 'words') { if (!words++) { films++; turns = 0 } assert.deepEqual(on().sort(), [name, 'room_steam_loop'].sort(), `seed ${seed}, ${words} steps`) }
+      else if (words && v.ashamed && free++ < 60) turns = ctx.sources.slice(from).filter(s => s.buffer.name === name).length
+      if (free === 60) assert.equal(turns, 1)
+    } })
+  }
+  assert.ok(films > 5, `${films}`)
+})

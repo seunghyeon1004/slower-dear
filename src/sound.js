@@ -114,7 +114,7 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
       if (e.state === 'stare') { hush(); stop('breath'); quiet = 0 }
       if (e.state === 'laugh') { held = sat; bed('steam', true); organ(true); pot(true) }
       laughing = e.state === 'laugh'
-      if (['away', 'follow', 'act', 'shame'].includes(e.state)) { bed('steam', true); if (!sat && !(who === 'laugh' && e.state === 'follow')) all(S.play); if (!(who === 'tiny' && sat)) organ(true); pot(true) }
+      if (['away', 'follow', 'act', 'shame'].includes(e.state)) { bed('steam', true); if (!sat && !e.heard && !(who === 'laugh' && e.state === 'follow')) all(S.play); if (!(who === 'tiny' && sat)) organ(true); pot(true) }
     } else if (e.e === 'drop') { stop('pull'); all(E.play, { start: (1 - before.card) * 0.25 })
     } else if (e.e === 'got') all(E.play, { gain: e.late ? 3 : 0 })
     else if (e.e === 'freeze') { bed('steam', true); all(E[e.how].play); if (e.how === 'let') pot(true)
@@ -138,8 +138,8 @@ export function sound(ctx, kit, files, clock = () => ctx.currentTime) {
   function cut(film, list) {
     const now = film.seconds, n = Math.round(now / DT)
     if (film !== playing) { playing = film; heard = 0; owed = list.filter(e => ['her', 'caught', 'found', 'stand'].includes(e.e)); laughing = false; stop('') /* everything */; for (const id of Object.keys(beds)) bed(id, false) }
-    if (n - heard > 1) stop('film')                                                          // a press has skipped a part of it
-    for (const cue of film.cues) if (Math.floor(cue.after / DT + 0.001) === n) play({ ...cue, after: Math.max(0, cue.after - now) }, { group: 'film' })
+    if (n - heard > 1 || film.hush && n === Math.round(film.hush / DT)) stop('film')           // a press has skipped a part of it, or there is to be silence
+    for (const cue of film.cues) if (Math.floor(cue.after / DT + 0.001) === n) { if (cue.her) { all(on.her[cue.her].play.map(entry => ({ ...entry, after: 0 })), { group: 'film' }); owed = owed.map(e => e.state === cue.her ? { ...e, heard: true } : e) } else play({ ...cue, after: Math.max(0, cue.after - now) }, { group: 'film' }) }  // her: a sound of hers from the table, heard here and not again after the film
     const goes = id => !!film.beds[id]?.some(([a, b]) => now >= a - DT / 2 && now < b - DT / 2)
     for (const id of ['steam', 'pot']) bed(id, goes(id))
     chewing(goes('chew'))

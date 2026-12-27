@@ -10,6 +10,9 @@ export const first = books => TUNE.sisters.name.findIndex((_, i, all) => all.sli
 const beats = seconds => Math.floor(Math.round(seconds / DT) / BEAT)
 const LATER = { strike: 0.5, beaten: 0.8, found: 0.5 } // seconds until the tangerines have moved
 export const SAY = { move: { pull: 'PULL', still: 'DON\'T MOVE', let: 'LET GO!', safe: 'SAFE' }, hold: { pull: 'PRESS', still: 'DON\'T PRESS', let: 'MOVE AWAY!', safe: 'SAFE' } }
+// What she says when she has been found out, if she says anything, and for how many twelfths it stands when the table is free again: who has begun to pull by then still gets the whole card
+/** @type {Object<string, [string, number, number][]>} */ export const SHAME = { queen: [['I CAN\'T', 56, 8], ['LOOK', 56, 28], ['AT YOU.', 56, 48]] }
+const ASHAMED = 10
 const MOUTH = 3, FIRST = 6, SAFE = 10, HALF = 0.5                              // twelfths: only her mouth speaks, before the word, and for how long in the hand that teaches it. That the good news stays. Until so much of the card is out one is told to pull
 
 // The small hand shows how it is done, twenty-four twelfths, round and round: it comes 4, presses 2, drags 12, stands 3, lets go 1, is gone 2. x, y: px from the edge of the deck, out: px of the nine that come along
@@ -30,7 +33,7 @@ function shown(n, { hold, calm }) {
  */
 export function picture(books, hands, cards = {}, { hold = false, calm = false, turn = 0 } = {}) {
   const mine = acting(hands, turn), known = new Set(), words = SAY[hold ? 'hold' : 'move']
-  let her = null, name = '', own = 0, told = { pile: 0, heap: 0 }, due = 0, bitten = false, warning = '', under = false, silent = 0, safe = 0, again = false, demo = 0, lesson = ''
+  let her = null, name = '', own = 0, told = { pile: 0, heap: 0 }, due = 0, bitten = false, warning = '', under = false, silent = 0, safe = 0, again = false, demo = 0, lesson = '', vow = 0
 
   // What you have done once, you are never told again
   function learn(v, events) {
@@ -83,10 +86,12 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
   function step(v, pointer, events) {
     if (v.name !== name) { name = v.name; her = sister(books[name]) }
     if (!v.got && v.phase !== 'show') own = v.mine
+    if (vow > 0) vow--
     for (const { e, beaten, result } of events) {
       const wait = e === 'show' ? beaten ? 'beaten' : result : e
       if (LATER[wait]) due = LATER[wait]
       if (e === 'caught') warning = lost(v)
+      if (e === 'found') vow = ASHAMED * BEAT + 1                                            // this step still lies before her film
     }
     if (safe > 0) safe--
     learn(v, events)
@@ -95,7 +100,7 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
     const { draw, peels } = her.step(v), beat = beats(v.pt), open = v.phase === 'show' || v.phase === 'choice', ours = mine.step(v, pointer, events); lesson = hint(v, draw)
     const lead = ['pull', 'again'].includes(lesson) && !v.held ? shown(Math.floor(demo++ / BEAT), { hold, calm }) : null; if (!lead) demo = 0
     return {
-      ...face(name, draw), peels, hit: -1, over: [], bare: false, film: '', lines: [], say: [], phase: v.phase, beat,
+      ...face(name, draw), peels, hit: -1, over: [], bare: false, film: '', lines: [], say: vow && v.ashamed && v.phase === 'play' && SHAME[name] || [], phase: v.phase, beat,
       ...ours,
       pile: told.pile, heap: told.heap, moving: due > 0 && due < 0.5 && v.pile !== told.pile ? { from: v.pile < told.pile ? 'pile' : 'heap', beat: 6 - beats(due) } : null,
       own: open && (v.phase === 'choice' || beat > 5) ? v.mine : own, hers: v.hers, slap: v.phase === 'show' && (beat < 1 || beat === 5),
@@ -108,9 +113,9 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
 
   // One moment of a film: the table as it was, with her in the drawing of the film, or no table at all. up: the drawing that was up when it began
   function cut(table, { shot, beat, shots }, up) {
-    const { who, hit = -1, act, over, say = [] } = shot, draw = shot.draw ?? (hit < 0 ? up : books[who].contact), mouth = ['you', 'chew'].includes(act)
+    const { who, hit = -1, act, over, say = [], rest } = shot, draw = shot.draw ?? (hit < 0 ? up : books[who].contact), mouth = ['you', 'chew'].includes(act)
     return {
-      ...table, ...(who ? face(who, draw) : {}), hit, over, say, bare: !who, film: act, beat,
+      ...table, ...(who ? face(who, draw) : {}), hit, over, say, bare: !who, film: act, beat, ...(rest ? mine.rest() : {}),
       ...(shots.some(s => s.act === 'strike') ? { ...mine.struck(beat), patches: [] } : {}),
       word: mouth ? warning : '', lesson: '', shows: false, lead: -1, tap: null, choice: null, slap: false, moving: null,
     }

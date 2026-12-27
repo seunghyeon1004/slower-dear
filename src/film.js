@@ -2,17 +2,17 @@
 // the dark between two sisters with its story, and the end. While one of them runs, the rules wait. Pure: no page, no clock of its own.
 import { DT, TUNE } from './rules.js'
 import { BEAT } from './sister.js'
-import { SAY } from './picture.js'
+import { SAY, SHAME } from './picture.js'
 import { finger } from './letters.js'
 
 const NAMES = TUNE.sisters.name, TWELFTH = BEAT * DT
 
 /**
  * @typedef {[string, number, number, boolean?]} Line   words, their middle and their top, and whether they are bright
- * @typedef {{ hold: number, act: string, who?: string, draw?: string, hit?: number, over: [string, number, number][], say?: Line[], firm?: boolean }} Shot
- *   hold: twelfths. act: what it is for. who, draw, hit: a sister at the table, her drawing (none: the one that is up), twelfths since her stick hit. over: pieces laid over it, and where. firm: not to be pressed away
- * @typedef {{ shots: Shot[], cues: Object[], beds: Object<string, number[][]>, free?: number, marks?: number[], final?: boolean, slow?: Shot[] }} Film
- *   cues, beds: as in play.json, seconds from the first drawing. A press from `free` on jumps to the next of `marks`, in twelfths. slow: its shots for reduced motion, where leaving some out would not do
+ * @typedef {{ hold: number, act: string, who?: string, draw?: string, hit?: number, over: [string, number, number][], say?: Line[], firm?: boolean, rest?: boolean }} Shot
+ *   hold: twelfths. act: what it is for. who, draw, hit: a sister at the table, her drawing (none: the one that is up), twelfths since her stick hit. over: pieces laid over it, and where. firm: not to be pressed away. rest: our hands lie where they rest
+ * @typedef {{ shots: Shot[], cues: Object[], beds: Object<string, number[][]>, free?: number, marks?: number[], final?: boolean, slow?: Shot[], hush?: number }} Film
+ *   cues, beds: as in play.json, seconds from the first drawing. A press from `free` on jumps to the next of `marks`, in twelfths. slow: its shots for reduced motion, where leaving some out would not do. hush: second at which all its sounds end but the beds
  */
 
 const long = shots => shots.reduce((sum, shot) => sum + shot.hold, 0)
@@ -62,6 +62,14 @@ const advice = hold => [
   press({ shots: mouth(1, answer(hold)), slow: mouth(2, answer(hold)), cues: [], beds: { steam: [[0, 60 * TWELFTH]], chew: [[26 * TWELFTH, 40 * TWELFTH]] } }, 12, 24, 58),
 ]
 
+// Found out. The one who has something to say says it before the table is free again, for one has to read it and pull while it is true. A press leads to her words, the next one past them
+const POINTS = 6, SAYS = 8
+function found(film, who) {
+  const say = SHAME[who]; if (!film || !say) return press(film, 5)
+  const shots = [...film.shots.slice(0, -1), { ...film.shots.at(-1), hold: POINTS }], from = long(shots), hush = from * TWELFTH
+  return press({ shots: [...shots, { hold: SAYS, act: 'words', who, draw: '10', over: [], say, rest: true }], cues: [...film.cues, { her: 'shame', after: hush }], beds: { steam: [...film.beds.steam.slice(0, -1), [film.beds.steam.at(-1)[0], hush + SAYS * TWELFTH]] }, hush }, 5, from)
+}
+
 /**
  * The film after the last word: one for whoever has met the last sister, lost or won, and a short one for everybody else. A press goes to its words, the next one past them
  * @param {Object<string, Film>} films
@@ -98,7 +106,7 @@ export function director(films, turn = 0, hold = false) {
     if (v.sister === 0 && v.hand === told && sentences[told]) return sentences[told++]
     for (const e of events) {
       if (e.e === 'caught') return press(linger(films[`caught-${v.name}`], v.strikes < TUNE.strikes ? WARNING : 0), 8)                       // the hit itself cannot be pressed away
-      if (e.e === 'found') return press(films[`found-${v.name}`], 5)
+      if (e.e === 'found') return found(films[`found-${v.name}`], v.name)
       if (e.e === 'sister') return change(NAMES[e.index - 1], e.name)
       if (e.e === 'stand') return press({ shots: [{ hold: 2, act: 'drop', who: v.name, over: [['cutins/call0', 0, 0]] }], cues: [], beds: { steam: [[0, 1]] } }, 0) // the corner of the card falls shut
     }

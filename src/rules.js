@@ -47,6 +47,8 @@ export const TUNE = {
     her:    [[0, 0], [0], [2, 2], [1]],                     // how she cheats in each of her hands: 0 not, 1 sleeve, 2 lap. One way for each sister, as it is drawn
     chance: [0, 0, 0.95, 0.5],                              // chance that she does. The champion: you have one hand to see it in
     decoy:  [0, 0, 1, 1],                                   // and if she does not: chance that her hand goes there all the same, for a scratch
+    shame:  [0, 0, 1.6, 3],                                 // found out: for so long she cannot meet your eye
+    vow:    [0, 0, 0, 1],                                   // and not even when she feels the pull. The champion does look back for it
     both:   [0, 0, 1, 0],                                   // and if she does: chance of a scratch in the same hand, before it or after it
     follow: [[0.8], [0.8, 0.4], [0.95], [0.5]], // your first, second, third flick at her: how long her eyes go with it. No number: she ignores it, and the last two fall for it only once
   },
@@ -94,8 +96,7 @@ export const TUNE = {
   decoyAt: [3, 6], decoyTime: [1.1, 1.7], apart: 0.8, before: 0.5, // an innocent scratch: when, how long, and so long between two movements of hers
   plain: 0.12,         // the card in her hand can be seen from here
   late: 0.25,          // pointing still counts so long after
-  shame: 1.6,          // found out: she cannot meet your eye
-  grace: 0.8,          // and there is at least so much time left in the hand, after her shame if you still need a card
+  grace: 0.8,          // when she has been found out there is at least so much time left in the hand, after her shame if you still need a card
   // ---- the end of a hand
   reach: 1.7,          // she reaches for your card: the last chance to pull
   pause: [0.3, 1.1], honest: 1.5, tail: 0.2, // after you have the nine: a pause, her cheat or as long without one, and a little more
@@ -144,7 +145,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     road: Q4.slice(0, from + 1).map((_, i) => ({ beat: i < from, clean: true })), events: [], log: [],
     n: { cheats: 0, letgo: 0, hers: 0, seen: 0, wrong: 0, caught: 0, wins: 0, losses: 0, ties: 0, looks: 0, freezes: 0, held: 0, let: 0, flick: 0, moved: 0, doubt: 0, grab: 0, reaches: 0, late: 0, flicks: 0, paid: 0, ignored: 0, still: 0 } }
   const own = rng(~seed), one = Math.floor(own() * T.pairs.length), other = (one + 1 + Math.floor(own() * (T.pairs.length - 1))) % T.pairs.length   // two different ones, from a chance of their own, or every later hand would change with them
-  let was = false, eager = false, px = null, py = null, plan = {}, pulledAt = 0, clock = 0, waited = 0, rested = 0, last = null, taught = from > 2, quarter = 0
+  let was = false, fresh = false, px = null, py = null, plan = {}, pulledAt = 0, clock = 0, waited = 0, rested = 0, last = null, taught = from > 2, quarter = 0
   const say = (e, more) => s.events.push({ e, ...more }), go = p => { s.phase = p; s.pt = 0 }
   const see = (kind, at, seconds, more) => { s.look = { kind, at, left: seconds, ...more }; say('her', { state: kind === 'fake' || kind === 'rest' ? 'away' : kind, lie: kind === 'fake', seconds }) }
   const toHeap = n => { s.heap = Math.min(T.cap, s.heap + n) }
@@ -198,8 +199,8 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (!a && last.ago >= T.late) return say('late')                                                    // she did do it: no price for being slow, or her clean hand would be a lie
     if (a) landed()                                                                                   // she puts the card back, pays the heap and cannot meet your eye: an opening, not a won hand
     const { hand, before } = last, won = s.heap; s.hers = before; last = null; s.log.at(-1).seen = true; s.n.seen++; s.pile += won; s.heap = T.heap; say('found', { hand, won })
-    see('shame', 'right', T.shame); s.left = Math.max(s.left, s.got ? T.grace : T.shame + T.grace); s.reach = 0
-    was = false; px = null                                                                            // her film lies between this step and the next: whoever has the button down on the card by then has hold of it
+    const { shame } = s.her; see('shame', 'right', shame); s.left = Math.max(s.left, s.got ? T.grace : shame + T.grace); s.reach = 0
+    fresh = true; px = null                                                                           // her film lies between this step and the next, and the hand has come from anywhere
   }
   function blame() { // you see her honest hand first, and only then what it costs. A lost hand takes the whole pile, so nothing is paid on top
     const hand = s.act?.hand ?? (px < (AT.hers[0].x + AT.hers[1].x) / 2 ? 0 : 1)
@@ -219,7 +220,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
 
   s.step = ({ x, y, down, flick: key }) => {
     if (s.phase === 'over') return
-    const p = { x, y }, press = down && !was, d = px == null ? 0 : Math.hypot(x - px, y - py); was = down; px = x; py = y
+    const p = { x, y }, press = down && (!was || fresh && onCard(p)), d = px == null ? 0 : Math.hypot(x - px, y - py); was = down; fresh = false; px = x; py = y   // fresh: the table is free again, and a hand that lies on the card with the button down has hold of it
     s.t += DT; s.pt += DT; s.speed += (d / DT - s.speed) * (1 - Math.exp(-DT / T.smooth))
     if (last) last.ago += DT
     if (s.flick && (s.flick.t += DT) >= T.flight) { toHeap(s.flick.n); say('landing', { n: s.flick.n, heap: s.heap }); s.flick = null }
@@ -227,7 +228,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (playing) { if (key || (press && onPile(p) && !s.held)) flick(); if (s.look.lids > 0) s.look.lids -= DT; if (!s.waits && (s.look.left -= DT) <= 0) wander() }
     eyes()
     if (playing) { play(down, press, p); return face() }
-    if (s.phase === 'deal' || s.phase === 'enter') { if (s.pt > T[s.phase]) { go('play'); eager = down && onCard(p) } } // you were quicker than the cards: your hand is on them already
+    if (s.phase === 'deal' || s.phase === 'enter') { if (s.pt > T[s.phase]) { go('play'); fresh = true } } // you were quicker than the cards: your hand is on them already
     else if (s.phase === 'ouch') { if (s.pt > T.ouch) s.strikes >= T.strikes ? finish('out') : again() }
     else if (s.phase === 'wrong') { if (s.act && s.pt > T.wrong.lost) { s.act = null; strike() } if (s.pt > (s.strikes < T.strikes ? T.wrong.warned : T.wrong.seconds)) s.strikes >= T.strikes ? finish('out') : again() }
     else if (s.phase === 'show') { if (s.pt > (s.result === 'lose' && s.strikes < T.strikes ? T.warned : T.show)) s.beaten ? s.sis === Q4.length - 1 ? finish('all') : go('choice') : s.strikes >= T.strikes ? finish('out') : again() }
@@ -251,8 +252,6 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
   }
   function hand(down, press, p) {
     let moving; const had = s.held
-    if (eager) press = true
-    eager = false
     if (hold) { if (press && onCard(p)) s.held = true; else if (!onCard(p) || (!down && !s.card)) s.held = false; moving = down ? 1 : 0 }
     else { if (press && onCard(p)) s.held = true; if (!down) s.held = false; moving = s.speed < T.still ? 0 : Math.min(1, s.speed / T.full) }
     if (s.got) return
@@ -262,7 +261,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (!moving) return
     if (!s.card) pulledAt = s.t
     s.card = Math.min(1, s.card + moving * DT / T.pull)
-    if (plan.back && s.card >= plan.back) { plan.back = 0; if (s.look.at !== 'deck' && !['act', 'follow'].includes(s.look.kind) && !s.reach) s.look.left = Math.min(s.look.left, s.her.blink) }
+    if (plan.back && s.card >= plan.back) { plan.back = 0; if (s.look.at !== 'deck' && !['act', 'follow', s.her.vow && 'shame'].includes(s.look.kind) && !s.reach) s.look.left = Math.min(s.look.left, s.her.blink) }
     if (s.card < 1) return
     s.stare = null; s.got = true; s.held = false; s.mine = T.nine; s.card = 0; s.n.cheats++; s.log.push({ who: 'you', from: pulledAt, to: s.t }); if (s.reach) s.n.late++; say('got', { late: s.reach > 0 })
     if (s.reach) { s.left = T.lateTail; s.reach = 0; plan = {}; return }

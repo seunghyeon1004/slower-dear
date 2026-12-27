@@ -82,6 +82,7 @@ export function sister(book) {
       return off ? [...book.back.slice(warned), ...between.slice(0, b).flat()] : []
     }
     if (v.phase === 'wrong' && b === CHEAT) return off ? [] : book.toAway.slice(-1)          // your finger is out: her hand is there at once
+    if (v.ashamed && b === TURNED) return []                                                           // her film lies before this: her head is turned already
     if (b === TURNED || b === CHEAT) {
       const go = stop ? (v.state === 'follow' ? book.snatch : book.off[a]) : off ? [] : book.toAway
       return b === CHEAT ? [...go, ...book.cheat.in] : go

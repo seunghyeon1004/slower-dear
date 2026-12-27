@@ -50,6 +50,10 @@ test('you point at an honest hand: the finger curls, the hand turns up empty and
   const mine = acting(book), long = Math.round(TUNE.wrong.seconds * 12); mine.step(at(3), far, [])
   assert.deepEqual(film(mine, long + 1, at(3, { phase: 'wrong' }), far, [{ e: 'wrong', hand: 0 }]), [[81, 6], [82, 8], [72, 2], [73, 2], [74, 7]])
 })
+test('you have found her out: from the champion the hand collects what it has won, with the queen it is free as soon as her film is over', () => {
+  const [champion, queen] = [2, 3].map(sister => { const mine = acting(book); mine.step(at(sister), far, []); return film(mine, 9, at(sister, { ashamed: true }), far, [{ e: 'found', hand: 0 }]) })
+  assert.deepEqual(champion.slice(0, 4), [[81, 4], [72, 1], [73, 1], [74, 3]]); assert.deepEqual(queen, [[81, 0.2], [1, 8.8]])  // the one step that her film shows
+})
 test('what has an end comes to it: the sore wrist, the vain finger', () => {
   const all = track => track.reduce((sum, [, n]) => sum + n, 0), rubs = { times: 1, ...book.sore[0] }, mine = acting(book); mine.step(at(1), far, []); mine.step(at(1, { phase: 'ouch' }), far, [{ e: 'caught' }])
   film(mine, all(book.shake.right) * book.shake.times + all(rubs.left) * rubs.times + 1, at(1, { phase: 'deal' }), far); assert.equal(mine.step(at(1, { phase: 'deal' }), far, []).right, book.rest.right[0][0])

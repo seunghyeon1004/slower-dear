@@ -2,6 +2,7 @@
 // They get view(s) and nothing else: what is on the screen, a human reaction time late. Their slips and misses are guesses, not measurements.
 import { create, view, rng, DT, AT, TUNE } from '../src/rules.js'
 const C = AT.card, off = { x: C.x, y: C.y + 35 }, ready = { x: C.x, y: C.y - 8 }                         // waiting beside the card, and on it
+const VOW = 'I CAN\'T LOOK AT YOU.'
 const mean = l => l.reduce((a, b) => a + b, 0) / (l.length || 1)
 
 // a hand on a mouse: eases towards a goal, never faster than `v`; its stillness is never perfect
@@ -21,6 +22,7 @@ export function player(kind, seed, look = view) {
   let pulled = 0, clock = 0, lag = 16, plan = null, timer = 0, handNo = -1, lastAct = null, missAct = false, fooled = false, still = 0, slip = 0, jaw = 0, grab = null, thrown = -9
   const drop = () => { plan = null; timer = pulled = 0; still = 0 }, out = () => ({ ...m })
   const can = v => !v.flick && v.pile > v.price && clock - thrown > 0.6 && (o.flick === 'spam' || v.flicks < (o.most ?? 2) - (v.sister === 3 ? 1 : 0)), send = () => { m.flick = true; thrown = clock }
+  const start = () => { if (Math.hypot(m.x - ready.x, m.y - ready.y) > 25) { m.to(ready, 900); return false } return true }
   let o = kind
   return s => {
     const now = look(s); o = kind.taught && now.hand < 2 ? taught : kind; film.push(now); clock += DT; const v = film[Math.max(0, film.length - 1 - lag)]; if (film.length > 60) film.shift()
@@ -29,6 +31,7 @@ export function player(kind, seed, look = view) {
     if (now.phase === 'choice') {
       if (now.pt < 0.5) return out()
       if (m.to(AT[o.stand(now) ? 'up' : 'stay'], 1100) && now.pt > 0.9) m.down = !(clock % 0.2 < 0.1); return out() }
+    if (o.trusts && v.says === VOW && !now.got) { plan = 'slide'; still = 0; handNo = now.hand; if (pulled || start()) { m.pull(); pulled = 1 } return out() }
     if (now.phase !== 'play') { drop(); m.to(off, 700); return out() }
     if (now.hand !== handNo) { handNo = now.hand; drop(); grab = null; lag = Math.round(((o.lag ?? 0.27) + (r() - 0.5) * 0.08) * 60) }
     if (o.flick === 'spam' && can(now)) send()
@@ -39,7 +42,6 @@ export function player(kind, seed, look = view) {
       if (v.act && (v.act.white ? !missAct : fooled && !v.act.kind) && !(now.card > 0.6)) { if (m.to(AT.hers[v.act.hand], 1900)) m.down = clock % 0.2 < 0.1; drop(); return out() }
     }
     if (o.cheat === false && now.waits) { m.down = m.to(ready); return out() }                         // in the lessons she waits until somebody touches the card, even who wants nothing under it
-    const start = () => { if (Math.hypot(m.x - ready.x, m.y - ready.y) > 25) { m.to(ready, 900); return false } return true }
     if (o.pause) {                                                                                     // by the clock: a pause, then the whole card, whatever she does
       if (o.cheat === 'flick' && !timer) m.flick = true
       timer += DT
@@ -96,6 +98,7 @@ export const kinds = {
   panicker: { ...reader, flick: 'panic', stand: after(3) },             // flicks at every stare
   spammer: { ...reader, flick: 'spam', stand: after(3) },               // flicks whenever there is something to flick
   sharp: { ...reader, ...quick, stand: after(3) },
+  trusting: { ...reader, ...quick, trusts: true, stand: after(3) },     // the same, and takes the queen at her word: pulls as soon as she says that she cannot look. How soon people do that is a guess
   sharpSaver: { ...reader, ...quick, flick: 'save', stand: after(3) },
   novice: { ...reader, miss: 0.45, fooled: 0.3, lag: 0.4, shaky: 0.12, nerves: 0.92, stand: after(2) },
   first: { ...reader, miss: 0.6, fooled: 0.3, lag: 0.42, shaky: 0.15, freeze: 'long', stand: after(2) }, // a first-time player: has learnt to freeze, not yet to read her
