@@ -98,7 +98,7 @@ const whole = p => s => { const m = p(s); return { ...m, x: Math.round(m.x), y: 
 export function run(o, seed, opt) { const s = create(seed, opt), b = player(o, seed), p = opt?.hold ? held(b) : o.slow ? whole(b) : b; while (s.phase !== 'over' && s.t < 600) { s.step(p(s)); s.events.length = 0 } return { ...s.summary(), road: s.road } }
 export const many = (o, N, opt) => Array.from({ length: N }, (_, i) => run(o, i + 1, opt)), top = (R, q) => R.map(x => x.score).sort((a, b) => a - b)[Math.floor(R.length * q)]
 // how many runs with a score share it with another run
-export const shared = R => { const l = R.filter(x => x.score).map(x => x.score), c = {}; for (const x of l) c[x] = (c[x] || 0) + 1; return { values: Object.keys(c).length, most: Math.max(0, ...Object.values(c)) / (l.length || 1) } }
+const shared = R => { const l = R.filter(x => x.score).map(x => x.score), c = {}; for (const x of l) c[x] = (c[x] || 0) + 1; return { values: Object.keys(c).length, most: Math.max(0, ...Object.values(c)) / (l.length || 1) } }
 
 // ---- tables. node bots.mjs [seeds] [road|solo|stand|ways|dumb]
 const f = (v, n = 0, w = 5) => v.toFixed(n).padStart(w), pc = (l, g) => f(100 * mean(l.map(x => +!!g(x))), 0, 3)

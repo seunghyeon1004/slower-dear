@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { awake } from '../src/awake.js'
-import { kept } from '../src/shelf.js'
+import { openShelf } from '../src/shelf.js'
 
 // A browser that lets sound begin only during a gesture. What counts as one is its own affair
 function browser({ state = 'suspended', counts }) {
@@ -32,9 +32,9 @@ test('nothing sounds while the page is hidden, and it goes on when somebody look
 
 test('a browser that keeps nothing for us still plays: it is remembered until the page is closed', () => {
   const real = new Map(), own = { getItem: key => real.get(key) ?? null, setItem: (key, value) => void real.set(key, value), removeItem: key => void real.delete(key) }
-  kept(() => /** @type {any} */ (own)).setItem('runs', '3'); assert.deepEqual([...real], [['runs', '3']])
+  openShelf(() => /** @type {any} */ (own)).setItem('runs', '3'); assert.deepEqual([...real], [['runs', '3']])
   for (const refuse of [() => { throw new Error('SecurityError') }, () => null, () => ({ ...own, setItem() { throw new Error('QuotaExceededError') } })]) {
-    const shelf = kept(/** @type {any} */ (refuse)); assert.equal(shelf.getItem('runs'), null)
+    const shelf = openShelf(/** @type {any} */ (refuse)); assert.equal(shelf.getItem('runs'), null)
     shelf.setItem('runs', '4'); assert.equal(shelf.getItem('runs'), '4')
   }
 })

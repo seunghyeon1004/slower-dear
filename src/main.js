@@ -11,10 +11,10 @@ import { bytes, json, sheet, fit } from './screen.js'
 import { board } from './board.js'
 import { staff } from './staff.js'
 import { awake } from './awake.js'
-import { kept } from './shelf.js'
+import { openShelf } from './shelf.js'
 
 const options = new URLSearchParams(location.search), manual = Number(options.get('manual')) // manual: seconds of a run that a script plays, step by step
-const canvas = document.querySelector('canvas'), hand = input(canvas), shelf = kept(), today = board(shelf)
+const canvas = document.querySelector('canvas'), hand = input(canvas), shelf = openShelf(), today = board(shelf)
 
 // ---- the pictures. Until the opening is here the page shows its first drawing by itself, and the opening does not wait for the others
 const title = await sheet('opening'), g = canvas.getContext('2d', { alpha: false })

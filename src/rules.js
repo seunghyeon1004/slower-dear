@@ -120,7 +120,7 @@ export function rng(seed) { let a = seed >>> 0
 export const ranking = (a, b) => b.score - a.score || a.time - b.time
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), within = (p, c, [w, h]) => Math.abs(p.x - c.x) < w && Math.abs(p.y - c.y) < h
 export const onCard = p => far(p, AT.card) < TUNE.size.card, onPile = p => within(p, AT.pile, TUNE.size.pile), onButton = (p, b) => within(p, AT[b], TUNE.size.button)
-export const onHer = p => AT.hers.some(h => far(p, h) < TUNE.size.hand) || (Math.abs(p.x - AT.face.x) < TUNE.size.body[0] && p.y < TUNE.size.body[1])
+const onHer = p => AT.hers.some(h => far(p, h) < TUNE.size.hand) || (Math.abs(p.x - AT.face.x) < TUNE.size.body[0] && p.y < TUNE.size.body[1])
 export const price = s => Math.max(1, Math.round(s.pile * s.tune.price[Math.min(s.flicks, s.tune.price.length - 1)]))   // what the next flick costs
 const tangerine = ({ t, flight, arc }) => { const u = Math.min(1, t / flight); return { x: AT.pile.x + (AT.heap.x - AT.pile.x) * u, y: AT.pile.y + (AT.heap.y - AT.pile.y) * u - Math.sin(u * Math.PI) * arc } }
 
