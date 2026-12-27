@@ -52,7 +52,7 @@ test('the opening does not flash, and neither does its title that goes round and
 test('nothing flashes at the table: hits, warnings, a hand that trembles, a hand that taps, and the films between', () => {
   const paper = canvas(W, H), [things, hands, films] = ['things', 'hands', 'films'].map(sheet), seen = new Set()
   const { draw } = stage(/** @type {any} */ (paper.getContext()), /** @type {any} */ ({ things: { ...table, name: 'things', image: things }, hands: { ...table.hands, image: hands }, films: { name: 'films', image: films, sprites: table.pieces }, sisters: Object.fromEntries(Object.entries(table.sheets).map(([name, data]) => [name, { ...data, name, image: sheet(name) }])) }))
-  for (const [kind, seed, from] of /** @type {[string, number, number][]} */ ([['first', 2, 0], ['spammer', 1, 0], ['statue', 4, 1], ['pointer', 12, 1], ['sleeve', 3, 2], ['statue', 1, 3]])) {
+  for (const [kind, seed, from] of /** @type {[string, number, number][]} */ ([['first', 2, 0], ['spammer', 1, 0], ['spammer', 4, 0], ['statue', 4, 1], ['pointer', 12, 1], ['sleeve', 3, 2], ['statue', 1, 3]])) {
     const guest = visit(seed, { ...table, from, turn: seed }), see = eyes(table.books, table.hands), eye = meter(); let /** @type {any} */ now = null, i = { x: 1044, y: 100, down: false }
     const bot = player({ ...kinds[kind], stand: never, taught: false }, seed, () => now) // no lessons for the pointer: it waves about beside the card from the first moment
     for (let n = 0; n < 60 * 120 && !guest.done; n++) {

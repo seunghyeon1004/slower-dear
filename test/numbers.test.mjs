@@ -17,7 +17,7 @@ test('one in four meets the queen, and she is the one who is hard: who reads her
   assert.ok(queen < champion / 2, `beats the champion ${champion}, the queen ${queen}`); assert.ok(middle >= 0.18 && middle <= 0.24 && plain >= 0.15 && all <= 0.26, `beats all four: ${plain} and ${all}`)
   const seconds = good.map(r => r.seconds).sort((a, b) => a - b); assert.ok(mean(good, r => r.seconds) > 45 && seconds[good.length * 0.9] < 100, `${seconds[good.length * 0.9]} seconds`)
   const wild = many('spammer', { stand: never }, 900), spam = mean(wild, r => +(r.end === 'all')); assert.ok(spam < plain, `who flicks at random beats all four: ${spam}, who never flicks ${plain}`)
-  // In tangerines too the flick brings little now: a tenth more over 9,600 runs, where it was two thirds. So few runs as here can only tell that it brings something
+  // In tangerines too the flick brings little now: a good fifth more over 28,800 runs, where it was two thirds. So few runs as here can only tell that it brings something
   const [saver, reader, spammer] = [good, honest, wild].map(runs => mean(runs, r => r.score))
   assert.ok(spammer < reader / 2 && saver > reader, [saver, reader, spammer].map(n => n.toFixed(1)).join(' '))
 })

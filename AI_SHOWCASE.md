@@ -346,13 +346,13 @@ For the last table we took visits that nobody had tuned on, 6,000 for each bot, 
 
 | | before | now |
 |---|---|---|
-| sharp bot | 24.5 / 21.4 | 41.9 / 35.2 |
-| never points | 25.9 / 10.7 | 25.0 / 9.7 |
-| points at everything | 1.7 / 1.4 | 18.8 / 9.3 |
-| points at the second movement only | 25.7 / 13.8 | 28.7 / 14.8 |
-| points a fifth of a second after a second movement begins | 25.9 / 13.9 | 23.4 / 6.1 |
-| reader | 20.9 / 14.6 | 28.8 / 19.8 |
-| novice | 6.3 / 2.2 | 6.9 / 2.4 |
+| sharp bot | 24.5 / 21.4 | 41.9 / 35.5 |
+| never points | 25.9 / 10.7 | 25.0 / 9.9 |
+| points at everything | 1.7 / 1.4 | 18.8 / 9.0 |
+| points at the second movement only | 25.7 / 13.8 | 28.7 / 15.4 |
+| points a fifth of a second after a second movement begins | 25.9 / 13.9 | 23.4 / 5.9 |
+| reader | 20.9 / 14.6 | 28.8 / 20.3 |
+| novice | 6.3 / 2.2 | 6.9 / 2.7 |
 
 Before, finding her out was worth nothing: the sharp bot did no better than the same bot that never points. Now a sharp eye gains 17 of 100, and pointing at everything is still worse than never pointing.
 
@@ -373,3 +373,7 @@ Then real touch events went through the first two hands in Chromium, on a Galaxy
 Two things we only know in part. Upright, the picture is as wide as the phone and no wider, and a drawn fingertip of 15 millimetres covers the lower line of DON'T MOVE; sideways it covers only our own hand and the cards. And all of this was an emulated phone and a finger made by a script. No human finger has been on it yet.
 
 `lint_files` did not know the size of a screen pixel that the page now hands to its style sheet, so it has a value there from the start. The new test, `test/phone.test.mjs`, was written from the shell, the other changes went in through the IDE.
+
+## A head for one frame
+
+The agent who leads the work looked at our own film frame by frame and saw the second sister's whole head change for a sixtieth of a second, nearly every time she stopped laughing to look: she arrived a step before her stare began and stood there with her mouth shut, though she was still chewing, so now each sister's jaw begins to move when she arrives, and a test holds it for all four. Our strictest bots play by these drawings, so we played the visits of the last table under "One table again" once more: how many beat the queen is the same to the tenth, how many beat all four moved by 0.6 of 100 at most, and these numbers are corrected there.

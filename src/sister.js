@@ -51,7 +51,7 @@ const around = (line, beat) => { let n = beat % line.reduce((sum, d) => sum + d[
 export function sister(book) {
   const { stops, between } = book
   let at = FRONT, from = FRONT, line = [], long = 0, now = null, left = 0
-  let phase = '', since = 0, dish = 0, peels = 0, stared = -1, began = 0, floor = 0
+  let phase = '', since = 0, dish = 0, peels = 0, staring = false, began = 0, floor = 0
 
   function level(v) {
     if (began - v.doubt > FALL) floor = 0
@@ -107,7 +107,7 @@ export function sister(book) {
   function stay(v) {
     const beat = Math.floor(since / BEAT)
     if (typeof at === 'number') {
-      const [down, up] = book.stare, bite = stared >= 0 && v.chew && Math.floor(stared / BEAT) % (down + up) < down
+      const [down, up] = book.stare, bite = v.chew && beat % (down + up) < down               // from her first step here, and that can be a little before the stare: a laughing head is another head, and must not flash
       return [bite ? stops[at].chew : stops[at].at, 0]
     }
     if (at === TURNED) {
@@ -130,8 +130,8 @@ export function sister(book) {
   }
 
   function step(v) {
-    if (!v.stare) stared = -1
-    else if (stared++ < 0) { began = v.doubt; floor = at === FRONT ? 1 : 0 }                 // from her work she looks up with her whole face
+    if (v.stare && !staring) { began = v.doubt; floor = at === FRONT ? 1 : 0 }                 // from her work she looks up with her whole face
+    staring = !!v.stare
     if (v.phase === 'wrong' && phase !== 'wrong' && at === CHEAT) {                          // accused on the way: she drops the rest of it, for you pay when her clean hand has been seen
       at = from = [book.toAway, ...book.off].some(way => way.slice(0, -1).some(([name]) => name === now)) ? FRONT : TURNED; line = []
     }

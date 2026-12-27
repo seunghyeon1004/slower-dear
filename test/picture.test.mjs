@@ -31,6 +31,19 @@ test('in a stare her eyes are on you, and her jaw goes only while the rules let 
   })
 })
 
+test('at a stop her jaw begins when she arrives, not with the stare: no head is up for a step or two before its own chewing twin, or after it', () => {
+  const came = Object.fromEntries(Object.keys(books).map(name => [name, 0])); let stood = 0
+  watch((p, v, last, where, guest) => {
+    if (guest.film) return
+    const { stops, stare: [down, up] } = books[p.name], stop = stops.find(s => s.at === plain(p.draw)), same = last?.v.name === v.name && last.v.phase === 'play'
+    if (v.phase === 'play' && v.chew && stop && same && p.draw !== last.p.draw) {
+      if (plain(last.p.draw) !== stop.at) { came[p.name]++; assert.equal(p.draw, stop.chew, where) } else assert.equal(stood, (p.draw === stop.chew ? up : down) * BEAT, `${where}, and ${last.p.draw} had stood ${stood} steps`)
+    }
+    stood = same && last.p.draw === p.draw ? stood + 1 : 1
+  })
+  for (const [name, n] of Object.entries(came)) assert.ok(n > 100, `${name} came to a stop ${n} times`)
+})
+
 test('laugh stops dead in the very step in which the rules stop her. The drawing before it has stood its beat, and not a whole beat more than usual', () => {
   const loop = books.laugh.laugh, shut = books.laugh.back[0][0]; let stood = 0, before = '', stops = 0, other = 0
   watch((p, v, last, where, guest) => {
