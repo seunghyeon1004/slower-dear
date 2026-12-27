@@ -222,3 +222,15 @@ A movement lasts longer now by the way her head has to come. The rules ask the p
 The numbers have moved. Over 6,000 visits the sharp bot beats the queen in 27.0 of 100, before in 25.4, the reader in 23.7, before in 21.1, and the novice in 7.0, before in 6.3. One of our own bounds does not hold any more: at most 24 of 100 were to beat all four, and in the runs of that test it is 25 now. The test stands as it was and fails until it is decided what to do about it.
 
 The files were changed through the IDE. Its lint did not like that the rules were made before the picture they ask, so now the picture comes first.
+
+## A shorter way, not a longer movement
+
+That repair did not last the day. Our animation agent had found the same fault and had the better answer: leave the movement as long as it was and shorten the way. When her hand goes in the middle of a stare, her arm comes down and her head turns in two drawings, three with the champion, instead of up to seven. All of them are drawings we had. So every real movement of a sister is equally long again, and its length tells you nothing. The sound does not have to wait any more either and starts with the movement, as it did before.
+
+The test stayed and asks for the same thing: from every look in which a movement can begin, three drawings at least. The shortest we measured are 3.4 for the queen's card and 4.6 for the champion's empty lap.
+
+The same agent wanted the clean hand to stand longer when you accuse a sister wrongly, eight drawings instead of four, because that one picture has to explain why your tangerines go. If you point while her head still turns, there are seven at least. When we took the line for that case out to see whether a test would notice, none did as long as she came out of a stare. Now guests who pull the card are in that test too, and it fails without the line.
+
+Measured again over 6,000 visits: the sharp bot beats the queen in 25.4 of 100, the reader in 21.5, the novice in 6.5. That is close to what it was before all this, only that now everybody can see her cheat. The test for beating all four still fails, with 25 of 100 where 24 are allowed.
+
+The code was changed through the IDE, and its lint found two calls with the wrong arguments in the new test. Then the IDE stopped at a question of its own: whether to load this diary again from the disk. We do not answer windows on its screen, so this section was written without it.
