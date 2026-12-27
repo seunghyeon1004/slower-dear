@@ -14,6 +14,7 @@ function hand(r, o) {
   return m
 }
 // freeze: 'no' lets go when her eyes come, 'read' watches her mouth, 'long' never lets go, a number counts that many seconds
+// point: 'read' at a hand that holds a card, 'sleeve' at every hand that moves, 'always' round and round while nothing else is to do, for those who go by the clock alone
 // flick: 'save' when a stare turns serious and the card is worth it, 'open' to make an opening when none comes, 'both', 'panic' at every stare, 'spam' whenever it can
 export function player(kind, seed, look = view) {
   const r = rng(seed * 13 + 5), m = hand(r, kind), film = [], taught = { ...kinds.reader, stand: kind.stand }
@@ -104,7 +105,7 @@ export const kinds = {
   greedy: { ...reader, freeze: 'no', nerve: 1, stand: never },
   nopoint: { freeze: 'read', stand: after(3) },                         // never points at her
   sleeve: { ...reader, point: 'sleeve', flick: 'save', stand: after(3) }, // the saver, but points whenever a hand of hers goes away, and does not look what it holds
-  sharpSleeve: { ...reader, ...quick, point: 'sleeve', flick: 'save', stand: after(3) },
+  blind: { ...reader, ...quick, point: 'sleeve', stand: after(3) },     // the same beside sharp: misses no movement, and never looks what is in the hand
   // mindless: they do not look at her at all. Those who cheat have been taught in the two lessons like everybody else
   catcher: { cheat: false, point: 'read', stand: after(2) },
   honest: { cheat: false, stand: after(2) },

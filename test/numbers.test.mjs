@@ -20,8 +20,11 @@ test('one in four meets the queen, and she is the one who is hard: who reads her
   assert.ok(spammer < reader / 2 && saver > reader * 1.1, [saver, reader, spammer].map(n => n.toFixed(1)).join(' '))
 })
 
-test('looking what her hand holds beats pointing at every movement of it, by half at least', () => {
-  const road = kind => Array.from({ length: 300 }, (_, i) => run({ ...kinds[kind], stand: never }, i + 1, table)).filter(r => r.end === 'all').length / 300
-  const [reads, presses, sharp, sharpPresses] = ['saver', 'sleeve', 'sharpSaver', 'sharpSleeve'].map(road)
-  assert.ok(presses < reads * 2 / 3 && sharpPresses < sharp * 2 / 3, `ordinary eyes ${reads} against ${presses}, sharp ones ${sharp} against ${sharpPresses}`)
+test('looking what her hand holds beats pointing at every movement of it, by half at least: on the whole road, with the champion and with the queen', () => {
+  const share = (kind, from, won) => Array.from({ length: 300 }, (_, i) => run({ ...kinds[kind], stand: never }, i + 1, { ...table, from })).filter(won).length / 300
+  // With the champion only a sitting without a lost hand counts: every second first movement is a real one, and with two hands to lose luck alone beats her in seventy of a hundred
+  for (const [what, looks, points, from, won] of /** @type {[string, string, string, number, function(any): boolean][]} */ ([
+    ['the whole road, ordinary eyes', 'saver', 'sleeve', 0, r => r.end === 'all'], ['the whole road, sharp eyes', 'sharp', 'blind', 0, r => r.end === 'all'],
+    ['the champion', 'sharp', 'blind', 2, r => r.beat > 2 && r.road[2].clean], ['the queen', 'sharp', 'blind', 3, r => r.beat > 3],
+  ])) { const [good, bad] = [looks, points].map(kind => share(kind, from, won)); assert.ok(good > 0.1 && bad < good * 2 / 3, `${what}: ${good} against ${bad}`) }
 })
