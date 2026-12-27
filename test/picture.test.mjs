@@ -141,6 +141,24 @@ test('the champion always cheats before a round is over, unless you lose it firs
   }
 })
 
+test('whatever she was doing when her hand goes, you can see into her sleeve or her lap for three drawings at least, with the card if there is one, and from the moment that the rules name', () => {
+  for (const from of [2, 3]) { const met = [new Set(), new Set()], { cheat, toAway, off, away } = books[TUNE.sisters.name[from]], beats = line => line.reduce((sum, [, n]) => sum + n, 0)
+    for (const kind of ['saver', 'opener', 'panicker', 'sharp', 'statue']) for (let seed = 1; seed <= 250; seed++) { let act = null, steps = 0, seen = 0, first = -1
+      run({ ...kinds[kind], point: '', stand: never }, seed, { ...table, from, each: (p, s, v, guest) => {
+        const { act: now, phase } = s, where = `${v.name}, ${kind} ${seed} at ${v.t.toFixed(2)}`
+        if (act && now !== act && phase === 'play' && !guest.film) {                     // it ran to its end: you did nothing about it
+          assert.ok(seen >= 3 * BEAT, `${where}: ${act.real ? 'the card' : 'an empty hand'} for ${seen / BEAT} drawings`)
+          assert.ok(Math.abs(first - act.opens * 60) < 0.01, `${where}: to be seen after ${first} steps, and the rules say ${act.opens * 60}`); met[+act.real].add(Math.round(act.opens * 12) - beats(cheat.in))
+        }
+        if (now !== act) { act = phase === 'play' && s.sis === from ? now : null; steps = seen = 0; first = -1 }
+        if (act && !guest.film) { if (cheat.rub.some(([name]) => p.draw === (act.real ? name : `${name}_clean`))) { seen++; if (first < 0) first = steps } steps++ }
+      } })
+    }
+    const ways = [...new Set([0, beats(toAway), ...off.map(beats)])].sort((a, b) => a - b)                              // her head is away already, she looks up from her work, or from each of the three stops of a stare
+    for (const real of [0, 1]) assert.deepEqual([...met[real]].sort((a, b) => a - b), ways, `${away} ${real}`)
+  }
+})
+
 test('however early you point at an honest hand, you see it empty before you pay: hers in the sleeve, the champion\'s in the lap', () => {
   const away = { x: 900, y: 700, down: false }
   for (const from of [2, 3]) for (const late of [0, 1, 2, 3]) { let seen = 0                                           // twelfths into the movement

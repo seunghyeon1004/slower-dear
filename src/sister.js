@@ -2,6 +2,7 @@
 //
 //   const her = sister(book)     book: her drawings and holds, made by tools/pack.py
 //   her.step(view(s))            { draw: '12_chew', peels }
+//   her.turning()                seconds until her head would be turned away if she began now. The one thing the rules ask her
 //
 // Her eyes and her mouth are the only interface, so one law stands above grace: a drawing never says "her eyes are off you" while the rules
 // see your hand, and her jaw moves exactly as long as `chew` is on. Where a graceful way home would break it, the way home is shorter.
@@ -74,6 +75,8 @@ export function sister(book) {
     return v.act && book.cheat ? CHEAT : TURNED
   }
 
+  const nearer = () => line.length && line.length >= long / 2 ? from : at                   // caught on the way she starts from the nearer end
+
   // the drawings in between
   function way(a, b, v) {
     const stop = typeof a === 'number', off = a === TURNED || a === CHEAT, warned = v.blink || book.laugh ? 0 : 1 // no blink before it: she was pretending, and is here at once. A laugh stops dead instead
@@ -134,7 +137,7 @@ export function sister(book) {
     phase = v.phase
     const to = goal(v)
     if (to !== at) {
-      const here = line.length && line.length >= long / 2 ? from : at                       // caught on the way: start from the nearer end
+      const here = nearer()
       line = steps(way(here, to, v)); long = line.length; from = here; at = to; left = since = dish = 0
     }
     if (left > 0 && --left > 0) return { draw: now, peels }
@@ -142,5 +145,5 @@ export function sister(book) {
     if (line.length) { [now, left] = line.shift(); since = 0 } else { [now, left] = stay(v); since++ }
     return { draw: now, peels }
   }
-  return { step }
+  return { step, turning: () => way(nearer(), TURNED, {}).reduce((sum, [, beats]) => sum + beats, 0) * BEAT * DT }
 }

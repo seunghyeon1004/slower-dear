@@ -48,6 +48,7 @@ export const TUNE = {
     chance: [0, 0, 0.95, 0.5],                              // chance that she does. The champion: you have one hand to see it in
     decoy:  [0, 0, 1, 1],                                   // and if she does not: chance that her hand goes there all the same, for a scratch
     both:   [0, 0, 1, 0],                                   // and if she does: chance of a scratch in the same hand, before it or after it
+    opens:  [0, 0, 2 / 12, 3 / 12],                         // seconds from the beginning of a movement until one sees into her lap or her sleeve, if her head is turned away already
     follow: [[0.8], [0.8, 0.4], [0.95], [0.5]], // your first, second, third flick at her: how long her eyes go with it. No number: she ignores it, and the last two fall for it only once
   },
   // ---- tangerines
@@ -89,10 +90,10 @@ export const TUNE = {
   trap: 0.7, trapped: 0.25, trapMost: 0.6, // you believed a false look: chance of a serious stare, doubt added, and no more than this
   count: 0.5,          // a stare shorter than this is not counted as a freeze
   // ---- her hands
-  herTime: [0, 14 / 12, 18 / 12], // seconds for each way of cheating: so many drawings, twelve a second
+  herTime: [0, 14 / 12, 18 / 12], // seconds for each way of cheating: so many drawings, twelve a second. From her work, and longer by as much as her head has to come from farther
+  turn: 2 / 12,        // from her work her head is turned away in this time
   herAt: [3, 5], firstAt: [3, 3.8], // when she starts, never in the first three seconds, and when she does it for the first time in a run
-  decoyAt: [3, 6], decoyTime: [1.1, 1.7], apart: 0.8, before: 0.5, // an innocent scratch: when, how long, and so long between two movements of hers
-  plain: 0.12,         // the card in her hand can be seen from here
+  decoyAt: [3, 6], decoyTime: [14 / 12, 1.7], apart: 0.8, before: 0.5, // an innocent scratch: when, how long, and so long between two movements of hers
   late: 0.25,          // pointing still counts so long after
   shame: 1.6,          // found out: she cannot meet your eye
   grace: 0.8,          // and there is at least so much time left in the hand, after her shame if you still need a card
@@ -131,13 +132,18 @@ export const view = s => { const open = s.lesson === 'first' || s.phase === 'sho
   return { phase: s.phase, pt: s.pt, t: s.t, end: s.end, hand: s.hand, sister: s.sis, name: s.her.name, road: s.road, strikes: s.strikes, pile: s.pile, heap: s.heap, price: price(s), flicks: s.flicks,
     mine: s.mine, hers: open ? s.hers : 0, got: s.got, card: s.card, held: s.held, eaten: 1 - Math.max(0, s.left) / s.her.play, reach: Math.min(1, s.reach / s.tune.reach), beaten: !!s.beaten, result: s.result,
     state: kind === 'fake' || kind === 'rest' ? 'away' : kind, side: typeof at === 'string' ? at : '', gaze: { ...s.gaze }, shut: s.shut, blink: s.blink, chew: s.chew, doubt: s.doubt, stare: !!s.stare, ashamed: kind === 'shame', lesson: s.lesson, waits: s.waits, laughs: kind === 'laugh' ? s.look.left : 0,
-    act: s.act && { hand: s.act.hand, kind: s.act.kind, t: s.act.t, time: s.act.time, white: s.act.real && s.act.t > s.tune.plain }, flick: s.flick && { n: s.flick.n, ...tangerine(s.flick) } } }
+    act: s.act && { hand: s.act.hand, kind: s.act.kind, t: s.act.t, time: s.act.time, white: s.act.real && s.act.t > s.act.opens + DT / 2 }, flick: s.flick && { n: s.flick.n, ...tangerine(s.flick) } } }
 
 // down on the card and moving, in any direction, pulls it. Down and still is the freeze. Letting go drops it, and is always safe.
 // A click on your pile, or the flick key at any time, sends a tangerine into the heap.
 // hold: the other way to play, without moving: down pulls, up freezes, leaving the card drops it.
 // from: start at a later sister, to look at her. heap: what the last player left behind.
-export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.heap } = {}) {
+/**
+ * @param {number} seed
+ * @param {{ hold?: boolean, tune?: Object, from?: number, heap?: number, turning?: function(): number }} [ways]
+ *   turning: how many seconds her head needs until it is turned away. Only the picture knows that to the drawing, so the rules ask it. Without one they guess
+ */
+export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.heap, turning = null } = {}) {
   const r = rng(seed), span = ([a, b]) => a + (b - a) * r(), whole = ([a, b]) => Math.floor(span([a, b + 1])), pick = l => l[Math.floor(r() * l.length)], Q4 = sisters(T)
   const s = { seed, t: 0, phase: 'play', pt: 0, hand: 0, sis: from, round: 0, her: Q4[from], tune: T, pile: from ? T.base * 2 ** (from - 1) : 0, heap, strikes: 0, score: 0, end: null, lesson: null, result: null, beaten: false,
     mine: 0, hers: 0, got: false, card: 0, held: false, left: 0, reach: 0, doubt: 0, stare: null, shut: false, blink: false, chew: true, watching: false, speed: 0, gaze: { ...AT.right }, look: { kind: 'watch', at: 'deck', left: 0 }, act: null, flick: null, flicks: 0, pointed: false, waits: false,
@@ -146,7 +152,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
   const own = rng(~seed), one = Math.floor(own() * T.pairs.length), other = (one + 1 + Math.floor(own() * (T.pairs.length - 1))) % T.pairs.length   // two different ones, from a chance of their own, or every later hand would change with them
   let was = false, eager = false, px = null, py = null, plan = {}, pulledAt = 0, clock = 0, waited = 0, rested = 0, last = null, taught = from > 2, quarter = 0
   const say = (e, more) => s.events.push({ e, ...more }), go = p => { s.phase = p; s.pt = 0 }
-  const see = (kind, at, seconds, more) => { s.look = { kind, at, left: seconds, ...more }; say('her', { state: kind === 'fake' || kind === 'rest' ? 'away' : kind, lie: kind === 'fake', seconds }) }
+  const see = (kind, at, seconds, more) => { s.look = { kind, at, left: seconds, from: s.t, ...more }; say('her', { state: kind === 'fake' || kind === 'rest' ? 'away' : kind, lie: kind === 'fake', seconds }) }
   const toHeap = n => { s.heap = Math.min(T.cap, s.heap + n) }
 
   function deal() {
@@ -303,7 +309,8 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     const [next] = coming()
     if (next && !s.act && (!s.stare || next.first) && !s.reach && clock >= Math.max(next.at, rested) && !['follow', 'shame'].includes(s.look.kind)) {
       if (s.stare) endLook('held')                                                                      // the first trick of a run does not wait for the end of a stare, or most newcomers would never see it
-      s.act = { ...next, t: 0 }; plan[next.real ? 'her' : 'fake'] = null; say('act', { hand: s.act.hand, kind: s.act.kind, real: s.act.real })
+      const turn = turning?.() ?? (s.look.at !== 'deck' && !s.blink && s.t - s.look.from > T.turn ? 0 : T.turn)
+      s.act = { ...next, t: 0, opens: s.her.opens + turn, time: next.time + Math.max(0, turn - T.turn) }; plan[next.real ? 'her' : 'fake'] = null; say('act', { hand: s.act.hand, kind: s.act.kind, real: s.act.real })
       see('act', 'right', s.act.time); s.watching = false }                                                                 // an honest scratch takes her eyes off the deck as well: her head goes with her hand
     if (s.act && (s.act.t += DT) >= s.act.time) landed()
     if (press && s.her.chance && onHer(p) && !s.pointed) point()                                         // the first two never cheat, and a slip of the hand there costs nothing
