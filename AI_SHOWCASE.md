@@ -335,3 +335,25 @@ Upwards then, 6,000 visits again. The last line is the whole road, all four sist
 Pointing at everything has to stay 5 of 100 worse than never pointing, and from 6.2 seconds on it is not. At 6.0 the whole road is a hair too easy. Between them lies 6.05, and that is what she takes now. Because it is so close we played 24,000 other visits with it: 41.5 for the sharp bot, 24.8 and 18.6 for never pointing and pointing at everything, 25.5 for the whole road. Every bound holds and none was moved, and the test that was red is green. A visit is as long as before, 69 to 82 seconds in the middle, depending on the bot, and the longest was under two minutes.
 
 The number and this text were written with the IDE's `create_new_file`, and `lint_files` found nothing.
+
+## One table again
+
+The person who decides has seen the film of her two movements and the numbers, and said yes. So the queen's branch is part of the game now: when you find her out she cannot look at you for three seconds, whenever she cheats there is an empty movement in the same hand, before it or after it, and she takes 6.05 seconds for her tangerine. The test that had been red on the main branch is green with it, and no bound was moved.
+
+For the last table we took visits that nobody had tuned on, 6,000 for each bot, the same ones before and after. The first number is how many of 100 beat the queen when they sit down in front of her, the second how many beat all four from the start:
+
+| | before | now |
+|---|---|---|
+| sharp bot | 24.5 / 21.4 | 41.9 / 35.2 |
+| never points | 25.9 / 10.7 | 25.0 / 9.7 |
+| points at everything | 1.7 / 1.4 | 18.8 / 9.3 |
+| points at the second movement only | 25.7 / 13.8 | 28.7 / 14.8 |
+| points a fifth of a second after a second movement begins | 25.9 / 13.9 | 23.4 / 6.1 |
+| reader | 20.9 / 14.6 | 28.8 / 19.8 |
+| novice | 6.3 / 2.2 | 6.9 / 2.4 |
+
+Before, finding her out was worth nothing: the sharp bot did no better than the same bot that never points. Now a sharp eye gains 17 of 100, and pointing at everything is still worse than never pointing.
+
+Then we measured the whole game once more. 200 bots sat down one after the other in the real page: every visit ended, there was no error, and the memory went from 2.7 megabytes to 3.0 and stayed there. Another 600, all 27 kinds of them, played in three pages side by side. Every visit ended there too, every guest found the table as the first one did, and the opening after each visit was the same picture to the pixel. Eight visits, and a slow beginner in three settings, played in Chromium, Firefox and WebKit, gave 25,648 pictures in each, and all of them were equal. Behind a line of 10 megabits something of ours is on the screen after 0.1 to 0.2 seconds, the cord can be pulled after 0.6 to 0.7, and the first sound comes after 2.2 to 2.3 seconds, or after 3.8 to 3.9 for somebody who presses the opening away. The game weighs 12.5 megabytes.
+
+A copy of the repository on its own showed one small fault: `tools/pack.py` said there that our hands were not drawn yet. The single drawings are simply not part of the repository, and now it says so. That line went in through the IDE like everything else here, and `lint_files` found nothing. From here on only faults are repaired.

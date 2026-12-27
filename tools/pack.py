@@ -1,4 +1,5 @@
 """Packs drawings and sounds into assets/. A new delivery is one command: python3.11 tools/pack.py
+They come from two folders beside this one, animation/ and direction/, which are our workshop and not part of the repository. The game does not need them.
 Only our new hands, as far as they are drawn, into another folder: python3.11 tools/pack.py hands FOLDER
 
 A sister joins the game as soon as her folder holds an anim.json and every drawing of the states the rules put her in.
@@ -416,6 +417,8 @@ def sounds():
 
 
 if __name__ == '__main__':
+    if not (ART.is_dir() and SOUND.is_dir()):
+        sys.exit('Nothing to pack: the single drawings and sounds are not in this repository. Everything the game needs is in assets/ already.')
     if waits := hands.waits():
         sys.exit(f'our hands are not all drawn: {waits}')
     if missing := hands.missing():
