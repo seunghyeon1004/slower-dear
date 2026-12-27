@@ -2,7 +2,7 @@
 //
 //   const her = sister(book)     book: her drawings and holds, made by tools/pack.py
 //   her.step(view(s))            { draw: '12_chew', peels }
-//   her.turning()                seconds until her head would be turned away if she began now. The one thing the rules ask her
+//   her.opening()                seconds until one would see into her sleeve or her lap if her hand went now. The one thing the rules ask her
 //
 // Her eyes and her mouth are the only interface, so one law stands above grace: a drawing never says "her eyes are off you" while the rules
 // see your hand, and her jaw moves exactly as long as `chew` is on. Where a graceful way home would break it, the way home is shorter.
@@ -41,7 +41,7 @@ const around = (line, beat) => { let n = beat % line.reduce((sum, d) => sum + d[
  * @property {Array[]} reach         line
  * @property {Array[]} joy           line
  * @property {Array[]} stand         line
- * @property {{ in: Array[], rub: Array[], out: Array[] }} cheat  lines
+ * @property {{ off: Array[], in: Array[], rub: Array[], out: Array[] }} cheat  lines. off: from each stop of a stare, shorter than any other look away, or there would be no time left to see her hand
  * @property {string[]} portrait     drawings that fill the screen
  * @property {Object<string, number>} under  drawings that lie under your left hand and the deck, but over your right hand from this column on: the hit, from the drawing before it to its end
  * @property {string[]} front        drawings whose hands lie over yours
@@ -87,7 +87,7 @@ export function sister(book) {
     if (v.phase === 'wrong' && b === CHEAT) return off ? [] : book.toAway.slice(-1)          // your finger is out: her hand is there at once
     if (v.ashamed && b === TURNED) return []                                                           // her film lies before this: her head is turned already
     if (b === TURNED || b === CHEAT) {
-      const go = stop ? (v.state === 'follow' ? book.snatch : book.off[a]) : off ? [] : book.toAway
+      const go = stop ? (v.state === 'follow' ? book.snatch : b === CHEAT ? book.cheat.off[a] : book.off[a]) : off ? [] : book.toAway
       return b === CHEAT ? [...go, ...book.cheat.in] : go
     }
     if (b === ASIDE) return []
@@ -133,7 +133,7 @@ export function sister(book) {
     if (!v.stare) stared = -1
     else if (stared++ < 0) { began = v.doubt; floor = at === FRONT ? 1 : 0 }                 // from her work she looks up with her whole face
     if (v.phase === 'wrong' && phase !== 'wrong' && at === CHEAT) {                          // accused on the way: she drops the rest of it, for you pay when her clean hand has been seen
-      at = from = [book.toAway, ...book.off].some(way => way.slice(0, -1).some(([name]) => name === now)) ? FRONT : TURNED; line = []
+      at = from = [book.toAway, ...book.cheat.off].some(way => way.slice(0, -1).some(([name]) => name === now)) ? FRONT : TURNED; line = []
     }
     phase = v.phase
     const to = goal(v)
@@ -146,5 +146,5 @@ export function sister(book) {
     if (line.length) { [now, left] = line.shift(); since = 0 } else { [now, left] = stay(v); since++ }
     return { draw: now, peels }
   }
-  return { step, turning: () => way(nearer(), TURNED, {}).reduce((sum, [, beats]) => sum + beats, 0) * BEAT * DT }
+  return { step, opening: () => way(nearer(), CHEAT, {}).reduce((sum, [, beats]) => sum + beats, 0) * BEAT * DT }
 }

@@ -30,7 +30,7 @@ export function eyes(books, hands) {
     const level = b.stops.findIndex(s => s.at === plain), front = has(b.peel), leaving = b.off[1].map(([n]) => base(n)), warn = b.laugh ? [] : b.back.map(([n]) => base(n))   // a laugh gives no warning
     const cheat = b.cheat && [b.cheat.in, b.cheat.rub, b.cheat.out].some(has)
     const was = off
-    going = plain === leaving[0] || going && leaving.includes(plain)                          // sat out. Tiny's eyes cross the same way back
+    going = plain === leaving[0] || (going || stare) && leaving.includes(plain)                          // sat out. Tiny's eyes cross the same way back
     if (!going && warn.includes(plain) && !(stare && plain === warn.at(-1))) { coming = true; off = false }
     if (front) { off = coming = stare = false }
     if (level >= 0) { if (!stare) { bite = 0; early = !coming && !off } stare = true; off = coming = false }
