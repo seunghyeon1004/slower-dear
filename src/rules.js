@@ -309,7 +309,8 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (next && !s.act && (!s.stare || next.first) && !s.reach && clock >= Math.max(next.at, rested) && !['follow', 'shame'].includes(s.look.kind)) {
       if (s.stare) endLook('held')                                                                      // the first trick of a run does not wait for the end of a stare, or most newcomers would never see it
       const turn = turning?.() ?? (s.look.at !== 'deck' && !s.blink && s.t - s.look.from > T.turn ? 0 : T.turn)
-      s.act = { ...next, t: 0, opens: s.her.opens + turn, time: next.time + Math.max(0, turn - T.turn) }; plan[next.real ? 'her' : 'fake'] = null; say('act', { hand: s.act.hand, kind: s.act.kind, real: s.act.real })
+      const later = Math.max(0, turn - T.turn)
+      s.act = { ...next, t: 0, opens: s.her.opens + turn, time: next.time + later }; plan[next.real ? 'her' : 'fake'] = null; say('act', { hand: s.act.hand, kind: s.act.kind, real: s.act.real, later })
       see('act', 'right', s.act.time); s.watching = false }                                                                 // an honest scratch takes her eyes off the deck as well: her head goes with her hand
     if (s.act && (s.act.t += DT) >= s.act.time) landed()
     if (press && s.her.chance && onHer(p) && !s.pointed) point()                                         // the first two never cheat, and a slip of the hand there costs nothing

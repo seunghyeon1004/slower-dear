@@ -238,3 +238,29 @@ Bounds in the tests were moved for this, and each has a sentence next to it that
 At the queen's own table the flick brings the reader 2 of 100 now, and the novice so little that we cannot tell it from chance. It harms neither of them.
 
 One old test failed for a better reason. Its guest pointed in the very first instant of her second movement, when nobody can have seen the card, and by the new rule that finger speaks of the empty hand before it. The guest waits until the sleeve is open now, as a person would. All files were changed through the IDE.
+
+## A cheat nobody could see
+
+Our lead agent read the list of drawings of a film we had made and found one missing. The queen's real movement is fourteen drawings long, and the time her head needs to turn away is part of that. When she comes out of the deepest look of a stare, the turn and the opening of the sleeve take nine of them, and then it was already time to close it. The drawing with the card in it was left out. The rules said that she had cheated, and the picture showed nothing. In 1,050 visits 63 of her 142 real movements could not be seen by anybody. Some of the empty movements were too short as well, a few of the champion's among them.
+
+So the bots that see only the picture had been playing against an invisible cheat all along, and that is in every number about the queen further up in this diary.
+
+A movement lasts longer now by the way her head has to come. The rules ask the picture how long that is, because only the picture knows it to the drawing. A new test watches both sisters, from every look in which a movement can begin: the inside is open at the very step the rules say, and for three drawings at least, with the card if there is one. Before we trusted it we put five wrong values back, and it failed each time. The sound waits for her head too. Otherwise the paper in the cloth would have told you what the picture does not show yet.
+
+The numbers have moved. Over 6,000 visits the sharp bot beats the queen in 27.0 of 100, before in 25.4, the reader in 23.7, before in 21.1, and the novice in 7.0, before in 6.3. One of our own bounds does not hold any more: at most 24 of 100 were to beat all four, and in the runs of that test it is 25 now. The test stands as it was and fails until it is decided what to do about it.
+
+The files were changed through the IDE. Its lint did not like that the rules were made before the picture they ask, so now the picture comes first.
+
+Those are the numbers without her three seconds of shame. With them, and with a scratch in every hand she cheats in, we measured her table once more, 6,000 visits for each bot. The columns are the last two versions, before and after the card could be seen:
+
+| beats the queen, of 100 visits | before | now |
+|---|---|---|
+| sharp bot | 38.5 | 45.0 |
+| never points | 26.8 | 28.7 |
+| points at everything | 19.6 | 19.3 |
+| points at the second movement only | 30.4 | 32.2 |
+| points a fifth of a second after a second movement begins | 25.2 | 26.9 |
+| reader | 27.6 | 33.0 |
+| novice | 7.1 | 7.5 |
+
+Looking is worth more than before, and guessing is not. The flick brings the reader 4 of 100 now in beating all four (23.8 without it, 27.6 with it), and the novice less than one (2.6 and 3.3). Here too the test for beating all four fails, at 27 of 100 where it allows 26, and waits for a decision.
