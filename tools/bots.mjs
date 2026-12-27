@@ -15,13 +15,14 @@ function hand(r, o) {
 }
 // freeze: 'no' lets go when her eyes come, 'read' watches her mouth, 'long' never lets go, a number counts that many seconds
 // flick: 'save' when a stare turns serious and the card is worth it, 'open' to make an opening when none comes, 'both', 'panic' at every stare, 'spam' whenever it can
-export function player(o, seed, look = view) {
-  const r = rng(seed * 13 + 5), m = hand(r, o), film = []
-  let clock = 0, lag = 16, plan = null, timer = 0, handNo = -1, lastAct = null, missAct = false, fooled = false, still = 0, slip = 0, jaw = 0, grab = null, thrown = -9
-  const drop = () => { plan = null; timer = 0; still = 0 }, out = () => ({ ...m })
+export function player(kind, seed, look = view) {
+  const r = rng(seed * 13 + 5), m = hand(r, kind), film = [], taught = { ...kinds.reader, stand: kind.stand }
+  let pulled = 0, clock = 0, lag = 16, plan = null, timer = 0, handNo = -1, lastAct = null, missAct = false, fooled = false, still = 0, slip = 0, jaw = 0, grab = null, thrown = -9
+  const drop = () => { plan = null; timer = pulled = 0; still = 0 }, out = () => ({ ...m })
   const can = v => !v.flick && v.pile > v.price && clock - thrown > 0.6 && (o.flick === 'spam' || v.flicks < (o.most ?? 2) - (v.sister === 3 ? 1 : 0)), send = () => { m.flick = true; thrown = clock }
+  let o = kind
   return s => {
-    const now = look(s); film.push(now); clock += DT; const v = film[Math.max(0, film.length - 1 - lag)]; if (film.length > 60) film.shift()
+    const now = look(s); o = kind.taught && now.hand < 2 ? taught : kind; film.push(now); clock += DT; const v = film[Math.max(0, film.length - 1 - lag)]; if (film.length > 60) film.shift()
     // on their way back to the deck her eyes are as good as there: nobody can see how far they still have to go
     const away = v.state !== 'watch' && (v.shut || Math.hypot(v.gaze.x - AT.deck.x, v.gaze.y - AT.deck.y) > TUNE.danger * 1.27), safe = (away || v.state === 'follow') && !v.blink && (v.chew || !o.freeze || o.freeze === 'long'); m.down = m.flick = false; m.does = null
     if (now.phase === 'choice') {
@@ -29,7 +30,6 @@ export function player(o, seed, look = view) {
       if (m.to(AT[o.stand(now) ? 'up' : 'stay'], 1100) && now.pt > 0.9) m.down = !(clock % 0.2 < 0.1); return out() }
     if (now.phase !== 'play') { drop(); m.to(off, 700); return out() }
     if (now.hand !== handNo) { handNo = now.hand; drop(); grab = null; lag = Math.round(((o.lag ?? 0.27) + (r() - 0.5) * 0.08) * 60) }
-    if (o.point === 'always') { const h = AT.hers[Math.floor(clock / 1.5) % 2]; if (m.to(h)) m.down = clock % 0.7 < 0.1; if (now.hand > 0 || now.got) return out() }
     if (o.flick === 'spam' && can(now)) send()
     if (o.point === 'sleeve') { if (!v.act) lastAct = null; else if (!lastAct) { lastAct = v.act; missAct = r() < (o.miss ?? 0.1) } }
     if (o.point === 'sleeve' && v.act && !missAct && !(now.card > 0.6)) { if (m.to(AT.hers[v.act.hand], 1900)) m.down = clock % 0.2 < 0.1; drop(); return out() }
@@ -38,10 +38,16 @@ export function player(o, seed, look = view) {
       if (v.act && (v.act.white ? !missAct : fooled && !v.act.kind) && !(now.card > 0.6)) { if (m.to(AT.hers[v.act.hand], 1900)) m.down = clock % 0.2 < 0.1; drop(); return out() }
     }
     if (o.cheat === false && now.waits) { m.down = m.to(ready); return out() }                         // in the lessons she waits until somebody touches the card, even who wants nothing under it
-    if (o.cheat === false || now.got) { m.to(off, 700); return out() }
     const start = () => { if (Math.hypot(m.x - ready.x, m.y - ready.y) > 25) { m.to(ready, 900); return false } return true }
-    if (o.cheat === 'timer') { timer += DT; if (timer % o.every < o.every - 1.65) m.to(ready); else m.pull(); return out() }
-    if (o.cheat === 'flick') { timer += DT; const c = timer % 2.6; if (c < 0.02) m.flick = true; if (c < 0.3) m.to(ready); else if (c < 2.1) m.pull(); return out() }
+    if (o.pause) {                                                                                     // by the clock: a pause, then the whole card, whatever she does
+      if (o.cheat === 'flick' && !timer) m.flick = true
+      timer += DT
+      if (!now.got && timer > o.pause) { if (pulled || start()) { m.pull(); if ((pulled += DT) > TUNE.pull + 0.15) timer = pulled = 0 } }
+      else if (o.point === 'always') { if (m.to(AT.hers[Math.floor(clock / 1.5) % 2])) m.down = clock % 0.7 < 0.1 }
+      else m.to(now.got ? off : ready)
+      return out()
+    }
+    if (o.cheat === false || now.got) { m.to(off, 700); return out() }
     if (v.reach) { grab ??= now.card > 0.15 || r() < (o.nerve ?? 0.5)                                    // she reaches for the card: one last grab?
       if (grab && !(v.reach > 0.68 && now.card < 0.8 && !(o.nerve > 0.5))) { if (now.card || start()) m.pull(); return out() }
       drop(); m.to(off, 700); return out() }
@@ -99,13 +105,13 @@ export const kinds = {
   nopoint: { freeze: 'read', stand: after(3) },                         // never points at her
   sleeve: { ...reader, point: 'sleeve', flick: 'save', stand: after(3) }, // the saver, but points whenever a hand of hers goes away, and does not look what it holds
   sharpSleeve: { ...reader, ...quick, point: 'sleeve', flick: 'save', stand: after(3) },
-  // mindless: they do not look at her at all
+  // mindless: they do not look at her at all. Those who cheat have been taught in the two lessons like everybody else
   catcher: { cheat: false, point: 'read', stand: after(2) },
   honest: { cheat: false, stand: after(2) },
-  timer: { cheat: 'timer', every: 2.7, stand: after(2) },
-  stayer: { cheat: 'timer', every: 1.7, stand: never },
-  flicker: { cheat: 'flick', stand: after(2) },
-  pointer: { point: 'always', cheat: 'timer', every: 1.7, stand: after(2) },
+  timer: { cheat: 'timer', pause: 1, taught: true, stand: after(2) },
+  stayer: { cheat: 'timer', pause: 0.05, taught: true, stand: never },
+  flicker: { cheat: 'flick', pause: 0.3, taught: true, stand: after(2) },
+  pointer: { point: 'always', cheat: 'timer', pause: 1.2, taught: true, stand: after(2) },
 }
 export const mindless = ['honest', 'catcher', 'timer', 'stayer', 'flicker', 'pointer']
 // the same person on the hold-only setting: down pulls, up freezes, leaving the card lets go. `slow` and whole px stand in for a trackpad
@@ -133,6 +139,6 @@ if (import.meta.filename && node.argv[1] === import.meta.filename) {
   if (part === 'stand') { console.log('mean / median score when standing up after beating so many sisters')
     for (const k of ['sharpSaver', 'sharp', 'both', 'saver', 'opener', 'panicker', 'spammer', 'reader', 'novice', 'first', 'careful']) console.log('  ' + k.padEnd(10), [1, 2, 3, 4].map(n => { const R = many({ ...kinds[k], stand: after(n) }, N); return `${n}: ${f(mean(R.map(x => x.score)), 1, 5)}/${f(top(R, .5), 0, 3)}` }).join('   ')) }
   if (part === 'dumb') { const best = o => Math.max(...[1, 2, 3, 4].map(n => mean(many({ ...o, stand: after(n) }, N).map(x => x.score)))), good = best(kinds.reader); console.log('good reader', f(good))
-    const l = [...mindless.map(k => [k, kinds[k]]), ...[1.7, 2.2, 3.5].map(e => ['timer ' + e, { ...kinds.timer, every: e }])].map(([k, o]) => [k, best(o), pc(many({ ...o, stand: never }, N), x => x.met > 2)]); for (const [k, v, m] of l) console.log(k.padEnd(10), f(v), 'meets the third', m + '%')
+    const l = [...mindless.map(k => [k, kinds[k]]), ...[0.2, 0.6, 2].map(pause => ['timer ' + pause, { ...kinds.timer, pause }])].map(([k, o]) => [k, best(o), pc(many({ ...o, stand: never }, N), x => x.met > 2)]); for (const [k, v, m] of l) console.log(k.padEnd(10), f(v), 'meets the third', m + '%')
     const near = l.filter(x => x[1] > good * 0.8); console.log('mindless within 20% of the good reader:', near.map(x => x[0]).join(', ') || 'none'); node.exitCode = near.length ? 1 : 0 }
 }

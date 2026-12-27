@@ -27,7 +27,11 @@ test('who does nothing, or plays honestly, never beats the first sister', () => 
   const touch = s => s.waits ? { ...C, down: true } : idle                                           // the card only just touched, or the first hand would never begin
   for (let i = 1; i <= SEEDS; i++) for (const p of [touch, bot('honest', i), bot('catcher', i)]) { const { s } = watch(i, p); assert.equal(s.end, 'out'); assert.equal(s.summary().beat, 0); assert.equal(s.score, 0) }
 })
-test('who does not look at her never meets the queen', () => { for (const k of mindless) for (const r of many({ ...kinds[k], stand: never }, SEEDS)) assert.ok(r.met < 4, k) })
+test('who does not look at her as good as never meets the queen, though the lessons have taught them how to pull', () => {
+  for (const k of mindless) { const R = many({ ...kinds[k], stand: never }, SEEDS * 4), taught = !!kinds[k].taught
+    assert.ok(R.every(r => (r.beat > 0) === taught), `${k}: the lessons`); assert.ok(R.filter(r => r.met === 4).length <= SEEDS * 4 / 100, k) }
+  for (const [k, pause] of /** @type {[string, number][]} */ ([['timer', 0.2], ['timer', 3], ['flicker', 4], ['pointer', 0.6]])) assert.ok(many({ ...kinds[k], pause, stand: never }, SEEDS).filter(r => r.met === 4).length <= SEEDS / 20, `${k}, a pause of ${pause} s`)
+})
 test('a run always ends, whatever the hand does', () => {
   let longest = 0; for (let i = 1; i <= SEEDS; i++) for (const hold of [false, true]) { const { s } = watch(i, monkey(i), { hold }); assert.equal(s.phase, 'over', `seed ${i}`); longest = Math.max(longest, s.t) }
   for (let i = 1; i <= 40; i++) for (const from of [0, 1, 2, 3]) { const { s } = watch(i, pullThen((_, y) => ({ x: C.x, y, down: true })), { from }); assert.equal(s.phase, 'over'); longest = Math.max(longest, s.t) }
