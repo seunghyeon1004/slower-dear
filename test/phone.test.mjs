@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fit } from '../src/screen.js'
 import { input } from '../src/input.js'
-import { create, AT, DT } from '../src/rules.js'
+import { create, AT, DT, TUNE } from '../src/rules.js'
 
 /** A window of so many CSS px, and what the page has asked it to tell */
 function browser(width, height, ratio = 1, scale = 1) {
@@ -41,23 +41,43 @@ test('a window whose CSS px have a fraction loses nothing, and two fingers do no
 })
 
 const WIDE = 568.9, UNIT = 1280 / WIDE                                                                      // the Galaxy again, and one of its CSS px in the space of the rules
-/** A hand on the glass or on a mouse. to(): where it is now, in CSS px of the picture */
-function hand(pointerType) {
-  const canvas = { getBoundingClientRect: () => ({ left: 44.5, top: 0, width: WIDE, height: WIDE * 9 / 16 }) }, heard = browser(658, 320, 4.5), own = input(/** @type {any} */ (canvas))
-  const send = sign => (x, y, pointerId = 1) => heard[sign]({ pointerType, pointerId, button: sign === 'pointermove' ? -1 : 0, buttons: 1, clientX: x + 44.5, clientY: y, target: x < 0 || x > WIDE ? null : canvas })
+/** A hand on the glass or on a mouse. to(): where it is now, in CSS px of the picture. read() is the clock: one step of the rules */
+function hand(pointerType, wide = WIDE) {
+  const canvas = { getBoundingClientRect: () => ({ left: 44.5, top: 0, width: wide, height: wide * 9 / 16 }) }, heard = browser(658, 320, 4.5), own = input(/** @type {any} */ (canvas))
+  const send = sign => (x, y, pointerId = 1) => heard[sign]({ pointerType, pointerId, button: sign === 'pointermove' ? -1 : 0, buttons: 1, clientX: x + 44.5, clientY: y, target: x < 0 || x > wide ? null : canvas })
   return { down: send('pointerdown'), to: send('pointermove'), up: send('pointerup'), read: () => own.read(null) }
 }
 const near = (a, x, y) => assert.ok(Math.hypot(a.x / UNIT - x, a.y / UNIT - y) < 1e-3, `${a.x / UNIT}, ${a.y / UNIT} instead of ${x}, ${y}`)
 
-test('a finger: where it goes down is exact, trembling moves nothing, and a pull draws the point along', () => {
+test('a finger: where it goes down is exact, trembling moves nothing she could see, and a pull draws the point along', () => {
   const f = hand('touch'); f.down(300, 270); near(f.read(), 300, 270)
-  for (let t = 0; t < 400; t++) { f.to(300 + 4 * Math.cos(t * 0.7), 270 + 4 * Math.sin(t * 1.1)); near(f.read(), 300, 270) }
-  f.to(340, 270); near(f.read(), 334, 270); f.to(341, 270); near(f.read(), 335, 270)
-  // Where a pull stops the leash is tight on that side: the first trembling still draws, and then the point lies still
-  const shake = (from, to) => { for (let t = from; t < to; t++) { f.to(341 + 4 * Math.cos(t * 0.7), 270 + 4 * Math.sin(t * 1.1)); f.read() } return f.read() }
-  const early = shake(0, 27), late = shake(27, 400); assert.ok(Math.hypot(late.x - early.x, late.y - early.y) < UNIT, 'less than one of its px after the 0.45 s one has to stop')
-  f.to(300, 270); f.to(200, 270); near(f.read(), 206, 270); f.up(200, 270); assert.equal(f.read().down, false)
-  f.down(100, 50); near(f.read(), 100, 50); assert.equal(f.read().down, true)                                  // the next press is exact again: a tap on a door
+  for (const wide of [3, 4]) for (let t = 0; t < 400; t++) { f.to(300 + wide * Math.cos(t * 0.7), 270 + wide * Math.sin(t * 1.1)); const i = f.read(), off = Math.hypot(i.x - 300 * UNIT, i.y - 270 * UNIT); assert.ok(off <= (wide > 3 ? TUNE.jitter / 8 : 1e-6), `${wide} px: ${off}`) }
+  f.up(300, 270); assert.equal(f.read().down, false)
+  f.down(300, 270); f.to(340, 270); near(f.read(), 334, 270); f.to(341, 270); near(f.read(), 335, 270); f.to(300, 270); f.to(200, 270); near(f.read(), 206, 270)
+  f.up(200, 270); f.down(100, 50); near(f.read(), 100, 50); assert.equal(f.read().down, true)                  // the next press is exact again: a tap on a door
+})
+
+test('a finger that has rested may roll on: the slack lies all round it, and the point follows later without a jump', () => {
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0.6, -0.8]]) {
+    const f = hand('touch'), put = way => { f.to(300 + dx * way, 150 + dy * way); return f.read() }; f.down(300, 150); f.read()
+    let way = 0, i = put(0); while (way < 60) i = put(way += 2)
+    near(i, 300 + dx * 54, 150 + dy * 54); for (let t = 0; t < 9; t++) near(put(way), 300 + dx * 54, 150 + dy * 54)
+    const lies = i; while (way < 65.9) { i = put(way += 0.025); assert.deepEqual([i.x, i.y], [lies.x, lies.y], `it has rolled on by ${way - 60} px`) }      // 1.5 px a second, for four seconds
+    for (let was = i; way < 120; was = i) { i = put(way += 0.5); assert.ok(Math.hypot(i.x - was.x, i.y - was.y) <= 0.5 * 1.25 * UNIT + 1e-6, 'a jump') }
+    near(i, 300 + dx * (way - 6), 150 + dy * (way - 6))                                                                 // what it had been left behind is made good
+  }
+})
+
+test('however often a finger rests on its way, the point is never more than two leashes behind', () => {
+  for (const go of [7, 9, 20, 60]) { const f = hand('touch', 2000); let x = 100; f.down(x, 270)
+    for (let stop = 0; stop < 12; stop++) { for (let t = 0; t < 20; t++) { f.to(x += go / 20, 270); const behind = x - f.read().x * 2000 / 1280; assert.ok(behind >= 0 && behind < 12 + 1e-6, `${behind} px`) } for (let t = 0; t < 12; t++) f.read() }
+  }
+})
+
+test('a slow pull is not taken for rest, sideways and upright', () => {
+  for (const wide of [WIDE, WIDE / 2]) { const f = hand('touch', wide), step = TUNE.still * 1.1 * DT * wide / 1280; let x = 100, i = null, was = 0, stood = 0; f.down(x, 100)
+    for (let t = 0; t < 600; t++) { f.to(x += step, 100); i = f.read(); if (t > 120 && i.x - was < TUNE.still * DT) stood++; was = i.x }
+    assert.equal(stood, 0, `${wide} px wide: the point stood still in ${stood} steps`) }
 })
 
 test('a thumb that holds the phone beside the picture is not the hand at the table', () => {

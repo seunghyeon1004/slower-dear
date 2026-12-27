@@ -1,22 +1,42 @@
 // Mouse, touch, pen and keyboard become the one input of the rules: { x, y, down, flick } in the 1280 x 720 space of TUNE.at,
 // and with it, for the picture and the films: press, anything went down since the last look, and keys, the keyboard was used last.
 //   mouse, pen   press and move; the other button flicks
-//   touch        one finger pulls, a second one flicks. A fingertip never lies as still as a mouse, so it has the point on a leash.
+//   touch        one finger pulls, a second one flicks. A fingertip never lies as still as a mouse: it rolls in a circle, and the point only goes as the circle goes.
 //                What goes down beside the picture only holds the phone: that is a press, but not the hand at the table
 //   keyboard     right: pull, let go of the key: hold still, left: let go of the card, up: point at her, space: flick, enter: sit down, choose
-import { AT } from './rules.js'
+import { AT, DT, TUNE } from './rules.js'
 
-const LEASH = 6 // CSS px, about a millimetre: so far a fingertip rolls before the point comes along
+const LEASH = 6  // CSS px, about a millimetre: so far a fingertip rolls from the middle of its circle before the circle and the point come along
+const REST = 9   // steps of the rules, 0.15 s: a finger that has lain so long has the slack all round it. The middle is the mean of where it lay,
+const MEAN = 60  // for a second at most: one moment says little about a finger that wanders
 
 export function input(canvas) {
   const p = { x: AT.card.x, y: 716 }, held = new Set(), struck = new Set()                    // struck: gone down since the last look, however short
   let down = false, tap = false, flick = false, press = false, finger = null, keys = null
 
-  function place(e, leash = 0) {
-    const box = canvas.getBoundingClientRect(), x = (e.clientX - box.left) * 1280 / box.width, y = (e.clientY - box.top) * 720 / box.height
-    const way = Math.hypot(x - p.x, y - p.y), slack = leash * 1280 / box.width
-    if (way > slack) { p.x = x - (x - p.x) * slack / way; p.y = y - (y - p.y) * slack / way }
-    keys = null
+  const at = { x: 0, y: 0 }, middle = { x: 0, y: 0 }, calm = { n: 0, x: 0, y: 0, gone: 0 }     // where the finger is, the middle of its circle, and what it did since it last went on
+  let slack = 0
+  const anew = () => Object.assign(calm, { n: 0, x: 0, y: 0, gone: 0 })
+
+  function place(e, exact = true) {
+    const box = canvas.getBoundingClientRect(); at.x = (e.clientX - box.left) * 1280 / box.width; at.y = (e.clientY - box.top) * 720 / box.height
+    slack = LEASH * 1280 / box.width; keys = null
+    if (exact) { Object.assign(p, at); Object.assign(middle, at); anew() } else roll()
+  }
+  function roll() {
+    const way = Math.hypot(at.x - middle.x, at.y - middle.y), far = way - slack; if (far <= 0) return
+    const x = (at.x - middle.x) / way, y = (at.y - middle.y) / way, behind = (middle.x - p.x) * x + (middle.y - p.y) * y
+    const go = far + Math.min(far / 4, Math.max(0, behind))                                    // no jump: what a rest has left it behind it makes good on the way
+    middle.x += x * far; middle.y += y * far; p.x += x * go; p.y += y * go
+    if (calm.n >= REST) anew()
+    calm.gone += far
+  }
+  function rest() { // once in every step, for a finger that lies still tells nothing. Slower than a hand the rules call still: it rests, and a slow pull does not
+    if (calm.n >= MEAN) return
+    if (calm.gone > TUNE.still * (REST - 1) * DT) { anew(); return }                             // - 1: where it leaves the circle the first step is only a part of one
+    calm.x += at.x; calm.y += at.y; if (++calm.n < REST) return
+    const x = calm.x / calm.n - p.x, y = calm.y / calm.n - p.y, k = Math.min(1, slack / (Math.hypot(x, y) || 1))
+    middle.x = p.x + x * k; middle.y = p.y + y * k
   }
   addEventListener('pointerdown', e => {
     press = true
@@ -28,7 +48,7 @@ export function input(canvas) {
     if (e.pointerId !== finger && (finger !== null || e.pointerType === 'touch')) return
     // a second mouse button does not send pointerdown while the first is held, only a move that names it
     if (e.button > 0 && e.buttons & ~1) flick = true
-    place(e, e.pointerType === 'touch' ? LEASH : 0); if (e.pointerType === 'mouse') down = !!(e.buttons & 1)
+    place(e, e.pointerType !== 'touch'); if (e.pointerType === 'mouse') down = !!(e.buttons & 1)
   })
   const up = e => { if (e.pointerId === finger) { finger = null; down = false } }
   addEventListener('pointerup', up); addEventListener('pointercancel', up)
@@ -63,6 +83,6 @@ export function input(canvas) {
   }
 
   return {
-    read(v, hold = false) { const on = keys ? typed(v, hold) : down || tap, i = { x: p.x, y: p.y, down: on, flick, press, keys: !!keys }; tap = flick = press = false; struck.clear(); return i },
+    read(v, hold = false) { rest(); const on = keys ? typed(v, hold) : down || tap, i = { x: p.x, y: p.y, down: on, flick, press, keys: !!keys }; tap = flick = press = false; struck.clear(); return i },
   }
 }
