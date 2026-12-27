@@ -210,3 +210,15 @@ Whoever plays by holding never reads LET GO! in the hand, but MOVE AWAY!, and th
 When you find one of the last two sisters out, a short film runs before you can go on. We wrote a test for a guest who puts a finger on the card while that film still runs and keeps it down. It failed: the card was in the hand in 0 of 40 tries, because the rules still remembered the click on her hand and waited for the button to go up first. One line in `src/rules.js` forgets that click, and now it is 40 of 40. The rules and the test were written into the project with the IDE's `create_new_file` and checked with `lint_files`, no warning.
 
 Our animation agent looked at what happens when one points at an innocent hand very early. She first played the rest of her turn, and that used up the third of a second in which she shows her empty sleeve. So a guest could lose everything without seeing why: with the champion the open hand stood for a single step. Now she drops the rest of the turn and shows the hand at once, for a quarter of a second at least. The new test points at both sisters after 0, 1, 2 and 3 drawings. It failed before the change. Changed through the IDE, no warning from its lint.
+
+## A cheat nobody could see
+
+Our lead agent read the list of drawings of a film we had made and found one missing. The queen's real movement is fourteen drawings long, and the time her head needs to turn away is part of that. When she comes out of the deepest look of a stare, the turn and the opening of the sleeve take nine of them, and then it was already time to close it. The drawing with the card in it was left out. The rules said that she had cheated, and the picture showed nothing. In 1,050 visits 63 of her 142 real movements could not be seen by anybody. Some of the empty movements were too short as well, a few of the champion's among them.
+
+So the bots that see only the picture had been playing against an invisible cheat all along, and that is in every number about the queen further up in this diary.
+
+A movement lasts longer now by the way her head has to come. The rules ask the picture how long that is, because only the picture knows it to the drawing. A new test watches both sisters, from every look in which a movement can begin: the inside is open at the very step the rules say, and for three drawings at least, with the card if there is one. Before we trusted it we put five wrong values back, and it failed each time. The sound waits for her head too. Otherwise the paper in the cloth would have told you what the picture does not show yet.
+
+The numbers have moved. Over 6,000 visits the sharp bot beats the queen in 27.0 of 100, before in 25.4, the reader in 23.7, before in 21.1, and the novice in 7.0, before in 6.3. One of our own bounds does not hold any more: at most 24 of 100 were to beat all four, and in the runs of that test it is 25 now. The test stands as it was and fails until it is decided what to do about it.
+
+The files were changed through the IDE. Its lint did not like that the rules were made before the picture they ask, so now the picture comes first.
