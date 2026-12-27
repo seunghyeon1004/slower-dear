@@ -15,11 +15,11 @@ function hand(r, o) {
   return m
 }
 // freeze: 'no' lets go when her eyes come, 'read' watches her mouth, 'long' never lets go, a number counts that many seconds
-// point: 'read' at a hand that holds a card, 'sleeve' at every hand that moves, 'always' round and round while nothing else is to do, for those who go by the clock alone
+// point: 'read' at a hand that holds a card, 'sleeve' at every hand that moves, or with nth: 2 at the second one only, 'always' round and round while nothing else is to do, for those who go by the clock alone
 // flick: 'save' when a stare turns serious and the card is worth it, 'open' to make an opening when none comes, 'both', 'panic' at every stare, 'spam' whenever it can
 export function player(kind, seed, look = view) {
   const r = rng(seed * 13 + 5), m = hand(r, kind), film = [], taught = { ...kinds.reader, stand: kind.stand }
-  let pulled = 0, clock = 0, lag = 16, plan = null, timer = 0, handNo = -1, lastAct = null, missAct = false, fooled = false, still = 0, slip = 0, jaw = 0, grab = null, thrown = -9
+  let pulled = 0, clock = 0, lag = 16, plan = null, timer = 0, handNo = -1, lastAct = null, missAct = false, fooled = false, still = 0, slip = 0, jaw = 0, grab = null, thrown = -9, moves = 0, act = null
   const drop = () => { plan = null; timer = pulled = 0; still = 0 }, out = () => ({ ...m })
   const can = v => !v.flick && v.pile > v.price && clock - thrown > 0.6 && (o.flick === 'spam' || v.flicks < (o.most ?? 2) - (v.sister === 3 ? 1 : 0)), send = () => { m.flick = true; thrown = clock }
   const start = () => { if (Math.hypot(m.x - ready.x, m.y - ready.y) > 25) { m.to(ready, 900); return false } return true }
@@ -33,9 +33,13 @@ export function player(kind, seed, look = view) {
       if (m.to(AT[o.stand(now) ? 'up' : 'stay'], 1100) && now.pt > 0.9) m.down = !(clock % 0.2 < 0.1); return out() }
     if (o.trusts && v.says === VOW && !now.got) { plan = 'slide'; still = 0; handNo = now.hand; if (pulled || start()) { m.pull(); pulled = 1 } return out() }
     if (now.phase !== 'play') { drop(); m.to(off, 700); return out() }
-    if (now.hand !== handNo) { handNo = now.hand; drop(); grab = null; lag = Math.round(((o.lag ?? 0.27) + (r() - 0.5) * 0.08) * 60) }
+    if (now.hand !== handNo) { handNo = now.hand; drop(); grab = null; moves = 0; lag = Math.round(((o.lag ?? 0.27) + (r() - 0.5) * 0.08) * 60) }
     if (o.flick === 'spam' && can(now)) send()
-    if (o.point === 'sleeve') { if (!v.act) lastAct = null; else if (!lastAct) { lastAct = v.act; missAct = r() < (o.miss ?? 0.1) } }
+    if (o.after) {                                                                                     // the rules tell it when she moves, and its finger is there at once
+      if (s.act !== act && (act = s.act)) moves++
+      if (act && moves === 2 && !s.pointed && act.t > o.after - 2 * DT) { Object.assign(m, AT.hers[act.hand]); m.down = act.t > o.after; plan = null; return out() }
+    }
+    if (o.point === 'sleeve') { if (!v.act) lastAct = null; else if (!lastAct) { lastAct = v.act; missAct = r() < (o.miss ?? 0.1); if (++moves < (o.nth ?? 1)) missAct = true } }
     if (o.point === 'sleeve' && v.act && !missAct && !(now.card > 0.6)) { if (m.to(AT.hers[v.act.hand], 1900)) m.down = clock % 0.2 < 0.1; drop(); return out() }
     if (o.point === 'read') {
       if (!v.act) { lastAct = null; missAct = false } else if (!lastAct) { lastAct = v.act; missAct = r() < (o.miss ?? 0.1) + (o.slope ?? 0.5) * Math.max(0, 2 - v.act.time); fooled = r() < (o.fooled ?? 0.12) }
@@ -109,6 +113,8 @@ export const kinds = {
   nopoint: { freeze: 'read', stand: after(3) },                         // never points at her
   sleeve: { ...reader, point: 'sleeve', flick: 'save', stand: after(3) }, // the saver, but points whenever a hand of hers goes away, and does not look what it holds
   blind: { ...reader, ...quick, point: 'sleeve', stand: after(3) },     // the same beside sharp: misses no movement, and never looks what is in the hand
+  second: { ...reader, ...quick, point: 'sleeve', nth: 2, stand: after(3) }, // lets the first movement pass, for it is mostly a scratch, and points at the second
+  hasty: { ...reader, ...quick, point: '', after: 0.2, stand: after(3) }, // the same a fifth of a second after it begins, when nobody can have seen anything. No person is so quick, it is there to look for a hole in the rules
   // mindless: they do not look at her at all. Those who cheat have been taught in the two lessons like everybody else
   catcher: { cheat: false, point: 'read', stand: after(2) },
   honest: { cheat: false, stand: after(2) },

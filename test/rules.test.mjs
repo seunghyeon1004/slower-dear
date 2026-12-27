@@ -116,6 +116,23 @@ test('who points at an honest hand loses the hand: her clean hand first, the tan
     if (at >= 0) assert.ok(struck > 0) }
   assert.ok(seen > 150, `${seen}`)
 })
+test('two movements in one hand: until her lap or her sleeve opens in the second, your finger speaks of the first', () => {
+  const tune = { ...TUNE, sisters: { ...TUNE.sisters, both: [0, 0, 1, 1] } }, seen = {}
+  // what the first one was, whether the second one is open when you point, and what comes of it
+  const cases = { 'real, shut': 'late', 'real, open': 'wrong', 'scratch, shut': 'wrong', 'scratch, open': 'found' }
+  for (const from of [2, 3]) for (const open of [false, true]) for (let i = 1; i <= 400; i++) { let nth = 0, first = '', start = '', until = 0, answer = '', pile = 0
+    const point = s => nth === 2 && s.act && (open ? s.act.t > until + 0.01 : s.act.t > until - 3 * DT) ? { ...AT.hers[0], down: true } : idle
+    watch(i, point, { from, tune }, (s, now) => { if (s.hand || answer) return
+      for (const e of now) {
+        if (e.e === 'act' && ++nth === 1) first = e.real ? 'real' : 'scratch'
+        if (e.e === 'act' && nth === 2) { until = s.act.opens; start = until > s.her.opens ? 'facing' : 'turned' }
+        if (['late', 'wrong', 'found'].includes(e.e)) { answer = e.e; assert.equal(s.pointed, true); if (e.e === 'late') { assert.equal(s.phase, 'play'); assert.equal(s.pile, pile); assert.equal(s.strikes, 0) } }
+      }
+      pile = s.pile }, 14)
+    if (!answer) continue
+    const what = `${first}, ${open ? 'open' : 'shut'}`; assert.equal(answer, cases[what], `${TUNE.sisters.name[from]} ${i}: ${what}, ${start}`); seen[`${from} ${what}, ${start}`] = (seen[`${from} ${what}, ${start}`] ?? 0) + 1 }
+  assert.equal(Object.keys(seen).length, 16, JSON.stringify(seen, null, 1))
+})
 test('found out, the champion cannot meet your eye for 1.6 seconds and the queen for three, in which nothing makes her look: there is time for the whole card', () => {
   for (const [from, seconds] of [[2, 1.6], [3, 3]]) for (const pulls of [false, true]) { let found = 0, nine = 0
     for (let i = 1; i <= 120; i++) { let at = -1, back = false, y = C.y, d = 2.5

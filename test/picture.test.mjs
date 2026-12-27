@@ -141,6 +141,24 @@ test('the champion always cheats before a round is over, unless you lose it firs
   }
 })
 
+test('the rules know when her lap or her sleeve opens in a second movement, in nine hands of ten to the very drawing', () => {
+  const tune = structuredClone(TUNE.sisters.both); TUNE.sisters.both = [0, 0, 1, 1]
+  try {
+    for (const from of [2, 3]) { const book = table.books[TUNE.sisters.name[from]], rub = book.cheat.rub.map(([name]) => name), sum = line => line.reduce((n, [, hold]) => n + hold, 0); let all = 0, off = 0
+      assert.deepEqual([sum(book.toAway), sum(book.cheat.in)], [TUNE.turn, TUNE.sisters.opens[from]].map(s => Math.round(s * 12)))
+      for (const kind of ['nopoint', 'honest', 'statue']) for (let seed = 1; seed <= 150; seed++) { let nth = 0, hand = -1, since = -1
+        run({ ...kinds[kind], stand: never }, seed, { ...table, from, each: (p, s, v, guest) => {
+          if (v.sister !== from || guest.film) return
+          if (v.hand !== hand) { hand = v.hand; nth = 0; since = -1 }
+          if (guest.events.some(e => e.e === 'act') && ++nth === 2) since = 0
+          if (since < 0 || !s.act) { since = -1; return }
+          if (rub.includes(p.draw.replace('_clean', ''))) { all++; if (Math.round((s.act.opens * 60 - since) / BEAT)) off++; since = -1 } else since++
+        } }) }
+      assert.ok(all > 150 && off / all < 0.1, `${TUNE.sisters.name[from]}: ${off} of ${all} are not`)          // the others come out of a stare, by a longer way
+    }
+  } finally { TUNE.sisters.both = tune }
+})
+
 test('however early you point at an honest hand, you see it empty before you pay: hers in the sleeve, the champion\'s in the lap', () => {
   const away = { x: 900, y: 700, down: false }
   for (const from of [2, 3]) for (const late of [0, 1, 2, 3]) { let seen = 0                                           // twelfths into the movement

@@ -28,3 +28,8 @@ test('looking what her hand holds beats pointing at every movement of it, by hal
     ['the champion', 'sharp', 'blind', 2, r => r.beat > 2 && r.road[2].clean], ['the queen', 'sharp', 'blind', 3, r => r.beat > 3],
   ])) { const [good, bad] = [looks, points].map(kind => share(kind, from, won)); assert.ok(good > 0.1 && bad < good * 2 / 3, `${what}: ${good} against ${bad}`) }
 })
+
+test('a finger that comes before the champion has shown anything of her second movement gains nothing: it does worse than one that never points', () => {
+  const [hasty, never_] = [kinds.hasty, { ...kinds.sharp, point: '' }].map(kind => Array.from({ length: 400 }, (_, i) => run({ ...kind, stand: never }, i + 1, { ...table, from: 2 })).filter(r => r.beat > 2).length / 400)
+  assert.ok(hasty < never_ - 0.1, `${hasty} against ${never_}`)
+})
