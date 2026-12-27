@@ -340,6 +340,8 @@ The number and this text were written with the IDE's `create_new_file`, and `lin
 
 The person who decides has seen the film of her two movements and the numbers, and said yes. So the queen's branch is part of the game now: when you find her out she cannot look at you for three seconds, whenever she cheats there is an empty movement in the same hand, before it or after it, and she takes 6.05 seconds for her tangerine. The test that had been red on the main branch is green with it, and no bound was moved.
 
+Not everything on this branch was done in the IDE. It took over the main line eight times, and where both had changed the same lines we put them together in the shell. One entry of this diary was written there too.
+
 For the last table we took visits that nobody had tuned on, 6,000 for each bot, the same ones before and after. The first number is how many of 100 beat the queen when they sit down in front of her, the second how many beat all four from the start:
 
 | | before | now |
