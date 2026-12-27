@@ -5,7 +5,8 @@ import { after, kinds, never } from '../tools/bots.mjs'
 import { packed, run } from '../tools/reader.mjs'
 import { stage } from '../src/stage.js'
 import { legible } from '../src/letters.js'
-import { opening } from '../src/film.js'
+import { opening, reel } from '../src/film.js'
+import { BEAT } from '../src/sister.js'
 import { readFileSync } from 'node:fs'
 
 const table = await packed(), /** @type {any} */ hands = table.hands
@@ -118,12 +119,24 @@ test('every character that we write has a letter, or a word would lose it withou
 })
 
 test('in the dark the cord swings from the middle, after two seconds a small hand shows what to do, and with less motion both stand still', () => {
-  const g = paper(), picture = { image: 'opening', frames: [0, 1, 2, 3, 4], cues: { title: 4 }, again: 0 }, look = film => { g.list.length = g.boxes.length = 0; film.draw(g); return { strips: g.list.slice(1).map(([, , , , , x]) => x), hand: g.boxes.length ? Math.min(...g.boxes.map(([, y]) => y)) : null } }
+  const g = paper(), picture = { image: 'opening', frames: [0, 1, 2, 3, 4, 5, 6], cues: { title: 4 }, again: 9 }, look = film => { g.list.length = g.boxes.length = 0; film.draw(g); return { strips: g.list.slice(1).map(([, , , , , x]) => x), hand: g.boxes.length ? Math.min(...g.boxes.map(([, y]) => y)) : null } }
   for (const calm of [false, true]) {
     const film = opening(/** @type {any} */ (picture), { dark: true, calm }), swings = new Set(), tops = new Set()
     assert.deepEqual(look(film), { strips: [], hand: null }, 'the page shows this picture by itself before the game is there')
     for (let n = 1; n < 60 * 6; n++) { film.step(); const { strips, hand } = look(film); swings.add(strips.at(-1) ?? 0); if (n < 120) assert.equal(hand, null); else tops.add(hand) }
     assert.deepEqual([...swings].sort((a, b) => a - b), calm ? [0] : [-2, -1, 0, 1, 2]); assert.deepEqual([...tops].sort(), calm ? [46] : [46, 49])
     film.pull(); assert.deepEqual(look(film), { strips: [], hand: null })
+    // Then the drawings up to the title, or at once the title. It lands one time only: on every later round the one that lies there already comes instead
+    const seen = []; for (let n = 0; n < 12 * BEAT; n++) { film.draw(g); const now = g.list.at(-1)[1] / 320; if (now !== seen.at(-1)) seen.push(now); film.step() }
+    assert.deepEqual(seen, [...(calm ? [] : [1, 2, 3]), 4, 5, 6, 9, 6, 9, 6, ...(calm ? [9, 6] : [])])
+  }
+})
+
+test('with less motion a film is as long as before, says the same words and shows the hit, and no other drawing is gone after a twelfth', () => {
+  const words = shots => [...new Set(shots.flatMap(shot => (shot.say ?? []).map(([text]) => text)))], long = shots => shots.reduce((sum, shot) => sum + shot.hold, 0)
+  for (const [name, film] of Object.entries(table.films)) {
+    const calm = reel(film, true).shots, hit = shots => { const i = shots.findIndex(shot => shot.act === 'strike'); return i < 0 ? null : [long(shots.slice(0, i)), shots[i]] }
+    assert.equal(long(calm), long(film.shots), name); assert.deepEqual(words(calm), words(film.shots), name); assert.deepEqual(hit(calm), hit(film.shots), name)
+    calm.forEach((shot, i) => { if (i && shot.hold === 1 && shot.act !== 'strike') assert.deepEqual({ ...shot, hold: 0 }, { ...calm[i - 1], hold: 0 }, `${name} ${i}`) })
   }
 })

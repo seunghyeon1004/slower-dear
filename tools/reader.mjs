@@ -4,7 +4,7 @@
 import { view, AT, TUNE } from '../src/rules.js'
 import { first } from '../src/picture.js'
 import { visit } from '../src/visit.js'
-import { kinds, player, never } from './bots.mjs'
+import { kinds, player, held, never } from './bots.mjs'
 
 const SECOND = 60, BEAT = 5
 
@@ -67,7 +67,7 @@ export function run(kind, seed, options) {
   let i = { ...AT.up, down: false }, seen = null
   const look = () => { guest.step(i); each(guest.scene, s, guest.seen, guest); seen = see(guest.scene) }
   look()
-  const bot = player(kind, seed, told ? () => guest.film ? { ...view(s), phase: 'film' } : view(s) : () => seen)
+  const person = player(kind, seed, told ? () => guest.film ? { ...view(s), phase: 'film' } : view(s) : () => seen), bot = table.hold ? held(person) : person
   while ((s.phase !== 'over' || guest.film || toTheEnd && !guest.done) && s.t < 600) { i = bot(s); look() }
   return { ...s.summary(), road: s.road, seconds: guest.seconds }
 }

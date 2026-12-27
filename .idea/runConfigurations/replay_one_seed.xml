@@ -1,0 +1,5 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="replay one seed" type="NodeJSConfigurationType" application-parameters="76 statue 2" path-to-js-file="tools/replay.mjs" working-dir="$PROJECT_DIR$">
+    <method v="2" />
+  </configuration>
+</component>
