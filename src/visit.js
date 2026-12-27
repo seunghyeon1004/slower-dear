@@ -4,30 +4,37 @@ import { picture } from './picture.js'
 import { director, ending, reel } from './film.js'
 import { BEAT } from './sister.js'
 
-const LAST = { stand: 20, said: 40, told: 34, asked: 20, place: 72 }, SOON = 6, PAUSE = 15 // twelfths: standing up, what she says, the same before a question, the question, your place today. Not to be pressed away sooner. Before her second sentence
+const LAST = { stand: 20, said: 40, told: 34, asked: 20, given: 24, place: 72 }, SOON = 6, PAUSE = 15 // twelfths: standing up, what she says, the same before a question or a gift, the question, the gift, your place today. Not to be pressed away sooner. Before her second sentence
 
 const times = n => n === 0 ? 'YOU NEVER CHEATED.' : n === 1 ? 'YOU CHEATED ONCE.' : `YOU CHEATED ${n} TIMES.`
 const nth = n => `${n}${n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] ?? 'TH'}`
 
 /**
  * @param {number} seed
- * @param {{ books: Object<string, import('./sister.js').Book>, hands: any, films: Object<string, import('./film.js').Film>, cards?: Object, from?: number, hold?: boolean, turn?: number, calm?: boolean, enter?: function(Object): number }} table
- *   enter: writes the result down and says which place it has today
+ * @param {{ books: Object<string, import('./sister.js').Book>, hands: any, films: Object<string, import('./film.js').Film>, cards?: Object, from?: number, hold?: boolean, turn?: number, calm?: boolean, enter?: function(Object): { guest: number, place: number } }} table
+ *   enter: writes the result down and says which guest of today this was, and in which place
  */
-export function visit(seed, { books, hands, films, cards, from = 0, hold = false, turn = 0, calm = false, enter = () => 0 }) {
+export function visit(seed, { books, hands, films, cards, from = 0, hold = false, turn = 0, calm = false, enter = () => ({ guest: 1, place: 1 }) }) {
   const run = create(seed, { from, hold }), show = picture(books, hands, cards, { hold, calm, turn }), direct = director(films, turn)
   let film = null, table = null, scene = null, seen = view(run), events = [], was = false, steps = 0, up = ''
-  let left = null, since = 0, sum = null, place = 0                                          // left: what is still to come after the last hand
+  let left = null, since = 0, sum = null, today = null, given = false                         // left: what is still to come after the last hand. given: you had nothing any more, and she gave you something
 
   // Nobody has to believe her: the number is true, and they have seen every one. The second line has its place before it is said
   const said = () => [times(sum.cheats), since < PAUSE * BEAT ? '' : sum.cheats > 1 ? `WE SAW ${sum.cheats}.` : sum.cheats ? 'WE SAW IT.' : 'ARE YOU ILL, DEAR?']
   const whole = () => sum.met === TUNE.sisters.name.length                                     // you have come as far as the last of them
-  const ranked = () => [...(place ? [`${sum.score} TANGERINE${sum.score === 1 ? '' : 'S'}`, place === 1 ? 'BEST TODAY!' : `${nth(place)} TODAY`] : []), ...(whole() ? ['DON\'T TELL THE NEXT ONE.'] : [])]
+  const gift = () => !sum.cheats ? 'TAKE ONE.' : sum.cheats > 1 ? `TAKE ${sum.cheats}, DEAR.` : 'TAKE ONE, DEAR.' // as many as she has seen
+  // Over the last picture, or on the folded paper, where they leave free the hand that has just been asked about
+  function result() {
+    const guest = `GUEST ${today.guest}`, many = `${sum.score} TANGERINE${sum.score > 1 ? 'S' : ''}`, place = today.place === 1 ? 'BEST TODAY!' : `${nth(today.place)} TODAY`
+    if (whole()) return { say: [], lines: [given ? gift() : many, `${guest} - ${place}`, 'DON\'T TELL THE NEXT ONE.'] }
+    return { say: [[guest, 72, 96], [many, 78, 117], [today.place < 100 ? place : nth(today.place), 64, 138, true]], lines: [] }
+  }
 
   function end(press) {
     if (!sum) {
-      sum = run.summary(); place = sum.score ? enter(sum) : 0
-      left = [...(sum.end === 'up' ? ['stand'] : []), ...(whole() && sum.cheats ? ['told', 'asked'] : ['said']), 'film', ...(ranked().length ? ['place'] : [])]
+      sum = run.summary(); given = !sum.score; if (given) sum.score = Math.max(1, sum.cheats)
+      today = enter(sum)
+      left = [...(sum.end === 'up' ? ['stand'] : []), ...(whole() && sum.cheats ? ['told', 'asked'] : given && !whole() ? ['told', 'given'] : ['said']), 'film', 'place']
     } else if (++since >= LAST[left[0]] * BEAT || press && since > SOON * BEAT) { left.shift(); since = 0 }
     if (left[0] === 'film') {
       left.shift(); const next = ending(films, sum)
@@ -36,7 +43,8 @@ export function visit(seed, { books, hands, films, cards, from = 0, hold = false
     if (left[0] === 'stand') scene = table = show.step(seen, { x: 0, y: 0 }, [])
     else if (left[0] === 'said' || left[0] === 'told') scene = show.close(table, said())
     else if (left[0] === 'asked') scene = show.close(table, ['WHO GAVE YOU', sum.cheats > 1 ? 'THE NINES?' : 'THE NINE?'])  // the film that follows is the answer
-    else if (left[0] === 'place') scene = { ...scene, say: [], lines: ranked() }                 // over the last picture
+    else if (left[0] === 'given') scene = show.close(table, [gift()])
+    else if (left[0] === 'place') scene = { ...scene, ...result() }
   }
 
   function step(i) { // i: what the hand does, as in the rules. press: any key or button went down

@@ -2,6 +2,7 @@
 // the dark between two sisters with its story, and the end. While one of them runs, the rules wait. Pure: no page, no clock of its own.
 import { DT, TUNE } from './rules.js'
 import { BEAT } from './sister.js'
+import { finger } from './letters.js'
 
 const NAMES = TUNE.sisters.name, TWELFTH = BEAT * DT
 
@@ -40,8 +41,9 @@ function join(...films) {
 /** @type {function(any, number, ...number): any} the film, and where a press leads */
 const press = (film, free, ...marks) => film && { ...film, free, marks: [...marks, long(film.shots)] }
 
-// Before the first hand, over her table: two seconds in which nothing has begun yet
-const ADVICE = press({ shots: [{ hold: 24, act: 'advice', who: NAMES[0], over: [], say: [['NEVER WATCH', 160, 8], ['YOUR OWN HAND.', 160, 28]] }], cues: [], beds: { steam: [[0, 2]] } }, 6)
+// Over the first table, before the first hand and before the second: two seconds for one sentence, and nobody presses it away unread
+const sentence = (...say) => press({ shots: [{ hold: 24, act: 'advice', who: NAMES[0], over: [], say }], cues: [], beds: { steam: [[0, 2]] } }, 12)
+const ADVICE = [sentence(['HIGH CARD', 262, 86], ['WINS', 240, 106]), sentence(['NEVER WATCH', 160, 8], ['YOUR OWN HAND.', 160, 28])]
 
 /**
  * The film after the last word: one for whoever has met the last sister, lost or won, and a short one for everybody else. A press goes to its words, the next one past them
@@ -61,7 +63,7 @@ export function ending(films, { end, met }) {
  * @param {number} turn                 so many runs were played at this machine: the first story ends another way each time
  */
 export function director(films, turn = 0) {
-  let begun = false
+  let told = 0
   const story = name => { const ends = Object.keys(films).filter(f => f === name || f.startsWith(name + '-')); return films[ends[turn % ends.length]] }
 
   // She pulls the cord, the dark covers what we may see, then a corner of the dark bends up and the next one is there
@@ -75,7 +77,7 @@ export function director(films, turn = 0) {
 
   /** @returns {Film | null} */
   return (events, v) => {
-    if (!begun) { begun = true; if (v.sister === 0) return ADVICE }
+    if (v.sister === 0 && v.hand === told && ADVICE[told]) return ADVICE[told++]
     for (const e of events) {
       if (e.e === 'caught') return press(films[`caught-${v.name}`], 8)                       // the hit itself cannot be pressed away
       if (e.e === 'found') return press(films[`found-${v.name}`], 5)
@@ -106,17 +108,23 @@ export function reel(film, calm = false) {
 }
 
 // The opening: dark but for the cord of the lamp until somebody pulls it, 170 drawings to the title, then a loop of twenty-four seconds until somebody sits down.
-const CORD = 1
+const CORD = 1, SWAY = [0, 1, 2, 2, 1, 0, -1, -2, -2, -1], STIFF = 14, SOFT = 27 // px to the side, two drawings each: the rows down to STIFF stand, down to SOFT they go half the way
+const LURE = 24, TUG = 6                                                        // twelfths until a small hand shows what to do, and between its up and down
 export function opening({ image, frames, cues, again }, { dark = false, calm = false } = {}) {
-  let n = dark ? CORD * BEAT : calm ? cues.title * BEAT : 0, waiting = dark
+  let n = dark ? CORD * BEAT : calm ? cues.title * BEAT : 0, waiting = dark, dim = 0
   const loop = frames.length - cues.title
   // On every later round the title does not land again, it only steams
   const frame = () => { const f = Math.floor(n / BEAT); if (f < frames.length) return frames[f]; const g = (f - cues.title) % loop; return g < 2 ? again : frames[cues.title + g] }
+  function cord(g, u, v) {
+    const beat = Math.floor(dim / BEAT), x = calm ? 0 : SWAY[Math.floor(beat / 2) % SWAY.length]
+    for (const [from, to, dx] of [[STIFF, SOFT, Math.trunc(x / 2)], [SOFT, 180, x]]) if (dx) g.drawImage(image, u, v + from, 320, to - from, dx, from, 320, to - from)
+    if (beat >= LURE) finger(g, 125, 46 + (calm || beat % (2 * TUG) < TUG ? 0 : 3))
+  }
   return {
-    step() { if (!waiting) n++ },
+    step() { if (waiting) dim++; else n++ },
     get waiting() { return waiting },
     pull() { waiting = false; if (calm) n = cues.title * BEAT },                              // calm: straight to the title, which only steams
     get seconds() { return n * DT },
-    draw(g) { const f = frame(); g.drawImage(image, f % 10 * 320, Math.floor(f / 10) * 180, 320, 180, 0, 0, 320, 180) },
+    draw(g) { const f = frame(), u = f % 10 * 320, v = Math.floor(f / 10) * 180; g.drawImage(image, u, v, 320, 180, 0, 0, 320, 180); if (waiting) cord(g, u, v) },
   }
 }

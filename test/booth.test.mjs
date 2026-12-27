@@ -2,12 +2,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { TUNE } from '../src/rules.js'
-import { board } from '../src/board.js'
+import { board, stillest } from '../src/board.js'
 import { ending, reel } from '../src/film.js'
 import { BEAT } from '../src/sister.js'
 import { visit } from '../src/visit.js'
 import { kinds, after, never } from '../tools/bots.mjs'
 import { packed, run } from '../tools/reader.mjs'
+import { pupil } from '../tools/bots.mjs'
 
 const table = await packed()
 const shelf = () => { const kept = new Map(); return { getItem: key => kept.get(key) ?? null, setItem: (key, text) => { kept.set(key, text) } } }
@@ -15,49 +16,60 @@ const shelf = () => { const kept = new Map(); return { getItem: key => kept.get(
 test('the ranking knows your place, counts the guests, and is empty after midnight', () => {
   let hour = new Date(2026, 11, 26, 23, 59)
   const store = shelf(), today = board(store, () => hour)
-  assert.deepEqual([[40, 50], [41, 90], [40, 40], [5, 10]].map(([score, time]) => today.add({ score, time, beat: 1 })), [1, 1, 2, 4])
+  assert.deepEqual([[40, 50], [41, 90], [40, 40], [5, 10]].map(([score, time]) => today.add({ score, time, beat: 1, still: 0 }).place), [1, 1, 2, 4])
   assert.deepEqual(today.read().runs.map(r => r.guest), [2, 3, 1, 4])
   hour = new Date(2026, 11, 27, 0, 1)
   assert.equal(today.read().runs.length, 0)
-  assert.equal(today.add({ score: 1, time: 1, beat: 1 }), 1); assert.equal(today.read().guests, 1)
+  assert.deepEqual(today.add({ score: 1, time: 1, beat: 1, still: 0 }), { guest: 1, place: 1 }); assert.equal(today.read().guests, 1)
   store.setItem('slower-dear today', '{'); assert.equal(today.read().runs.length, 0)
 })
 
-test('what she says at the end is true, and only who keeps something gets a place', () => {
+test('who has kept still for longest is known by tenths of a second, whoever was first keeps it, and who never did is not named', () => {
+  const today = board(shelf()), add = (score, still) => today.add({ score, time: 1, beat: 1, still }), name = () => stillest(today.read().runs)?.guest
+  add(50, 0); assert.equal(name(), undefined); add(1, 1.24); assert.equal(name(), 2); add(9, 1.2); assert.equal(name(), 2); add(2, 1.31); assert.equal(name(), 4); assert.equal(stillest(today.read().runs).still, 1.3)
+})
+
+test('what she says at the end is true, nobody leaves with nothing, and every run is written down with the number that stands on the screen', () => {
   const ends = new Set()
   for (let seed = 1; seed <= 60; seed++) for (const stand of [after(1), after(3), never]) {
-    const said = new Set(), entered = []
-    const r = run({ ...kinds.sharpSaver, stand }, seed, { ...table, enter: sum => { entered.push(sum.score); return 3 }, toTheEnd: true, each: p => p.lines.forEach(line => said.add(line)) })
+    const said = new Set(), entered = [], kind = ['sharpSaver', 'careful', 'honest'][seed % 3]
+    const r = run({ ...kinds[kind], stand }, seed, { ...table, enter: sum => { entered.push(sum.score); return { guest: 17, place: seed % 2 ? 3 : 114 } }, toTheEnd: true, each: p => { for (const line of [...p.lines, ...p.say.map(([text]) => text)]) said.add(line) } })
     ends.add(r.end); assert.ok(said.has(r.cheats === 1 ? 'YOU CHEATED ONCE.' : r.cheats ? `YOU CHEATED ${r.cheats} TIMES.` : 'YOU NEVER CHEATED.'), [...said].join(' '))
-    assert.ok(said.has(r.cheats === 1 ? 'WE SAW IT.' : r.cheats ? `WE SAW ${r.cheats}.` : 'ARE YOU ILL, DEAR?')); assert.equal(said.has('3RD TODAY'), r.score > 0); assert.deepEqual(entered, r.score ? [r.score] : [])
+    assert.ok(said.has(r.cheats === 1 ? 'WE SAW IT.' : r.cheats ? `WE SAW ${r.cheats}.` : 'ARE YOU ILL, DEAR?')); 
+    const has = text => assert.ok(said.has(text), `${kind} ${seed}: no ${text} in ${[...said].join(', ')}`), long = r.met === 4, kept = r.score || Math.max(1, r.cheats), gift = r.cheats ? r.cheats > 1 ? `TAKE ${r.cheats}, DEAR.` : 'TAKE ONE, DEAR.' : 'TAKE ONE.'
+    assert.deepEqual(entered, [kept]); assert.equal([...said].some(text => text.startsWith('TAKE')), !r.score); if (!r.score) has(gift)
+    if (long) has(`GUEST 17 - ${seed % 2 ? '3RD' : '114TH'} TODAY`); else { has('GUEST 17'); has(seed % 2 ? '3RD TODAY' : '114TH') }
+    if (r.score || !long) has(`${kept} TANGERINE${kept > 1 ? 'S' : ''}`)
   }
   assert.deepEqual([...ends].sort(), ['all', 'out', 'up'])
 })
 
 test('whoever reaches the last sister and has cheated is asked one more thing, after her count and never together with it, and nobody else is', () => {
-  const asked = nines => ['WHO GAVE YOU', nines].join(' '), seen = new Set(), all = [...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(seed => [seed, 0]), ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(seed => [seed, 3])]
+  const asked = nines => ['WHO GAVE YOU', nines].join(' '), seen = new Set(), all = [...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(seed => [seed, 0]), ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(seed => [seed, 3]), [1, 1], [2, 1]]
   for (const kind of ['saver', 'honest', 'careful']) for (const [seed, from] of all) for (const stand of [after(1), never]) {
     const twelfths = new Map(); let longest = 0
     const r = run({ ...kinds[kind], stand }, seed, { ...table, from, toTheEnd: true, each: (p, s, v, guest) => { longest = guest.seconds; if (p.film === 'end' && !guest.film) { const text = p.lines.join(' '); twelfths.set(text, (twelfths.get(text) ?? 0) + 1 / BEAT) } } })
     const many = Math.min(2, r.cheats), long = r.met === 4, count = ['YOU NEVER CHEATED.', 'YOU CHEATED ONCE.', `YOU CHEATED ${r.cheats} TIMES.`][many], where = `${kind} ${seed} from ${from}: ${r.met} met, ${r.cheats} cheats`
-    const hers = `${count} ${['ARE YOU ILL, DEAR?', 'WE SAW IT.', `WE SAW ${r.cheats}.`][many]}`, question = asked(['', 'THE NINE?', 'THE NINES?'][many]), words = [...twelfths.keys()].filter(text => text && !/TANGERINE|NEXT ONE/.test(text)); seen.add(`${long ? 'long' : 'early'} ${many}`)
-    assert.deepEqual(words, [`${count} `, hers, ...(long && many ? [question] : [])], where)
-    assert.equal(Math.round(twelfths.get(`${count} `) + twelfths.get(hers)), long && many ? 34 : 40, where); if (long && many) assert.equal(Math.round(twelfths.get(question)), 20, where)
+    const hers = `${count} ${['ARE YOU ILL, DEAR?', 'WE SAW IT.', `WE SAW ${r.cheats}.`][many]}`, question = asked(['', 'THE NINE?', 'THE NINES?'][many]), words = [...twelfths.keys()].filter(text => text && !/GUEST|NEXT ONE/.test(text)), gives = !r.score && !long; seen.add(`${long ? 'long' : 'early'} ${many}`)
+    assert.deepEqual(words, [`${count} `, hers, ...(long && many ? [question] : []), ...(gives ? [words.at(-1)] : [])], where); if (gives) { assert.match(words.at(-1), /^TAKE/); assert.equal(Math.round(twelfths.get(words.at(-1))), 24, where) }
+    assert.equal(Math.round(twelfths.get(`${count} `) + twelfths.get(hers)), long && many || gives ? 34 : 40, where); if (long && many) assert.equal(Math.round(twelfths.get(question)), 20, where)
     assert.ok(longest < 180, `${where}: ${longest} seconds`)
   }
   assert.deepEqual([...seen].sort(), ['early 0', 'early 1', 'early 2', 'long 0', 'long 1', 'long 2'])
 })
 
-test('one lesson at a time, in order, each gone for good once it is done, and none after the second sister', () => {
-  const order = ['PULL', 'DON\'T MOVE', 'LET GO!', 'flick']
+test('one lesson at a time, each gone for good once it is done, and none after the second sister', () => {
+  const words = ['PULL', 'DON\'T MOVE', 'LET GO!', 'SAFE'], after = { 'DON\'T MOVE': ['PULL'], 'LET GO!': ['PULL', 'DON\'T MOVE'], flick: words }   // what never comes back once it has gone this far
   for (const kind of ['saver', 'first', 'novice']) for (let seed = 1; seed <= 60; seed++) {
-    let far = 0; const seen = new Set()
-    run({ ...kinds[kind], stand: never }, seed, { ...table, each: (p, s, v) => {
+    const seen = new Set(), gone = new Set(); let got = false
+    run({ ...kinds[kind], stand: never }, seed, { ...table, each: (p, s, v, guest) => {
+      if (guest.events.some(e => e.e === 'got')) got = true
       if (v.phase !== 'play') return
       const lesson = p.tap?.at === 'flick' ? 'flick' : p.word
       if (v.sister > 1) { assert.equal(p.word, ''); if (p.tap) { assert.equal(p.tap.at, 'accuse'); assert.equal(v.sister, 2) } return }
       if (!lesson) return
-      assert.ok(order.indexOf(lesson) >= far, `${kind} ${seed}: ${lesson} after ${order[far]}`); far = order.indexOf(lesson); seen.add(lesson)
+      assert.ok(!gone.has(lesson) && !(got && lesson === 'PULL'), `${kind} ${seed}: ${lesson} comes back`); seen.add(lesson)
+      if (lesson === 'LET GO!' || lesson === 'flick') for (const old of after[lesson]) if (old !== 'PULL' && old !== 'SAFE' || lesson === 'flick') gone.add(old)
     } })
     assert.ok(seen.has('PULL') && seen.has('DON\'T MOVE'), `${kind} ${seed}: ${[...seen].join(' ')}`)
   }
@@ -71,7 +83,7 @@ test('whoever has met the last sister sees the long end, won or lost, everybody 
     const r = run({ ...kinds.sharpSaver, stand }, seed, { ...table, toTheEnd: true, each: (p, s, v, guest) => {
       if (guest.film?.final && guest.film !== was) { films++; first = guest.seconds }
       if (guest.film) was = guest.film
-      if (v.phase === 'over') { p.say.forEach(([text]) => words.add(text)); p.lines.forEach(text => lines.add(text)) }
+      if (v.phase === 'over') { if (guest.film) p.say.forEach(([text]) => words.add(text)); p.lines.forEach(text => lines.add(text)) }
     } })
     const kind = r.met < 4 ? 'early' : r.end === 'all' ? 'won' : 'lost'; seen[kind] = (seen[kind] ?? 0) + 1
     assert.equal(films, 1, `${seed} ${kind}`); assert.ok(first > 0)
@@ -90,10 +102,26 @@ test('whoever has met the last sister sees the long end, won or lost, everybody 
   }
 })
 
-test('one piece of advice before the first hand: two seconds, and a press is enough', () => {
-  for (const [press, least, most] of [[false, 1.95, 2.05], [true, 0.5, 0.6]]) {
+test('who only does what the screen says, slowly, wins both lessons, and every word has its time', () => {
+  for (let seed = 1; seed <= 120; seed++) {
+    const guest = visit(seed, table), won = [], spans = []; let i = { x: 900, y: 700, down: false }; guest.step(i)
+    const bot = pupil(seed, () => guest.scene)
+    for (let n = 0; n < 60 * 60 && won.length < 2; n++) {
+      i = bot(); guest.step(i); const p = guest.scene, text = guest.film ? p.say.map(([line]) => line).join(' ') : p.word || (p.lead >= 0 ? 'hand' : '')
+      if (spans.at(-1)?.text !== text) spans.push({ text, steps: 0 }); spans.at(-1).steps++
+      for (const e of guest.events) if (e.e === 'show' || e.e === 'caught') won.push(e.result ?? 'caught')
+    }
+    assert.deepEqual(won, ['win', 'win'], `seed ${seed}`)
+    const told = spans.filter(({ text }) => text), at = text => told.find(span => span.text === text), gap = spans[spans.indexOf(at('LET GO!')) - 1]
+    assert.deepEqual(told.map(({ text }) => text), ['HIGH CARD WINS', 'PULL', 'YOU WIN', 'NEVER WATCH YOUR OWN HAND.', 'hand', 'DON\'T MOVE', 'LET GO!', 'SAFE', 'hand'], `seed ${seed}`)
+    assert.ok(at('DON\'T MOVE').steps >= 14 * BEAT && at('SAFE').steps === 10 * BEAT && gap.text === '' && gap.steps === 3 * BEAT, `seed ${seed}: ${JSON.stringify(told)}, ${gap.steps}`)
+  }
+})
+
+test('one sentence before the first hand and one before the second: two seconds each, and a press is enough after one', () => {
+  for (const [press, least, most] of [[false, 1.95, 2.05], [true, 0.98, 1.05]]) {
     const guest = visit(5, table); let n = 0
-    do guest.step({ x: 900, y: 500 + n % 2, down: press && n > 31 }); while (guest.film && ++n < 300)
+    do guest.step({ x: 900, y: 500 + n % 2, down: press && n % 4 > 1 }); while (guest.film && ++n < 300)
     assert.ok(n / 60 > least && n / 60 < most, `${n / 60}`); assert.equal(guest.seen.hand, 0); assert.ok(guest.seen.t < 0.05)
   }
   const later = visit(5, { ...table, from: 2 }); later.step({ x: 900, y: 500, down: false }); assert.equal(later.film, null)

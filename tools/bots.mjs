@@ -37,6 +37,7 @@ export function player(o, seed, look = view) {
       if (!v.act) { lastAct = null; missAct = false } else if (!lastAct) { lastAct = v.act; missAct = r() < (o.miss ?? 0.1) + (o.slope ?? 0.5) * Math.max(0, 2 - v.act.time); fooled = r() < (o.fooled ?? 0.12) }
       if (v.act && (v.act.white ? !missAct : fooled && !v.act.kind) && !(now.card > 0.6)) { if (m.to(AT.hers[v.act.hand], 1900)) m.down = clock % 0.2 < 0.1; drop(); return out() }
     }
+    if (o.cheat === false && now.waits) { m.down = m.to(ready); return out() }                         // in the lessons she waits until somebody touches the card, even who wants nothing under it
     if (o.cheat === false || now.got) { m.to(off, 700); return out() }
     const start = () => { if (Math.hypot(m.x - ready.x, m.y - ready.y) > 25) { m.to(ready, 900); return false } return true }
     if (o.cheat === 'timer') { timer += DT; if (timer % o.every < o.every - 1.65) m.to(ready); else m.pull(); return out() }
@@ -60,6 +61,20 @@ export function player(o, seed, look = view) {
     timer += DT; const there = m.to(ready, 700)
     if (['open', 'both'].includes(o.flick) && there && timer > (o.wait ?? 1.2) && can(now) && !now.act) { send(); timer = 0 }
     return out()
+  }
+}
+// Somebody who has never heard of the game, is slow, and does what the screen says and nothing else. look: the picture that is up. It reads only words, the small hand and its own hand
+export function pupil(seed, look) {
+  const r = rng(seed * 7 + 3), m = hand(r, { slow: 100 }); let clock = 0, pulling = false, was = '', since = 0, read = ''
+  return () => {
+    clock += DT; const p = look(), says = p.film ? 'film' : p.word || (p.lead >= 0 ? 'hand' : p.phase); m.down = m.flick = false
+    if (says !== was) { was = says; since = clock }
+    if (clock - since > 0.55 + 0.15 * r()) read = says                                                    // to see that a word is new, and to read it
+    if (p.phase !== 'play' || p.film || p.own === TUNE.nine) { pulling = false; m.to(ready, 500); return { ...m } }
+    if (read === 'LET GO!') pulling = false
+    if (!pulling && p.lead >= 0 && clock - since > 2) pulling = true                                       // has watched the small hand once
+    if (!pulling) m.to(ready, 500); else if (read === 'DON\'T MOVE' || was === 'DON\'T MOVE' && read === was) m.keep(); else m.pull()
+    return { ...m }
   }
 }
 export const never = () => false, after = n => v => v.sister + 1 >= n   // stands up after beating so many sisters

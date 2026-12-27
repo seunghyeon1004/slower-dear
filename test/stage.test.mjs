@@ -4,6 +4,9 @@ import assert from 'node:assert/strict'
 import { after, kinds, never } from '../tools/bots.mjs'
 import { packed, run } from '../tools/reader.mjs'
 import { stage } from '../src/stage.js'
+import { legible } from '../src/letters.js'
+import { opening } from '../src/film.js'
+import { readFileSync } from 'node:fs'
 
 const table = await packed(), /** @type {any} */ hands = table.hands
 /** @returns {any} */
@@ -66,7 +69,7 @@ test('a line that stands on the screen stays where it is when another one comes'
   const g = paper(), draw = on(g), words = new Set()
   for (const stand of [after(1), after(3), never]) for (let seed = 1; seed <= 12; seed++) {
     let was = {}
-    run({ ...kinds.sharpSaver, stand }, seed, { ...table, enter: () => 1, toTheEnd: true, each: (p, s, v) => {
+    run({ ...kinds.sharpSaver, stand }, seed, { ...table, enter: () => ({ guest: 17, place: 1 }), toTheEnd: true, each: (p, s, v) => {
       if (v.phase !== 'over') return
       g.boxes.length = 0; draw(p)
       const texts = [...p.say.map(([text]) => text), ...p.lines].filter(Boolean), plates = g.boxes.filter(([, , , high]) => high === 22), now = Object.fromEntries(texts.map((text, i) => [text, plates[i][1]]))
@@ -75,20 +78,20 @@ test('a line that stands on the screen stays where it is when another one comes'
       was = now
     } })
   }
-  assert.ok(['SIXTY YEARS', 'SLOWER, DEAR.', 'BEST TODAY!', 'DON\'T TELL THE NEXT ONE.'].every(text => words.has(text)) && [...words].some(text => /^WE SAW/.test(text)), [...words].join(' '))
+  assert.ok(['SIXTY YEARS', 'SLOWER, DEAR.', 'BEST TODAY!', 'GUEST 17 - BEST TODAY!', 'DON\'T TELL THE NEXT ONE.'].every(text => words.has(text)) && [...words].some(text => /^WE SAW/.test(text)), [...words].join(' '))
 })
 
 test('under the last words nothing of the picture looks out: they stand on the frame, or on the edge of the screen, and the longest of them stays inside the frame', () => {
   const g = paper(), draw = on(g), names = new Set(), seconds = new Set(), frame = 177, results = new Set()                                                                                      // the first row of cutins/3 at the bottom
   const plates = p => { g.boxes.length = 0; draw(p); return g.boxes.filter(([, , , high]) => high === 22) }
-  for (const [kind, from, stand] of [['saver', 0, never], ['careful', 0, never], ['careful', 0, after(1)], ['reader', 0, after(1)], ['reader', 3, never]]) for (let seed = 1; seed <= 30; seed++) run({ ...kinds[kind], stand }, seed, { ...table, from, enter: () => 3, toTheEnd: true, each: p => {
+  for (const [kind, from, stand] of [['saver', 0, never], ['careful', 0, never], ['careful', 0, after(1)], ['reader', 0, after(1)], ['reader', 3, never]]) for (let seed = 1; seed <= 30; seed++) run({ ...kinds[kind], stand }, seed, { ...table, from, enter: () => ({ guest: 117, place: 114 }), toTheEnd: true, each: p => {
     if (p.lines.length && p.film !== 'end' && !results.has(p.lines.length)) { const [, y, , high] = plates(p).at(-1); assert.equal(y + high, 180, p.lines.join(' ')); results.add(p.lines.length) }
     if (p.film !== 'end' || !p.lines[1] || names.has(p.name) && seconds.has(p.lines[1])) return
     const [upper, lower] = plates(p); names.add(p.name); seconds.add(p.lines[1])
     assert.equal(lower[1] + lower[3], frame, `${p.name}: ${p.lines[1]}`); assert.ok(upper[1] + upper[3] >= lower[1])
     const [[x, , wide]] = plates({ ...p, lines: ['YOU CHEATED 12 TIMES.', 'WE SAW 12.'] }); assert.ok(x > 2 && x + wide < 318)
   } })
-  assert.equal(names.size, 4); assert.deepEqual([...results].sort(), [1, 2, 3]); assert.ok(['ARE YOU ILL, DEAR?', 'WE SAW IT.', 'WE SAW 4.', 'THE NINE?', 'THE NINES?'].every(text => seconds.has(text)), [...seconds].join(' '))
+  assert.equal(names.size, 4); assert.deepEqual([...results], [3]); assert.ok(['ARE YOU ILL, DEAR?', 'WE SAW IT.', 'WE SAW 4.', 'THE NINE?', 'THE NINES?'].every(text => seconds.has(text)), [...seconds].join(' '))
 })
 
 test('everything is drawn on whole pixels, or it smears', () => {
@@ -100,5 +103,27 @@ test('everything is drawn on whole pixels, or it smears', () => {
       for (const what of [...g.list, ...g.boxes]) assert.ok(what.every(n => typeof n !== 'number' || Number.isInteger(n)), `${p.name} ${p.draw} ${JSON.stringify(tap)}: ${what.filter(n => typeof n === 'number')}`)
     }
   } })
-  assert.equal(taps.size, 4, [...taps].join(' '))
+  assert.equal(taps.size, 6, [...taps].join(' '))
+})
+
+test('every character that we write has a letter, or a word would lose it without a sound', () => {
+  const texts = new Set(Object.values(table.films).flatMap(film => film.shots.flatMap(shot => (shot.say ?? []).map(([text]) => text))))
+  for (const file of ['picture', 'film', 'visit', 'stage', 'staff', 'today']) {
+    const code = readFileSync(new URL(`../src/${file}.js`, import.meta.url), 'utf8').replace(/(^|\s)\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
+    for (const [, quoted, built] of code.matchAll(/'((?:[^'\\\n]|\\.)*)'|`([^`]*)`/g)) for (const part of (quoted ?? built).replaceAll('\\\'', '\'').split(/\$\{[^}]*}/)) if (/[A-Z]{2}|\d [A-Z]/.test(part) && !/[a-z]/.test(part)) texts.add(part)
+  }
+  for (const text of ['PULL', 'HIGH CARD', 'YOUR OWN HAND.', 'LET GO!', 'DON\'T MOVE', 'ARE YOU ILL, DEAR?', 'STAND UP', 'SOUND', 'NOBODY YET.', 'TODAY AT ', 'SLOWER, DEAR.']) assert.ok(texts.has(text), `${text} was not found, so this test looks in the wrong place: ${[...texts].join(' | ')}`)
+  for (const text of texts) for (const c of text) assert.ok(c === ' ' || legible(c) === c, `${text}: no letter for ${c}`)
+  assert.equal(legible('Café Zürich & Jazz-Quiz 9 '), 'CAFE ZURICH JAZZ-QUIZ 9')
+})
+
+test('in the dark the cord swings from the middle, after two seconds a small hand shows what to do, and with less motion both stand still', () => {
+  const g = paper(), picture = { image: 'opening', frames: [0, 1, 2, 3, 4], cues: { title: 4 }, again: 0 }, look = film => { g.list.length = g.boxes.length = 0; film.draw(g); return { strips: g.list.slice(1).map(([, , , , , x]) => x), hand: g.boxes.length ? Math.min(...g.boxes.map(([, y]) => y)) : null } }
+  for (const calm of [false, true]) {
+    const film = opening(/** @type {any} */ (picture), { dark: true, calm }), swings = new Set(), tops = new Set()
+    assert.deepEqual(look(film), { strips: [], hand: null }, 'the page shows this picture by itself before the game is there')
+    for (let n = 1; n < 60 * 6; n++) { film.step(); const { strips, hand } = look(film); swings.add(strips.at(-1) ?? 0); if (n < 120) assert.equal(hand, null); else tops.add(hand) }
+    assert.deepEqual([...swings].sort((a, b) => a - b), calm ? [0] : [-2, -1, 0, 1, 2]); assert.deepEqual([...tops].sort(), calm ? [46] : [46, 49])
+    film.pull(); assert.deepEqual(look(film), { strips: [], hand: null })
+  }
 })

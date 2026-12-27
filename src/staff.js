@@ -18,7 +18,7 @@ export function staff(options, shelf, { clean, wipe, note, changed }) {
       set[name] = !set[name]; shelf.setItem(KEY, JSON.stringify(set)); changed()
       note(`${title} ${(name === 'mute') !== set[name] ? 'ON' : 'OFF'}`)
     } else if (e.code === 'KeyN') clean()
-    else if (e.code === 'KeyT') open('today.html', 'today')
+    else if (e.code === 'KeyT') open(`today.html${options.has('at') ? `?at=${encodeURIComponent(options.get('at'))}` : ''}`, 'today')
     else if (e.code === 'KeyX' && e.shiftKey) { wipe(); note('RANKING CLEARED') }
     else return
     e.preventDefault()

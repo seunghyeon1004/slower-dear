@@ -1,11 +1,12 @@
 // Draws one picture (src/picture.js) on 320 x 180 pixels. No rules here, no time of its own, nothing that the picture does not say.
 import { AT, TUNE, onButton } from './rules.js'
-import { write, width, stamp } from './letters.js'
+import { write, width, finger } from './letters.js'
 
 const INK = '#221521', HOT = '#ff9e0d'
-const FINGER = ['  ##', ' #oo#', ' #oo#', ' #oo###', ' #oo#oo###', ' #oo#oo#oo#', '##oo#oo#oo##', '#o#oooooooo#', '#oo#ooooooo#', ' #ooooooooo#', ' #ooooooooo#', '  #ooooooo#', '  #########']
 const grid = p => ({ x: Math.round(p.x / 4), y: Math.round(p.y / 4) })
 const WORDS = { x: 276, y: 8 }                                                                              // the dark window: nothing lies there that has to be seen
+const LESSON = { pull: { y: 104 }, still: { y: 84 }, let: { y: 84 }, safe: { y: 93 } }, BESIDE = { x: 240 }, LAUGH = { x: 248, up: 32 }                        // beside her face, where one looks anyway. Laugh is wider, there they stand higher
+const EDGE = { x: 166, y: 138 }                                                                             // of the deck: here the nine is pulled
 const PILE = { x: 44, y: 146 }, HEAP = { x: 302, y: 133 }                                                  // middle of the lowest row, and the ground
 
 /**
@@ -25,7 +26,7 @@ const PILE = { x: 44, y: 146 }, HEAP = { x: 302, y: 133 }                       
  * @param {{ things: Sheet, hands: any, films: Sheet, sisters: Object<string, Sheet> }} art
  */
 export function stage(g, art) {
-  const { things, hands } = art, told = new Set(), { own, hers, next, arrow } = things.places
+  const { things, hands } = art, told = new Set(), { own, hers, next } = things.places
   let sheet, steam = 0
   g.imageSmoothingEnabled = false
 
@@ -95,26 +96,26 @@ export function stage(g, art) {
     if (out && under.includes(right)) { g.fillStyle = colour; g.fillRect(...box) }           // no nine between thumb and finger of a flat hand
     fingers(p)
     for (const drop of p.patches) ours(`${p.name} ${drop}`)
-    if (p.lead >= 0) write(g, '>>', arrow[0] + p.lead, arrow[1], '#ffda48')
   }
 
-  // Two words at most in a line, and one below the other
-  function words(text) {
+  // One word below the other
+  function words(text, at) {
     const lines = text.split(' '), wide = Math.max(...lines.map(width)) + 8, colour = text.endsWith('!') ? '#ffda48' : '#fff2ce'
-    const x = Math.min(WORDS.x, 312 - wide / 2)
-    g.fillStyle = INK; g.fillRect(Math.round(x - wide / 2), WORDS.y - 4, wide, lines.length * 18 + 4)
-    lines.forEach((line, i) => write(g, line, x, WORDS.y + i * 18, colour))
+    const x = Math.min(at.x, 312 - wide / 2)
+    g.fillStyle = INK; g.fillRect(Math.round(x - wide / 2), at.y - 4, wide, lines.length * 18 + 4)
+    lines.forEach((line, i) => write(g, line, x, at.y + i * 18, colour))
   }
+  const place = ({ lesson, name }) => !LESSON[lesson] ? WORDS : name === 'laugh' ? { x: LAUGH.x, y: LESSON[lesson].y - LAUGH.up } : { x: BESIDE.x, y: LESSON[lesson].y }
   function plate(text, y, colour, x = 160) {
-    const w = width(text) + 12
-    g.fillStyle = INK; g.fillRect(Math.round(x - w / 2), y - 4, w, 22); write(g, text, x, y, colour)
+    const w = width(text) + 12, middle = Math.max(x, w / 2)                                  // a long number does not run out of the picture on the left
+    g.fillStyle = INK; g.fillRect(Math.round(middle - w / 2), y - 4, w, 22); write(g, text, middle, y, colour)
   }
 
   // What to touch: a small hand that taps it, or the key that does it
-  function tap({ at, keys, down: pressed }) {
-    const down = pressed ? 3 : 0, { x, y } = at === 'flick' ? { x: PILE.x, y: PILE.y - 12 } : grid(AT.hers[0])
-    if (!keys) return stamp(g, FINGER, x - 4, y + 12 - down, 2)
-    const key = at === 'flick' ? 'SPACE' : 'UP', w = width(key) + 8
+  const TAPS = { flick: { x: PILE.x, y: PILE.y - 12, key: 'SPACE' }, accuse: { ...grid(AT.hers[0]), key: 'UP' }, pull: { ...EDGE, key: '>' } }
+  function tap({ at, keys, down: pressed, x: along = 0, y: below = 0 }) {
+    const down = pressed ? 3 : 0, { x, y, key } = TAPS[at], w = width(key) + 8
+    if (!keys) return finger(g, x + along, y + 12 + (at === 'pull' ? below : -down))
     g.fillStyle = INK; g.fillRect(x - w / 2, y - 8, w, 22); g.fillStyle = '#633849'; g.fillRect(x - w / 2 + 1, y - 7, w - 2, 17 + down); write(g, key, x, y - 7 + down, HOT)
   }
 
@@ -152,13 +153,13 @@ export function stage(g, art) {
     for (const [piece, x, y] of p.over) blit(art.films, piece, x, y)
     if (p.choice) {
       if (p.bare) fingers(p)
-      plaque(AT.stay, 'STAY', `${p.pile} > ${p.pile * 2}`, onButton(p.choice, 'stay')); plaque(AT.up, 'STAND UP', `KEEP ${p.pile}`, onButton(p.choice, 'up'))
+      plaque(AT.stay, 'STAY', `${p.pile * 2} OR 0`, onButton(p.choice, 'stay')); plaque(AT.up, 'STAND UP', `KEEP ${p.pile}`, onButton(p.choice, 'up'))
     }
     if (p.tap) tap(p.tap)
-    if (p.word) words(p.word)
-    for (const [text, x, y] of p.say) plate(text, y, '#fff2ce', x)
+    if (p.word) words(p.word, place(p))
+    for (const [text, x, y, hot] of p.say) plate(text, y, hot ? '#ffda48' : '#fff2ce', x)
     const floor = p.film === 'end' ? 177 : 180                                               // the lowest line stands on the frame of the close-up or on the edge of the screen, or her white collar looks out below it
-    p.lines.forEach((line, i) => line && plate(line, floor + 3 - (p.lines.length - i) * 21, i ? '#ffda48' : '#fff2ce'))
+    p.lines.forEach((line, i) => line && plate(line, floor + 3 - (p.lines.length - i) * 21, i || p.lines.length === 1 ? '#ffda48' : '#fff2ce'))
   }
   // For the people who run the table
   const note = text => plate(text, 6, HOT)

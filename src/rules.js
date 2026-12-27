@@ -100,8 +100,9 @@ export const TUNE = {
   pause: [0.3, 1.1], honest: 1.5, tail: 0.2, // after you have the nine: a pause, her cheat or as long without one, and a little more
   lateTail: 0.5,       // the same when you got it at the last moment
   // ---- the two lessons
-  first: { mine: 2, hers: 4, away: 7 },   // her card lies open, she counts the heap
-  second: { mine: 3, hers: 5, back: 0.5, grave: true }, // she looks back when half the card is out, and it is always serious: her mouth goes still before your eyes
+  lesson: { away: 7, wait: 20 }, // in both she counts the heap for so long, and no clock runs before you have the card in your hand, or until nobody seems to want it. In the first one her card lies open
+  second: { back: 0.5, grave: true, tell: 14 / 12, stay: 42 / 12 }, // she looks back when half the card is out, and it is always serious: she chews for so long, then her mouth goes still before your eyes, and there is time to let go
+  pairs: [[2, 4], [1, 3], [3, 5], [2, 5], [3, 6], [1, 4]], // your card and hers in the two lessons: hers beats yours, the nine beats hers
   mine: [1, 6],        // your card, from and to: always less than nine
   // ---- the flight of a tangerine
   flight: 0.58, arc: 0, // seconds from your finger to the tea, and how high, px: it rolls along the table
@@ -128,7 +129,7 @@ const tangerine = ({ t, flight, arc }) => { const u = Math.min(1, t / flight); r
 export const view = s => { const open = s.lesson === 'first' || s.phase === 'show' || s.phase === 'choice', { kind, at } = s.look
   return { phase: s.phase, pt: s.pt, t: s.t, end: s.end, hand: s.hand, sister: s.sis, name: s.her.name, road: s.road, strikes: s.strikes, pile: s.pile, heap: s.heap, price: price(s), flicks: s.flicks,
     mine: s.mine, hers: open ? s.hers : 0, got: s.got, card: s.card, held: s.held, eaten: 1 - Math.max(0, s.left) / s.her.play, reach: Math.min(1, s.reach / s.tune.reach), beaten: !!s.beaten, result: s.result,
-    state: kind === 'fake' || kind === 'rest' ? 'away' : kind, side: typeof at === 'string' ? at : '', gaze: { ...s.gaze }, shut: s.shut, blink: s.blink, chew: s.chew, doubt: s.doubt, stare: !!s.stare, ashamed: kind === 'shame', laughs: kind === 'laugh' ? s.look.left : 0,
+    state: kind === 'fake' || kind === 'rest' ? 'away' : kind, side: typeof at === 'string' ? at : '', gaze: { ...s.gaze }, shut: s.shut, blink: s.blink, chew: s.chew, doubt: s.doubt, stare: !!s.stare, ashamed: kind === 'shame', lesson: s.lesson, waits: s.waits, laughs: kind === 'laugh' ? s.look.left : 0,
     act: s.act && { hand: s.act.hand, kind: s.act.kind, t: s.act.t, time: s.act.time, white: s.act.real && s.act.t > s.tune.plain }, flick: s.flick && { n: s.flick.n, ...tangerine(s.flick) } } }
 
 // down on the card and moving, in any direction, pulls it. Down and still is the freeze. Letting go drops it, and is always safe.
@@ -138,10 +139,11 @@ export const view = s => { const open = s.lesson === 'first' || s.phase === 'sho
 export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.heap } = {}) {
   const r = rng(seed), span = ([a, b]) => a + (b - a) * r(), whole = ([a, b]) => Math.floor(span([a, b + 1])), pick = l => l[Math.floor(r() * l.length)], Q4 = sisters(T)
   const s = { seed, t: 0, phase: 'play', pt: 0, hand: 0, sis: from, round: 0, her: Q4[from], tune: T, pile: from ? T.base * 2 ** (from - 1) : 0, heap, strikes: 0, score: 0, end: null, lesson: null, result: null, beaten: false,
-    mine: 0, hers: 0, got: false, card: 0, held: false, left: 0, reach: 0, doubt: 0, stare: null, shut: false, blink: false, chew: true, watching: false, speed: 0, gaze: { ...AT.right }, look: { kind: 'watch', at: 'deck', left: 0 }, act: null, flick: null, flicks: 0, pointed: false,
+    mine: 0, hers: 0, got: false, card: 0, held: false, left: 0, reach: 0, doubt: 0, stare: null, shut: false, blink: false, chew: true, watching: false, speed: 0, gaze: { ...AT.right }, look: { kind: 'watch', at: 'deck', left: 0 }, act: null, flick: null, flicks: 0, pointed: false, waits: false,
     road: Q4.slice(0, from + 1).map((_, i) => ({ beat: i < from, clean: true })), events: [], log: [],
-    n: { cheats: 0, letgo: 0, hers: 0, seen: 0, wrong: 0, caught: 0, wins: 0, losses: 0, ties: 0, looks: 0, freezes: 0, held: 0, let: 0, flick: 0, moved: 0, doubt: 0, grab: 0, reaches: 0, late: 0, flicks: 0, paid: 0, ignored: 0 } }
-  let was = false, eager = false, px = null, py = null, plan = {}, pulledAt = 0, clock = 0, rested = 0, last = null, taught = from > 2, quarter = 0
+    n: { cheats: 0, letgo: 0, hers: 0, seen: 0, wrong: 0, caught: 0, wins: 0, losses: 0, ties: 0, looks: 0, freezes: 0, held: 0, let: 0, flick: 0, moved: 0, doubt: 0, grab: 0, reaches: 0, late: 0, flicks: 0, paid: 0, ignored: 0, still: 0 } }
+  const own = rng(~seed), one = Math.floor(own() * T.pairs.length), other = (one + 1 + Math.floor(own() * (T.pairs.length - 1))) % T.pairs.length   // two different ones, from a chance of their own, or every later hand would change with them
+  let was = false, eager = false, px = null, py = null, plan = {}, pulledAt = 0, clock = 0, waited = 0, rested = 0, last = null, taught = from > 2, quarter = 0
   const say = (e, more) => s.events.push({ e, ...more }), go = p => { s.phase = p; s.pt = 0 }
   const see = (kind, at, seconds, more) => { s.look = { kind, at, left: seconds, ...more }; say('her', { state: kind === 'fake' || kind === 'rest' ? 'away' : kind, lie: kind === 'fake', seconds }) }
   const toHeap = n => { s.heap = Math.min(T.cap, s.heap + n) }
@@ -151,10 +153,10 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     Object.assign(s, { got: false, card: 0, held: false, act: null, flick: null, doubt: 0, stare: null, reach: 0, left: Q.play, pointed: false, chew: true, result: null }); last = null; clock = 0; rested = 0; plan = {}; quarter = 0
     s.lesson = s.sis === 0 && s.hand < 2 ? ['first', 'second'][s.hand] : null
     s.mine = whole(T.mine); do s.hers = whole(Q.cards); while (s.hers === s.mine)                      // never the same card from the start
-    if (s.lesson) { s.mine = T[s.lesson].mine; s.hers = T[s.lesson].hers }
-    if (s.lesson === 'first') return see('away', 'right', T.first.away)
+    if (s.lesson) [s.mine, s.hers] = T.pairs[s.hand ? other : one]
+    s.waits = false; if (s.lesson === 'first') return aside()
     see('watch', 'deck', span(Q.watch) * T.early)
-    if (s.lesson === 'second') plan.back = T.second.back; else if (r() < Q.back) plan.back = span(Q.backAt)
+    if (s.lesson === 'second') { plan.back = T.second.back; plan.teach = T.second } else if (r() < Q.back) plan.back = span(Q.backAt)
     const kind = Q.her[s.round], firstTime = kind && !taught                                            // the first cheat of a run is certain, and comes early
     if (kind && !tied && (firstTime || r() < Q.chance)) { plan.her = { at: span(firstTime ? T.firstAt : T.herAt), kind, time: T.herTime[kind], hand: r() < 0.5 ? 0 : 1, real: true, first: firstTime }; taught = true }
     if (Q.decoy && r() < (plan.her ? Q.both : Q.decoy)) {
@@ -175,8 +177,9 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (s.look.at !== 'deck') return see('watch', 'deck', span(Q.watch))
     if (Q.name === 'laugh') return see('laugh', 'deck', span(Q.away))
     if (r() < Q.fake) return see('fake', 'right', span(Q.away))
-    see('away', 'right', span(Q.away))
+    aside()
   }
+  function aside() { waited = 0; s.waits = !!s.lesson && !s.held && !s.got; see('away', 'right', s.lesson ? T.lesson.away : span(s.her.away)) }
   function flick() { // one of your own. Her eyes go with it, less every time, and it costs more every time. Never the last one
     const n = price(s), seconds = s.her.follow[s.flicks] ?? 0
     if (s.flick || s.got || s.reach || s.pile <= n) return
@@ -219,7 +222,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (last) last.ago += DT
     if (s.flick && (s.flick.t += DT) >= T.flight) { toHeap(s.flick.n); say('landing', { n: s.flick.n, heap: s.heap }); s.flick = null }
     const playing = s.phase === 'play'
-    if (playing) { if (key || (press && onPile(p) && !s.held)) flick(); if (s.look.lids > 0) s.look.lids -= DT; if ((s.look.left -= DT) <= 0) wander() }
+    if (playing) { if (key || (press && onPile(p) && !s.held)) flick(); if (s.look.lids > 0) s.look.lids -= DT; if (!s.waits && (s.look.left -= DT) <= 0) wander() }
     eyes()
     if (playing) { play(down, press, p); return face() }
     if (s.phase === 'deal' || s.phase === 'enter') { if (s.pt > T[s.phase]) { go('play'); eager = down && onCard(p) } } // you were quicker than the cards: your hand is on them already
@@ -265,13 +268,13 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     left.forEach((a, i) => { a.at = Math.min(a.at, clock + (i ? end + T.apart : wait)); end = a.at + a.time - clock })
     s.left = Math.min(s.left, end + T.tail)
   }
-  function endLook(how) { if (s.stare.t > T.count) { s.n.freezes++; s.n[how]++; say('freeze', { how }) } s.stare = null }
+  function endLook(how) { if (s.stare.t > T.count) { s.n.freezes++; s.n[how]++; if (!s.stare.lesson) s.n.still = Math.max(s.n.still, s.stare.t); say('freeze', { how }) } s.stare = null } // still: the longest look of a run that you got away with. In the lesson she waits for you, that is no feat
   function stare(p, down) { // her eyes are on your hand and the card is half out: the place where you hold your breath
     const Q = s.her, queen = Q.name === 'queen'
     if (!s.stare) {
       if (!(s.watching && s.held && s.card > T.visible)) { s.doubt = Math.max(0, s.doubt - T.forget * DT); return }
-      const lied = s.look.kind === 'fake', grave = r() < (lied ? T.trap : Q.grave) || !!T[s.lesson]?.grave; s.n.looks++
-      s.stare = { t: 0, stay: span(grave ? Q.heavy : Q.look), on: 0, beat: span(T.beat), rate: 1, over: 0, anchor: null, nudged: -9, grave, tell: span(T.tell), chew: true }
+      const lied = s.look.kind === 'fake', lesson = plan.teach, grave = r() < (lied ? T.trap : Q.grave) || !!T[s.lesson]?.grave; s.n.looks++
+      s.stare = { t: 0, stay: Math.max(span(grave ? Q.heavy : Q.look), lesson?.stay ?? 0), on: 0, beat: span(T.beat), rate: 1, over: 0, anchor: null, nudged: -9, grave, lesson, tell: Math.max(span(T.tell), lesson?.tell ?? 0), chew: true }
       if (lied) s.doubt = Math.min(T.trapMost, s.doubt + T.trapped)                                     // you believed her, and she saw it
       if (queen) s.doubt = Math.max(T.half, s.doubt)                                                    // the segment has stopped halfway. 
       return see('stare', 'deck', 99)
@@ -279,7 +282,8 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     const q = s.stare; q.t += DT
     if (!s.held) { endLook('let'); if (queen) s.doubt = 0; return see('watch', 'deck', span(Q.watch) * T.again) }
     q.chew = q.t < q.tell || !q.grave                                                                   // still chewing: only passing the time. The mouth goes still: let go
-    if ((q.beat -= DT) <= 0) { q.beat = span(T.beat); q.rate = pick(queen ? T.queenRates : T.rates) }
+    if (!q.chew) plan.teach = null                                                                      // she has shown it once. Whoever let go before that is shown it again
+    if ((q.beat -= DT) <= 0) { q.beat = span(T.beat); q.rate = pick(queen ? T.queenRates : q.lesson ? [1] : T.rates) }                 // in the lesson her doubt grows evenly, or she would strike some who hold still before their time to let go is over
     if (queen && q.t > T.longest) q.rate = T.hurry
     if (s.watching) {
       s.doubt += DT / Q.doubt * q.rate * (queen ? (q.grave ? 1 : -1) : (q.grave ? T.serious : T.light) * (T.more[0] + T.more[1] * s.card))
@@ -292,6 +296,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     s.doubt = Math.max(0, s.doubt); endLook('held'); Q.name === 'laugh' ? see('laugh', 'deck', Q.rest * span(T.loose)) : see('rest', 'right', Q.rest * span(T.loose))
   }
   function play(down, press, p) {
+    if (s.waits &&= !(press && onCard(p)) && (waited += DT) < T.lesson.wait) return                     // whoever still reads loses nothing
     clock += DT
     const [next] = coming()
     if (next && !s.act && (!s.stare || next.first) && !s.reach && clock >= Math.max(next.at, rested) && !['follow', 'shame'].includes(s.look.kind)) {
@@ -302,6 +307,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (press && s.her.chance && onHer(p) && !s.pointed) point()                                         // the first two never cheat, and a slip of the hand there costs nothing
     hand(down, press, p); stare(p, down); if (s.phase !== 'play') return
     // no clock runs out on you: she has eaten her tangerine and reaches for your card, eyes on that card. One last grab, or let her have it
+    if (s.stare?.lesson) return                                                                         // she does not eat while she teaches, or the hand would be over before you can use it
     if ((s.left -= DT) > 0 || s.act || coming().length || s.stare || s.look.kind === 'follow') return    // and never before her own hands have done what they were going to do
     if (s.got) return settle()
     if (!s.reach) { s.n.reaches++; see('reach', 'mine', 99); say('reach') }

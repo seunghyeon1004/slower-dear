@@ -4,7 +4,7 @@ import { openShelf } from './shelf.js'
 
 const KEY = 'slower-dear today', CHANNEL = 'slower-dear'
 
-/** @typedef {{ guest: number, score: number, time: number, beat: number }} Entry */
+/** @typedef {{ guest: number, score: number, time: number, beat: number, still: number }} Entry  still: seconds of the longest look of hers that this guest sat out */
 
 /**
  * @param {Pick<Storage, 'getItem' | 'setItem'>} [store]
@@ -28,14 +28,19 @@ export function board(store = openShelf(), now = () => new Date()) {
 
   return {
     read,
-    /** @param {{ score: number, time: number, beat: number }} run
-     *  @returns {number} the place of this run today */
-    add({ score, time, beat }) {
-      const page = read(), entry = { guest: ++page.guests, score, time, beat }
+    /** @param {{ score: number, time: number, beat: number, still: number }} run
+     *  @returns {{ guest: number, place: number }} */
+    add({ score, time, beat, still }) {
+      const page = read(), entry = { guest: ++page.guests, score, time, beat, still: Math.round(still * 10) / 10 }
       page.runs.push(entry); page.runs.sort(ranking); write(page)
-      return page.runs.indexOf(entry) + 1
+      return { guest: entry.guest, place: page.runs.indexOf(entry) + 1 }
     },
     clear() { write({ day: day(), guests: 0, runs: [] }) },
     onChange(tell) { new BroadcastChannel(CHANNEL).addEventListener('message', tell) },
   }
 }
+
+/** Who has kept still for longest under her eyes today. With equal times whoever was first
+ * @param {Entry[]} runs
+ * @returns {Entry | undefined} */
+export const stillest = runs => runs.filter(run => run.still > 0).sort((a, b) => b.still - a.still || a.guest - b.guest)[0]

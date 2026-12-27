@@ -9,8 +9,18 @@ export const first = books => TUNE.sisters.name.findIndex((_, i, all) => all.sli
 
 const beats = seconds => Math.floor(Math.round(seconds / DT) / BEAT)
 const LATER = { strike: 0.5, beaten: 0.8, found: 0.5 } // seconds until the tangerines have moved
-const SAY = { move: { pull: 'PULL', still: 'DON\'T MOVE', let: 'LET GO!' }, hold: { pull: 'PRESS', still: 'DON\'T PRESS', let: 'MOVE AWAY!' } }
-const LESSONS = ['pull', 'still', 'let', 'flick']                             // one at a time, in this order, and none after the second sister
+const SAY = { move: { pull: 'PULL', still: 'DON\'T MOVE', let: 'LET GO!', safe: 'SAFE' }, hold: { pull: 'PRESS', still: 'DON\'T PRESS', let: 'MOVE AWAY!', safe: 'SAFE' } }
+const MOUTH = 3, SAFE = 10, HALF = 0.5                                         // twelfths: only her mouth speaks, before the word. That the good news stays. Until so much of the card is out one is told to pull
+
+// The small hand shows how it is done, twenty-four twelfths, round and round: it comes 4, presses 2, drags 12, stands 3, lets go 1, is gone 2. x, y: px from the edge of the deck, out: px of the nine that come along
+const COMES = [18, 9, 5, 3], WAY = 18
+function shown(n, { hold, calm }) {
+  n %= 24
+  if (calm) n = n < 12 ? 5 : 20                                               // no motion: only its beginning and its end
+  if (n >= 22) return { x: 0, y: 0, down: false, out: 0, gone: true }
+  const out = Math.round(Math.max(0, Math.min(1, (n - 5) / 12)) * WAY), down = n >= 4 && n < 21
+  return { x: hold ? 0 : out, y: down ? 0 : COMES[n] ?? 3, down, out: n < 21 ? out : out / 2, gone: false }
+}
 
 /**
  * @param {Object<string, import('./sister.js').Book>} books
@@ -19,39 +29,42 @@ const LESSONS = ['pull', 'still', 'let', 'flick']                             //
  * @param {{ hold?: boolean, calm?: boolean }} [ways]  hold: down pulls, up holds still, leaving the card lets go. calm: reduced motion
  */
 export function picture(books, hands, cards = {}, { hold = false, calm = false, turn = 0 } = {}) {
-  const mine = acting(hands, turn), known = new Set()
-  let her = null, name = '', own = 0, told = { pile: 0, heap: 0 }, due = 0, bitten = false, warning = ''
+  const mine = acting(hands, turn), known = new Set(), words = SAY[hold ? 'hold' : 'move']
+  let her = null, name = '', own = 0, told = { pile: 0, heap: 0 }, due = 0, bitten = false, warning = '', under = false, silent = 0, safe = 0, again = false, demo = 0
 
   // What you have done once, you are never told again
   function learn(v, events) {
     for (const { e, how, seconds, state } of events) {
       if (e === 'got') known.add('pull')
-      if (e === 'freeze') known.add(how === 'held' ? 'still' : how)
+      if (e === 'freeze' && how !== 'let') known.add(how === 'held' ? 'still' : how)
+      if (e === 'drop' && under && !known.has('let')) {                                      // it counts as learnt when her mouth has told you to, and is praised then, and the first time of all
+        if (silent) known.add('let')
+        if (silent || !known.has('safe')) { known.add('safe'); safe = SAFE * BEAT; again = true }
+      }
+      if (e === 'grab' || e === 'show') again = false
       if (e === 'flick' && seconds) known.add('flick')
       if (e === 'found') known.add('accuse')
       if (e === 'her' && state) bitten = false
     }
-    if (v.stare && !v.chew) known.add('still')                                               // her mouth has stopped and you are still there
+    silent = v.stare && !v.chew ? silent + 1 : 0; under = v.stare || v.blink || v.state === 'watch'             // under her eyes, or they are on their way
+    if (silent) known.add('still')                                                            // her mouth has stopped and you are still there
   }
 
   // The lesson of this moment, or nothing
   function hint(v, draw) {
     if (v.phase !== 'play' || v.got) return ''
-    if (v.sister > 1) return v.act?.white && v.sister === 2 && !known.has('accuse') ? 'accuse' : ''
+    if (v.sister > 1) return v.act?.white && v.sister === 2 && !known.has('accuse') ? 'accuse' : ''   // the lessons are for the first two
     if (draw.includes(books[name].bite)) bitten = true
-    const lesson = LESSONS.find(l => !known.has(l)), out = v.held && v.card > TUNE.visible
-    const now = {
-      pull: !v.held && !['watch', 'reach'].includes(v.state) && !v.blink && (bitten || !books[name].lies), // not before the first bite: until then it may be a lie
-      still: out && (v.stare || v.blink),
-      let: v.stare && !v.chew,
-      flick: v.stare && !v.chew && !v.flick && v.pile > v.price,
-    }
-    return now[lesson] ? lesson : ''
+    if (safe > 0) return 'safe'
+    if (!known.has('still') && under && v.held && v.card > TUNE.visible) return 'still'
+    if (silent) return !known.has('let') ? silent > MOUTH * BEAT ? 'let' : '' : !known.has('flick') && !v.flick && v.pile > v.price ? 'flick' : ''
+    if (under || ['stare', 'reach'].includes(v.state) || !bitten && books[name].lies) return ''   // not before the first bite: until then it may be a lie
+    return !known.has('pull') && v.card < HALF ? 'pull' : again || v.lesson === 'second' ? 'again' : ''    // the second hand of cards is there to do the same once more
   }
 
   const lost = v => v.strikes > 1 ? 'OUT!' : 'LAST WARNING'
   function word(v, lesson) {
-    if (v.phase !== 'show' && v.phase !== 'wrong') return SAY[hold ? 'hold' : 'move'][lesson] ?? ''
+    if (v.phase !== 'show' && v.phase !== 'wrong') return words[lesson] ?? ''
     const beat = beats(v.pt) - (v.phase === 'wrong' ? beats(TUNE.wrong.joy) - 6 : 0)
     if (beat < 6) return ''
     if (v.result === 'lose' || v.phase === 'wrong') return beat < 11 ? 'SHE WINS' : lost(v)
@@ -75,17 +88,19 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
       if (LATER[wait]) due = LATER[wait]
       if (e === 'caught') warning = lost(v)
     }
+    if (safe > 0) safe--
     learn(v, events)
     due -= DT
     if (due <= 0) told = { pile: v.pile, heap: v.heap }
     const { draw, peels } = her.step(v), beat = beats(v.pt), open = v.phase === 'show' || v.phase === 'choice', lesson = hint(v, draw)
+    const lead = ['pull', 'again'].includes(lesson) && !v.held ? shown(Math.floor(demo++ / BEAT), { hold, calm }) : null; if (!lead) demo = 0
     return {
       ...face(name, draw), peels, hit: -1, over: [], bare: false, film: '', lines: [], say: [], phase: v.phase, beat,
       ...mine.step(v, pointer, events),
       pile: told.pile, heap: told.heap, moving: due > 0 && due < 0.5 && v.pile !== told.pile ? { from: v.pile < told.pile ? 'pile' : 'heap', beat: 6 - beats(due) } : null,
       own: open && (v.phase === 'choice' || beat > 5) ? v.mine : own, hers: v.hers, slap: v.phase === 'show' && (beat < 1 || beat === 5),
-      word: word(v, lesson), lead: lesson !== 'pull' ? -1 : calm ? 8 : [0, 1, 3, 6, 8, 8, 8, 8][beats(v.t) % 8],
-      tap: lesson === 'flick' || lesson === 'accuse' ? { at: lesson, keys: !!pointer.keys, down: !calm && beats(v.t) % 6 < 2 } : null,
+      word: word(v, lesson), lesson, lead: lead ? lead.out : -1,
+      tap: lead ? lead.gone ? null : { at: 'pull', keys: !!pointer.keys, down: lead.down, x: lead.x, y: lead.y } : lesson === 'flick' || lesson === 'accuse' ? { at: lesson, keys: !!pointer.keys, down: !calm && beats(v.t) % 6 < 2 } : null,
       choice: v.phase === 'choice' ? pointer : null, ...card(v, pointer),
     }
   }
@@ -96,7 +111,7 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
     return {
       ...table, ...(who ? face(who, draw) : {}), hit, over, say, bare: !who, film: act, beat,
       ...(shots.some(s => s.act === 'strike') ? { ...mine.struck(beat), patches: [] } : {}),
-      word: mouth ? warning : '', lead: -1, tap: null, choice: null, slap: false, moving: null,
+      word: mouth ? warning : '', lesson: '', lead: -1, tap: null, choice: null, slap: false, moving: null,
     }
   }
   // The last word is hers: she looks at you from close up. said: so many lines of it

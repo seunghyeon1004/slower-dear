@@ -240,8 +240,8 @@ def sister(name):
 
 # The cut-ins that show our own hand, one for each sister: hands/acting.md, section 9
 LARGE = {'1.png': '104', '2.png': '105'}
-# Top left corners on the grid, hands/acting.md, section 6. Cards never move. The arrow lies in front of the nine, between her card and ours
-PLACES = {'own': [196, 134], 'hers': [160, 114], 'next': [100, 119], 'arrow': [175, 157]}
+# Top left corners on the grid, hands/acting.md, section 6. Cards never move
+PLACES = {'own': [196, 134], 'hers': [160, 114], 'next': [100, 119]}
 
 
 def things():

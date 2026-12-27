@@ -24,13 +24,40 @@ test('same seed and same inputs, same run, and the replay of a recording is that
 })
 test('another seed, another run', () => { assert.ok(new Set(many(kinds.reader, 40).map(r => r.time)).size > 20) })
 test('who does nothing, or plays honestly, never beats the first sister', () => {
-  for (let i = 1; i <= SEEDS; i++) for (const p of [() => idle, bot('honest', i), bot('catcher', i)]) { const { s } = watch(i, p); assert.equal(s.end, 'out'); assert.equal(s.summary().beat, 0); assert.equal(s.score, 0) }
+  const touch = s => s.waits ? { ...C, down: true } : idle                                           // the card only just touched, or the first hand would never begin
+  for (let i = 1; i <= SEEDS; i++) for (const p of [touch, bot('honest', i), bot('catcher', i)]) { const { s } = watch(i, p); assert.equal(s.end, 'out'); assert.equal(s.summary().beat, 0); assert.equal(s.score, 0) }
 })
 test('who does not look at her never meets the queen', () => { for (const k of mindless) for (const r of many({ ...kinds[k], stand: never }, SEEDS)) assert.ok(r.met < 4, k) })
 test('a run always ends, whatever the hand does', () => {
   let longest = 0; for (let i = 1; i <= SEEDS; i++) for (const hold of [false, true]) { const { s } = watch(i, monkey(i), { hold }); assert.equal(s.phase, 'over', `seed ${i}`); longest = Math.max(longest, s.t) }
   for (let i = 1; i <= 40; i++) for (const from of [0, 1, 2, 3]) { const { s } = watch(i, pullThen((_, y) => ({ x: C.x, y, down: true })), { from }); assert.equal(s.phase, 'over'); longest = Math.max(longest, s.t) }
   assert.ok(longest < 300, `the longest took ${longest.toFixed(0)} s`)
+})
+test('in both lessons, whenever she looks away, no clock runs before you have the card in your hand, and the first press on it starts them', () => {
+  const s = create(7), wait = seconds => { for (let n = 0; n < seconds / DT; n++) s.step(idle) }
+  wait(15); assert.ok(s.phase === 'play' && s.waits && s.hand === 0 && s.left === TUNE.sisters.play[0] && view(s).state === 'away')
+  s.step({ ...AT.pile, down: true }); s.step(idle); assert.ok(s.waits, 'a press beside the card')
+  s.step({ ...C, down: true }); assert.ok(!s.waits && s.held); wait(1); assert.ok(s.left < TUNE.sisters.play[0] - 0.9)
+  for (let n = 0; n < 40 / DT && !(s.hand && s.waits); n++) s.step(s.waits ? { ...C, down: true } : idle)
+  assert.equal(s.hand, 1); wait(19); assert.ok(s.phase === 'play' && s.waits && s.hand === 1); wait(2); assert.ok(!s.waits, 'she waits for ever')
+  for (let i = 1; i <= 60; i++) watch(i, bot('reader', i), {}, s => { if (s.hand > 1) assert.ok(!s.waits && !s.lesson) })
+})
+test('the cards of the two lessons change from run to run: hers beats yours, the nine beats hers, never the same twice, and no later hand changes with them', () => {
+  const seen = new Set(), T = TUNE.pairs; for (const [mine, hers] of T) assert.ok(mine < hers && hers < TUNE.nine)
+  for (let i = 1; i <= SEEDS; i++) {
+    const hands = pairs => { const list = []; watch(i, bot('reader', i), { tune: { ...TUNE, pairs } }, s => { if (s.phase === 'play' && !s.got && !list[s.hand]) list[s.hand] = `${s.mine} ${s.hers}` }); return list }
+    const own = hands(T), other = hands([[1, 7], [2, 8]]); assert.notEqual(own[0], own[1]); seen.add(own[0] + ' ' + own[1]); assert.deepEqual(own.slice(2), other.slice(2)); assert.ok(own.length > 3)
+  }
+  assert.ok(seen.size > 15, `${seen.size}`)
+})
+test('her first look in the second lesson leaves time for both words: she chews for fourteen twelfths, and who holds still has forty-two', () => {
+  for (let i = 1; i <= 300; i++) { let first = null, chewed = 0, long = 0
+    watch(i, pullThen((_, y) => ({ x: C.x, y, down: true })), {}, s => { if (s.hand === 1 && s.stare && s.stare === (first ??= s.stare)) { long += DT; if (s.chew) chewed += DT } }, 40)
+    assert.ok(Math.abs(chewed - 14 / 12) < 0.04 && long > 42 / 12 - 0.04, `seed ${i}: ${chewed} of ${long}`) }
+})
+test('the longest look that you got away with is written down, but not the one of the lesson', () => {
+  for (let i = 1; i <= 60; i++) { let best = 0, was = null; const { s } = watch(i, bot('saver', i), {}, (s, now) => { if (was && !was.lesson && now.some(e => e.e === 'freeze')) best = Math.max(best, was.t); was = s.stare })
+    assert.ok(Math.abs(s.summary().still - best) < 0.04, `seed ${i}: ${s.summary().still}, seen ${best}`) }
 })
 test('the second lesson teaches her mouth: it chews first, then goes still, and a hand that keeps still survives it', () => {
   for (let i = 1; i <= 200; i++) { let first = null, chewed = false, stopped = false                                   // her first stare: later ones may come in the same hand
