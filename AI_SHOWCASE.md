@@ -244,3 +244,5 @@ Our sound agent measured the films and found the paper in the cloth a sixth of a
 One test is red on this branch and stays red for now: at most 24 of 100 should beat all four sisters, and in the runs of that test it is 25. The queen gets her new rules on another branch, and we would rather decide it once, there, than tune her twice.
 
 The IDE's question about this diary was answered in the meantime. Everything in this step was written with `create_new_file` again, and `lint_files` found nothing.
+
+One gap was left. The recordings of a scratch and of a real trick were different from their first moment, so good ears could have told them apart before the sleeve was open. Our sound agent gave both the same beginning, up to the moment one can see inside, and the same importance in the mix: until now a scratch became quieter while you pulled your card and a trick did not. A test in `test/test_sounds.py` compares the two files sample by sample. It fails with the files from before and passes with these. It was written into the project with `create_new_file`.

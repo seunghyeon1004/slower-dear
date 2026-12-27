@@ -1,4 +1,4 @@
-"""The packed music of the opening has no hole where its two files meet. python3.11 test/test_sounds.py"""
+"""The packed music of the opening has no hole where its two files meet, and the sound of her hand tells nothing before the picture does. python3.11 test/test_sounds.py"""
 import json
 import shutil
 import subprocess
@@ -29,6 +29,20 @@ class Seam(unittest.TestCase):
         for name, seam in (('once and loop', np.r_[once[-RATE // 10:], loop[:RATE // 10]]), ('loop and loop', np.r_[loop[-RATE // 10:], loop[:RATE // 10]])):
             quiet = seam.reshape(-1, RATE // 100).max(axis=1)  # hundredths of a second
             self.assertGreater(quiet.min(), 0, f'{name}: {quiet.tolist()}')
+
+
+@unittest.skipUnless(shutil.which('ffmpeg'), 'ffmpeg is not here')
+class HerHand(unittest.TestCase):
+    def test_a_trick_and_a_scratch_sound_the_same_until_one_sees_which_it_is(self):
+        act = json.loads((ASSETS / 'sounds.json').read_text())['play']['events']['act']
+        for who, kind in (('queen', 1), ('champion', 2)):
+            scratch, trick = ({**act[f'kind {k}'][0]} for k in (0, kind))
+            names = [entry.pop('play').replace('{who}', who) for entry in (scratch, trick)]
+            trick.pop('only', None)  # a note for people
+            self.assertEqual(scratch, trick, f'{who}: as loud, as late and as important')
+            inside = sum(beats for _, beats in json.loads((ASSETS / f'{who}.json').read_text())['book']['cheat']['in']) / 12
+            one, other = (heard(name)[:round(inside * RATE)] for name in names)
+            self.assertEqual(np.abs(one - other).max(), 0, f'{who}: the first {inside:.2f} seconds')
 
 
 if __name__ == '__main__':
