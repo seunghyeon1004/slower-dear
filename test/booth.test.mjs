@@ -154,6 +154,21 @@ test('her mouth stops before LET GO! comes, by six twelfths in the hand that tea
   assert.ok(counts.second > 300 && counts.later > 50, JSON.stringify(counts))
 })
 
+test('when the queen has been found out your hand is free in the first drawing after her film, even if it has been on the card with the button down all along', () => {
+  for (const hold of [false, true]) for (const comes of [30, 60, 200]) { let found = 0                                     // so many steps after the pointing the button goes down on the card: in the film, or after it
+    for (let seed = 1; seed <= 40; seed++) {
+      const guest = visit(seed, { ...table, hold, from: 3 }), away = { x: 900, y: 700, down: false }; let i = away
+      for (let n = 0; n < 60 * 9 && !guest.events.some(e => e.e === 'found'); n++) { guest.step(i); const { act } = guest.run; i = act?.real ? { ...AT.hers[act.hand], down: true } : away }
+      if (!guest.run.n.seen) continue
+      const pull = n => ({ x: AT.card.x + (hold ? 0 : 2 * n), y: AT.card.y, down: n >= 0 }); let n = -comes
+      while (n < 0 || guest.film) guest.step(pull(n++))
+      for (let k = 1; k < BEAT; k++) guest.step(pull(n++))                                       // the step that ended the film was the first of this drawing
+      found++; assert.ok(guest.seen.ashamed && guest.seen.held && guest.seen.card > 0, `hold ${hold}, comes ${comes}, seed ${seed}`)
+    }
+    assert.ok(found > 10, `${found}`)
+  }
+})
+
 test('the card before the second hand says the very word that comes in the hand, in both ways of playing and with less motion', () => {
   for (const hold of [false, true]) for (const calm of [false, true]) {
     const guest = visit(5, { ...table, hold, calm }), person = pupil(5, () => guest.scene, hold), bot = hold ? held(person) : person; let i = { x: 900, y: 700, down: false }, card = '', word = ''; guest.step(i)

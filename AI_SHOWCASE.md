@@ -204,3 +204,5 @@ The sound director measured our film of the opening and heard nothing for a seco
 The slow beginner still wins both lessons, 1,000 times out of 1,000, now in 27 seconds. The new files were copied into the project and then checked by the IDE's lint, no warning.
 
 Whoever plays by holding never reads LET GO! in the hand, but MOVE AWAY!, and the new card said LET GO! to them as well. It now takes its word from the same place as the hand. It is too long for one line beside her, so it stands in two. A test plays both ways, also with reduced motion, and compares the card with the hand.
+
+When you find one of the last two sisters out, a short film runs before you can go on. We wrote a test for a guest who puts a finger on the card while that film still runs and keeps it down. It failed: the card was in the hand in 0 of 40 tries, because the rules still remembered the click on her hand and waited for the button to go up first. One line in `src/rules.js` forgets that click, and now it is 40 of 40. The rules and the test were written into the project with the IDE's `create_new_file` and checked with `lint_files`, no warning.

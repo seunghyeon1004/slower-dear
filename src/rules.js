@@ -199,6 +199,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (a) landed()                                                                                   // she puts the card back, pays the heap and cannot meet your eye: an opening, not a won hand
     const { hand, before } = last, won = s.heap; s.hers = before; last = null; s.log.at(-1).seen = true; s.n.seen++; s.pile += won; s.heap = T.heap; say('found', { hand, won })
     see('shame', 'right', T.shame); s.left = Math.max(s.left, s.got ? T.grace : T.shame + T.grace); s.reach = 0
+    was = false; px = null                                                                            // her film lies between this step and the next: whoever has the button down on the card by then has hold of it
   }
   function blame() { // you see her honest hand first, and only then what it costs. A lost hand takes the whole pile, so nothing is paid on top
     const hand = s.act?.hand ?? (px < (AT.hers[0].x + AT.hers[1].x) / 2 ? 0 : 1)
