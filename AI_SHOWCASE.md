@@ -290,3 +290,13 @@ And with her three seconds of shame and the scratch in every hand she cheats in,
 | novice | 7.1 | 7.2 |
 
 So the repair helps those who look, and nobody else. The flick brings the reader 4 of 100 in beating all four (22.2 without it, 25.9 with it) and the novice less than one (2.9 and 3.3). The test for beating all four fails here as well, at 26.3 of 100 where it allows 26, and nobody has decided about it yet.
+
+## The whole way after all
+
+The shorter way is gone again. Our animation agent looked at the film of it and took its own idea back: in the drawings that were left out, the queen puts the last segment of her tangerine into her mouth, and it would have vanished from her hand. The fear behind the short way was wrong as well. A scratch and a real trick get the same extra time when her head comes from far away, so the length of a movement tells you nothing. We restored the version before it, the code and the two packed files of drawings. What the tests had learned in between stays, and the clean hand keeps its eight drawings.
+
+Our sound agent measured the films and found the paper in the cloth a sixth of a second too early: it started with the movement and not with her arm. Now the rules pass on how long her head turns, and the sound waits exactly that long. A new test listens to both sisters, from every look in which a movement can begin, tricks and scratches: her hand is heard at the first drawing of the arm, always the same time before you see inside. With the old waiting time put back it fails, and without any waiting too.
+
+One test is red on this branch and stays red for now: at most 24 of 100 should beat all four sisters, and in the runs of that test it is 25. The queen gets her new rules on another branch, and we would rather decide it once, there, than tune her twice.
+
+The IDE's question about this diary was answered in the meantime. Everything in this step was written with `create_new_file` again, and `lint_files` found nothing.

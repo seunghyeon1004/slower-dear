@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { DT } from '../src/rules.js'
+import { DT, TUNE } from '../src/rules.js'
 import { sound } from '../src/sound.js'
 import { after, kinds, never } from '../tools/bots.mjs'
 import { packed, run } from '../tools/reader.mjs'
@@ -82,6 +82,22 @@ test('one hears the room while she tells you what she saw, from the cut to her f
     assert.equal(rooms.size, close.beds.length); seen.add(`${r.met < 4 ? 'early' : r.end} ${Math.min(1, r.cheats)}`)
   }
   for (const way of ['early 0', 'early 1', 'out 0', 'out 1', 'all 1']) assert.ok(seen.has(way), [...seen].join(', '))
+})
+
+test('her hand is heard when her head is turned away, so as long before you see into her sleeve or her lap in every movement, a trick or a scratch, and never later than that', () => {
+  for (const from of [2, 3]) { const { cheat, toAway, off } = table.books[TUNE.sisters.name[from]], beats = line => line.reduce((sum, [, n]) => sum + n, 0), met = [new Set(), new Set()]
+    for (const kind of ['saver', 'opener', 'panicker', 'sharp', 'statue']) for (let seed = 1; seed <= 250; seed++) { let steps = 0, act = null, heard = 0
+      const ctx = machine(), ears = sound(ctx, kit, files, () => steps * DT)
+      run({ ...kinds[kind], point: '', stand: never }, seed, { ...table, from, each: (p, s, v, guest) => {
+        steps++; ears.step(v, p, guest.events, guest.film)
+        if (v.sister === from && guest.events.some(e => e.e === 'act')) { act = s.act; const hand = ctx.sources.filter(source => /_hand_/.test(source.buffer.name)).at(-1); heard = hand.from; assert.match(hand.buffer.name, act.real ? /_hand_[12]$/ : /_hand_0$/) }
+        if (act && act === s.act && cheat.rub.some(([name]) => p.draw.replace('_clean', '') === name)) {
+          assert.ok(Math.abs((steps * DT - heard) * 12 - beats(cheat.in)) < 0.01, `${v.name} ${kind} ${seed}: heard ${((steps * DT - heard) * 12).toFixed(2)} twelfths before it is seen`)
+          met[+act.real].add(Math.round(act.opens * 12) - beats(cheat.in)); act = null
+        }
+      } }) }
+    for (const ways of met) assert.deepEqual([...ways].sort((a, b) => a - b), [...new Set([0, beats(toAway), ...off.map(beats)])].sort((a, b) => a - b))   // from every look in which a movement can begin
+  }
 })
 
 test('while she shows her mouth one hears it chew, and it is quiet when the mouth is still', () => {
