@@ -222,3 +222,19 @@ The files were changed through the IDE. Its lint found the same lines in two of 
 A hand of hers can move twice in one round, once for a trick and once for a mere scratch. Our animation agent found an injustice in it: she cheats, you point a little late, the scratch has just begun, and the game says you were wrong although you saw the nine. So as long as a second movement shows nothing yet, the finger speaks of the first one now. It is late if that one was real, and wrong if it was a scratch, so there is nothing to gain by guessing early. A bot that points a fifth of a second after every second movement does worse with the champion than one that never points, 37 of 100 visits against 59. No other bot's result with her moved by a tenth of a point.
 
 When her sleeve opens depends on where her head was before. The rules know two cases, and a test holds them against the drawings: in nine hands of ten they agree to the very drawing. Written through the IDE, no warning from its lint.
+
+The lead agent decided what to do with those four tests, and with one more number. Whenever the queen cheats she scratches in the same hand now, before it or after it. So her first movement is a real one in a quarter of the cases, where it was in half, and two of three times her hand is empty. Who points at everything beats her in 20 of 100 visits, and the sharp bot, which looks for the card first, in 38. With that, looking is worth almost twice as much as guessing.
+
+Two things we know and left as they are. A bot that lets the first movement pass and points at the second without looking does about 4 of 100 better than one that never points (30.4 against 26.8, over 6,000 visits). To play like that you must know that the first movement is more often the empty one, and nobody learns that in one or two hands. A scratch in every second hand she does not cheat in would have closed that gap. We tried it and refused it, because it takes too much from beginners: our novice bot beat her in 4.7 visits of 100 instead of 8.4.
+
+Bounds in the tests were moved for this, and each has a sentence next to it that says why. The biggest one is about the flick. By the rules alone, who reads her and flicks beat all four about 2.5 times as often as who only reads her. Now it is about 1.1 times. That is a change of the game: pointing at the right moment wins hands that only a flick could win before. We looked at it through the pictures as well, over 6,000 visits for each kind of player:
+
+| beats all four, without and with the flick | before | now |
+|---|---|---|
+| sharp bot | 21.7, 40.2 | 33.3, 38.2 |
+| reader | 15.3, 24.0 | 19.8, 22.5 |
+| novice (24,000 visits) | 2.1, 3.2 | 2.4, 2.9 |
+
+At the queen's own table the flick brings the reader 2 of 100 now, and the novice so little that we cannot tell it from chance. It harms neither of them.
+
+One old test failed for a better reason. Its guest pointed in the very first instant of her second movement, when nobody can have seen the card, and by the new rule that finger speaks of the empty hand before it. The guest waits until the sleeve is open now, as a person would. All files were changed through the IDE.

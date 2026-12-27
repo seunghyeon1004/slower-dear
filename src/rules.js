@@ -49,7 +49,7 @@ export const TUNE = {
     decoy:  [0, 0, 1, 1],                                   // and if she does not: chance that her hand goes there all the same, for a scratch
     shame:  [0, 0, 1.6, 3],                                 // found out: for so long she cannot meet your eye
     vow:    [0, 0, 0, 1],                                   // and not even when she feels the pull. The champion does look back for it
-    both:   [0, 0, 1, 0],                                   // and if she does: chance of a scratch in the same hand, before it or after it
+    both:   [0, 0, 1, 1],                                   // and if she does: chance of a scratch in the same hand, before it or after it
     opens:  [0, 0, 2 / 12, 3 / 12],                         // seconds from the beginning of a movement until one sees into her lap or her sleeve, if her head is turned away already
     follow: [[0.8], [0.8, 0.4], [0.95], [0.5]], // your first, second, third flick at her: how long her eyes go with it. No number: she ignores it, and the last two fall for it only once
   },
