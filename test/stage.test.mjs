@@ -1,9 +1,10 @@
 // What lies over what on the table: the stage draws on a sheet of paper that only writes down what it is given.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { after, kinds, never } from '../tools/bots.mjs'
+import { after, kinds, never, player } from '../tools/bots.mjs'
 import { packed, run } from '../tools/reader.mjs'
 import { stage } from '../src/stage.js'
+import { visit } from '../src/visit.js'
 import { AT, TUNE } from '../src/rules.js'
 import { legible, width } from '../src/letters.js'
 import { opening, reel } from '../src/film.js'
@@ -113,12 +114,35 @@ test('both lines of a plate stand inside it, apart from each other, also with th
   for (const pile of [10, 160]) for (const [button, title, under, nth] of /** @type {['stay' | 'up', string, string, number][]} */ ([['stay', 'STAY', `${pile * 2} OR 0`, 0], ['up', 'GO HOME', `KEEP ${pile}`, 2]])) {
     g.list.length = g.boxes.length = 0; draw({ ...p, pile, choice: AT[button] }); const x = AT[button].x / 4, y = AT[button].y / 4
     assert.ok(g.boxes.some(box => `${box}` === `${[x - w / 2, y - h / 2, w, h]}`)); plates++
-    const [first, second] = g.list.filter(([image]) => image.g).slice(-4).slice(nth, nth + 2)  // the last things written are the four lines
+    const [first, second] = g.list.filter(([image]) => image.g).slice(-5).slice(nth, nth + 2)  // the last things written are the four lines and the seconds
     assert.deepEqual([first, second].map(([image]) => image.width), [title, under].map(text => width(text) + 4))
     assert.ok(first[2] > y - h / 2 && first[2] + 19 <= second[2] && second[2] + 19 <= y + h / 2, `${title}: rows ${first[2]} and ${second[2]} in ${y - h / 2} to ${y + h / 2}`)
     for (const [image, left] of [first, second]) assert.ok(left > x - w / 2 && left + image.width < x + w / 2, `${title} ${under}`)
   }
   assert.equal(plates, 4)
+})
+
+test('every card has its number on it, the nine under our finger too, and at the end the screen says which beats which', () => {
+  const g = paper(), draw = on(g), seen = new Set(), numbers = () => g.list.filter(([image]) => image.g).map(([image]) => image.width)
+  for (let seed = 1; seed <= 40 && seen.size < 3; seed++) run({ ...kinds.reader, stand: never }, seed, { ...table, each: (p, i, v, guest) => {
+    if (guest.film || !['play', 'show'].includes(v.phase)) return
+    g.list.length = 0; draw(p); const digits = numbers().filter(w => w === width('9') + 4).length, cards = 1 + !!p.hers + !!p.out
+    assert.ok(digits >= cards, `${v.phase}: ${digits} numbers on ${cards} cards`); if (p.out) seen.add('nine')
+    const line = p.say[0]?.[0] ?? ''; if (v.phase !== 'show' || !line) return
+    assert.equal(line, `${Math.max(v.mine, v.hers)} BEATS ${Math.min(v.mine, v.hers)}`); assert.equal(p.say[0][3], v.mine > v.hers); assert.equal(p.own, v.mine); seen.add(v.result)
+  } })
+  assert.deepEqual([...seen].sort(), ['lose', 'nine', 'win'])
+})
+
+test('at the question the seconds run down to one in sight, below the button that is pressed if nobody does', () => {
+  const g = paper(), draw = on(g), told = [], guest = visit(1, table), play = player(kinds.sharpSaver, 1)
+  for (let n = 0; n < 9000 && guest.run.phase !== 'over'; n++) {
+    guest.step(guest.seen.phase === 'choice' ? { x: 640, y: 620, down: false } : play(guest.run)); const { scene } = guest; if (!scene.choice) continue
+    if (told.at(-1) !== scene.leaves) told.push(scene.leaves)
+    g.list.length = 0; draw(scene); const [image, x, y] = g.list.filter(([one]) => one.g).at(-1)
+    assert.equal(image.width, width(`IN ${scene.leaves}`) + 4); assert.ok(Math.abs(x + image.width / 2 - AT.stay.x / 4) <= 1 && y > (AT.stay.y + TUNE.size.button[1]) / 4, `${x} ${y}`)
+  }
+  assert.equal(guest.run.summary().met > 1, true); assert.deepEqual(told.slice(0, TUNE.choice), Array.from({ length: TUNE.choice }, (_, i) => TUNE.choice - i))
 })
 
 test('everything is drawn on whole pixels, or it smears', () => {

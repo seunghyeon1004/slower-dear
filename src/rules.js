@@ -64,7 +64,7 @@ export const TUNE = {
   // ---- seconds between the hands
   deal: 0.7, enter: 1.2, show: 1.4, ouch: 0,                     // the strike itself is a film of its own, and the rules wait for it
   warned: 25 / 12,     // the cards lie open for so long when you have lost your first hand: LAST WARNING stands as long as after a hit
-  choice: 7,           // no answer for so long: you have stood up
+  choice: 7,           // no answer for so long: you stay, and the next sister sits down
   ready: 0.3,          // a button cannot be hit earlier than this
   // ---- your hand
   pull: 2.05,          // the whole card at full speed, seconds
@@ -103,7 +103,7 @@ export const TUNE = {
   pause: [0.3, 1.1], honest: 1.5, tail: 0.2, // after you have the nine: a pause, her cheat or as long without one, and a little more
   lateTail: 0.5,       // the same when you got it at the last moment
   // ---- the two lessons
-  lesson: { away: 7, wait: 20, got: 1 }, // in both she counts the heap for so long, and no clock runs before you have the card in your hand, or until nobody seems to want it. So long after the nine is in the cards are shown: who has just done it right for the first time must not wonder what is wanted now. In the first one her card lies open
+  lesson: { away: 7, wait: 20, got: 1, show: 2.6 }, // in both she counts the heap for so long, and no clock runs before you have the card in your hand, or until nobody seems to want it. So long after the nine is in the cards are shown: who has just done it right for the first time must not wonder what is wanted now. In the first one her card lies open
   second: { back: 0.5, grave: true, tell: 14 / 12, stay: 42 / 12, jitter: 12 }, // she looks back when half the card is out, and it is always serious: she chews for so long, then her mouth goes still before your eyes, and there is time to let go. Nobody's hand is quite still for so long, and nobody learns to keep still from being struck for it
   pairs: [[2, 4], [1, 3], [3, 5], [2, 5], [3, 6], [1, 4]], // your card and hers in the two lessons: hers beats yours, the nine beats hers
   mine: [1, 6],        // your card, from and to: always less than nine
@@ -237,10 +237,10 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (s.phase === 'deal' || s.phase === 'enter') { if (s.pt > T[s.phase]) { go('play'); fresh = true } } // you were quicker than the cards: your hand is on them already
     else if (s.phase === 'ouch') { if (s.pt > T.ouch) s.strikes >= T.strikes ? finish('out') : again() }
     else if (s.phase === 'wrong') { if (s.act && s.pt > T.wrong.lost) { s.act = null; strike() } if (s.pt > (s.strikes < T.strikes ? T.wrong.warned : T.wrong.seconds)) s.strikes >= T.strikes ? finish('out') : again() }
-    else if (s.phase === 'show') { if (s.pt > (s.result === 'lose' && s.strikes < T.strikes ? T.warned : T.show)) s.beaten ? s.sis === Q4.length - 1 ? finish('all') : go('choice') : s.strikes >= T.strikes ? finish('out') : again() }
+    else if (s.phase === 'show') { if (s.pt > (s.result === 'lose' && s.strikes < T.strikes ? T.warned : s.lesson === 'first' ? T.lesson.show : T.show)) s.beaten ? s.sis === Q4.length - 1 ? finish('all') : go('choice') : s.strikes >= T.strikes ? finish('out') : again() }
     else if (s.phase === 'choice') {
-      if (s.pt > T.choice || (press && s.pt > T.ready && onButton(p, 'up'))) finish('up')
-      else if (press && s.pt > T.ready && onButton(p, 'stay')) nextSister() }
+      if (press && s.pt > T.ready && onButton(p, 'up')) finish('up')
+      else if (s.pt > T.choice || press && s.pt > T.ready && onButton(p, 'stay')) nextSister() }
   }
   function face() { // what her face shows now
     const L = s.look, playing = s.phase === 'play', chew = s.phase !== 'wrong' && (s.stare ? s.stare.chew : L.kind !== 'fake')

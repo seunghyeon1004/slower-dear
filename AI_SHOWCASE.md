@@ -377,3 +377,13 @@ Two things we only know in part. Upright, the picture is as wide as the phone an
 ## A head for one frame
 
 The agent who leads the work looked at our own film frame by frame and saw the second sister's whole head change for a sixtieth of a second, nearly every time she stopped laughing to look: she arrived a step before her stare began and stood there with her mouth shut, though she was still chewing, so now each sister's jaw begins to move when she arrives, and a test holds it for all four. Our strictest bots play by these drawings, so we played the visits of the last table under "One table again" once more: how many beat the queen is the same to the tenth, how many beat all four moved by 0.6 of 100 at most, and these numbers are corrected there.
+
+## The first person at the table
+
+Until now only bots had played. Then the person in our team sat down, and two things came out in a few minutes that no bot could have told us.
+
+"Only the first grandmother ever comes." After a sister is beaten the screen asks whether you stay or go home. Who did not answer for seven seconds was sent home, and nothing on the screen said so. The bots always answer. Now the seconds are counted on the screen, and who waits stays: the next sister sits down. While the question stands or a film runs, the table is not cleared either.
+
+"I pull the card, but I don't know why that wins." The cards showed tangerines to count and no numbers, and the end of a hand only said YOU WIN. A bot knows the rule before it sits down. Now every card has its number on it, also the nine under your finger, the end of a hand says 9 BEATS 4, and in the first lesson it stands there for more than a second longer.
+
+We played 1,500 visits with each of four bots, once from the first sister and once at the queen's table, before and after. All eight results are the same to the tenth.

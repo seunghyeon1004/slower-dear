@@ -72,10 +72,12 @@ export function stage(g, art) {
     thing(name, x, y + 5)
   }
 
+  // Its number stands on it: nobody counts tangerines while an old lady looks
+  function number(n, x, y) { g.fillStyle = '#fff2ce'; g.fillRect(x - 6, y - 1, 12, 18); write(g, String(n), x, y, '#c63c12') }
+  function card(n, [x, y], up) { thing(`card${n}`, x, y - up); number(n, x + 16, y - up + 13) }
   function cards(p) {
     if (['choice', 'enter', 'over'].includes(p.phase)) return                                // the round is over, the table is asked for something else
-    thing(`card${p.own}`, own[0], own[1] - (p.slap && p.beat === 5 ? 5 : 0))
-    if (p.hers) thing(`card${p.hers}`, hers[0], hers[1] - (p.slap && p.beat < 1 ? 6 : 0))
+    card(p.own, own, p.slap && p.beat === 5 ? 5 : 0); if (p.hers) card(p.hers, hers, p.slap && p.beat < 1 ? 6 : 0)
   }
 
   function shadows({ left, right, slide, shift }) {
@@ -90,7 +92,7 @@ export function stage(g, art) {
   }
   function table(p) {
     const { left, right } = p, out = p.lead < 0 ? p.out : Math.max(p.out, 4 + p.lead), { under, box, colour } = hands.dark
-    if (out) ours('nine', out - hands.nine)
+    if (out) { ours('nine', out - hands.nine); number(TUNE.nine, out - hands.nine + hands.sprites.nine[4] + 28, 148) }
     ours(hands.deck.includes(left) ? 'deck' : 'deck_clean')                                 // the shade of the left hand is drawn on the deck, and goes with it
     if (hands.next.includes(left)) thing(things.fruit[0], ...next); else if (p.roll >= 0) rolling(p.roll)
     if (out && under.includes(right)) { g.fillStyle = colour; g.fillRect(...box) }           // no nine between thumb and finger of a flat hand
@@ -154,6 +156,7 @@ export function stage(g, art) {
     if (p.choice) {
       if (p.bare) fingers(p)
       plaque(AT.stay, 'STAY', `${p.pile * 2} OR 0`, onButton(p.choice, 'stay')); plaque(AT.up, 'GO HOME', `KEEP ${p.pile}`, onButton(p.choice, 'up'))
+      plate(`IN ${p.leaves}`, grid(AT.stay).y + 28, '#fff2ce', grid(AT.stay).x)             // who does not answer stays, and may see it coming
     }
     if (p.tap) tap(p.tap)
     if (p.word) words(p.word, place(p))

@@ -57,7 +57,7 @@ let was = { x: 0, y: 0, down: false }, typing = false
 function step(by) {
   steps++
   const i = by ?? hand.read(guest?.seen, set.hold), press = by ? by.down && !was.down : i.press
-  still = press || i.down || i.flick || i.x !== was.x || i.y !== was.y ? 0 : still + 1
+  still = press || i.down || i.flick || i.x !== was.x || i.y !== was.y || guest?.film || ['choice', 'enter'].includes(guest?.seen.phase) ? 0 : still + 1 // the question answers itself, and nobody has to touch anything while a film runs
   was = i; typing = !!i.keys
   if (!guest) {
     reel.step()

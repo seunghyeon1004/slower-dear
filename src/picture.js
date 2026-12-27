@@ -65,6 +65,8 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
     return !known.has('pull') && v.card < HALF ? 'pull' : again || v.lesson === 'second' ? 'again' : ''    // the second hand of cards is there to do the same once more
   }
 
+  // Which card has won, in numbers: without it one has pulled a card and does not know what for
+  const why = (v, beat) => v.phase === 'show' && beat > 5 && v.result !== 'tie' ? [[`${Math.max(v.mine, v.hers)} BEATS ${Math.min(v.mine, v.hers)}`, 160, 8, v.result === 'win']] : []
   const lost = v => v.strikes > 1 ? 'OUT!' : 'LAST WARNING'
   function word(v, lesson) {
     if (v.phase !== 'show' && v.phase !== 'wrong') return words[lesson] ?? ''
@@ -100,14 +102,14 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
     const { draw, peels } = her.step(v), beat = beats(v.pt), open = v.phase === 'show' || v.phase === 'choice', ours = mine.step(v, pointer, events); lesson = hint(v, draw)
     const lead = ['pull', 'again'].includes(lesson) && !v.held ? shown(Math.floor(demo++ / BEAT), { hold, calm }) : null; if (!lead) demo = 0
     return {
-      ...face(name, draw), peels, hit: -1, over: [], bare: false, film: '', lines: [], say: vow && v.ashamed && v.phase === 'play' && SHAME[name] || [], phase: v.phase, beat,
+      ...face(name, draw), peels, hit: -1, over: [], bare: false, film: '', lines: [], say: vow && v.ashamed && v.phase === 'play' && SHAME[name] || why(v, beat), phase: v.phase, beat,
       ...ours,
       pile: told.pile, heap: told.heap, moving: due > 0 && due < 0.5 && v.pile !== told.pile ? { from: v.pile < told.pile ? 'pile' : 'heap', beat: 6 - beats(due) } : null,
       own: open && (v.phase === 'choice' || beat > 5) ? v.mine : own, hers: v.hers, slap: v.phase === 'show' && (beat < 1 || beat === 5),
       word: word(v, lesson), lesson, shows: !!lead,
       lead: lead && !hands.feel.right.some(([n]) => n === ours.right) ? lead.out : -1,         // under our own hand the nine never moves by itself, or one learns to wait for it
       tap: lead ? lead.gone ? null : { at: 'pull', keys: !!pointer.keys, down: lead.down, x: lead.x, y: lead.y } : lesson === 'flick' || lesson === 'accuse' ? { at: lesson, keys: !!pointer.keys, down: !calm && beats(v.t) % 6 < 2 } : null,
-      choice: v.phase === 'choice' ? pointer : null, ...card(v, pointer),
+      choice: v.phase === 'choice' ? pointer : null, leaves: Math.max(1, Math.ceil(TUNE.choice - v.pt)), ...card(v, pointer),   // leaves: seconds until no answer is an answer too
     }
   }
 

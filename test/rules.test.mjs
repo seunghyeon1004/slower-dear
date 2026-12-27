@@ -195,9 +195,9 @@ test('no pile, no flick, and the champion and the queen look only once', () => {
 })
 test('a click on the pile flicks, but not while the card is in the hand', () => { const s = create(1, { from: 1 }); s.step(idle); s.step({ ...AT.pile, down: true }); assert.equal(s.n.flicks, 1)
   const h = create(1, { from: 1 }); h.step({ ...AT.card, down: false }); h.step({ ...AT.card, down: true }); for (let i = 1; i <= 30; i++) h.step({ x: AT.card.x + (AT.pile.x - AT.card.x) * i / 30, y: 600, down: true }); assert.equal(h.n.flicks, 0) })
-test('standing up keeps the pile, and so does saying nothing. Losing twice leaves nothing', () => {
+test('standing up keeps the pile, and who says nothing stays. Losing twice leaves nothing', () => {
   for (let i = 1; i <= 60; i++) { const a = run(kinds.reader, i); assert.equal(a.score, a.pile); if (a.end === 'out') assert.equal(a.score, 0); else assert.ok(a.score > 0) }
-  const p = bot('sharp', 3), { s } = watch(3, q => q.phase === 'choice' ? idle : p(q)); assert.equal(s.end, 'up'); assert.equal(s.score, TUNE.base)
+  const p = bot('sharp', 3), { s } = watch(3, q => q.phase === 'choice' ? idle : p(q)); assert.ok(s.road.length > 1 && s.road[0].beat); assert.notEqual(s.end, 'up')
 })
 test('the picture gets everything in range, and is never told that a look is a lie', () => {
   let lies = 0; for (let i = 1; i <= 30; i++) watch(i, bot('saver', i), { from: 2 }, s => { const v = view(s); for (const k of ['card', 'doubt', 'eaten', 'reach']) assert.ok(v[k] >= 0 && v[k] <= 1, `${k} ${v[k]}`)
