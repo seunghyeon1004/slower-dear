@@ -264,3 +264,29 @@ Those are the numbers without her three seconds of shame. With them, and with a 
 | novice | 7.1 | 7.5 |
 
 Looking is worth more than before, and guessing is not. The flick brings the reader 4 of 100 now in beating all four (23.8 without it, 27.6 with it), and the novice less than one (2.6 and 3.3). Here too the test for beating all four fails, at 27 of 100 where it allows 26, and waits for a decision.
+
+## A shorter way, not a longer movement
+
+That repair did not last the day. Our animation agent had found the same fault and had the better answer: leave the movement as long as it was and shorten the way. When her hand goes in the middle of a stare, her arm comes down and her head turns in two drawings, three with the champion, instead of up to seven. All of them are drawings we had. So every real movement of a sister is equally long again, and its length tells you nothing. The sound does not have to wait any more either and starts with the movement, as it did before.
+
+The test stayed and asks for the same thing: from every look in which a movement can begin, three drawings at least. The shortest we measured are 3.4 for the queen's card and 4.6 for the champion's empty lap.
+
+The same agent wanted the clean hand to stand longer when you accuse a sister wrongly, eight drawings instead of four, because that one picture has to explain why your tangerines go. If you point while her head still turns, there are seven at least. When we took the line for that case out to see whether a test would notice, none did as long as she came out of a stare. Now guests who pull the card are in that test too, and it fails without the line.
+
+Measured again over 6,000 visits: the sharp bot beats the queen in 25.4 of 100, the reader in 21.5, the novice in 6.5. That is close to what it was before all this, only that now everybody can see her cheat. The test for beating all four still fails, with 25 of 100 where 24 are allowed.
+
+The code was changed through the IDE, and its lint found two calls with the wrong arguments in the new test. Then the IDE stopped at a question of its own: whether to load this diary again from the disk. We do not answer windows on its screen, so this section was written without it.
+
+And with her three seconds of shame and the scratch in every hand she cheats in, again 6,000 visits for each bot. The first column is from before anybody saw the fault:
+
+| beats the queen, of 100 visits | before | now |
+|---|---|---|
+| sharp bot | 38.5 | 43.7 |
+| never points | 26.8 | 27.2 |
+| points at everything | 19.6 | 19.4 |
+| points at the second movement only | 30.4 | 30.7 |
+| points a fifth of a second after a second movement begins | 25.2 | 25.6 |
+| reader | 27.6 | 31.4 |
+| novice | 7.1 | 7.2 |
+
+So the repair helps those who look, and nobody else. The flick brings the reader 4 of 100 in beating all four (22.2 without it, 25.9 with it) and the novice less than one (2.9 and 3.3). The test for beating all four fails here as well, at 26.3 of 100 where it allows 26, and nobody has decided about it yet.
