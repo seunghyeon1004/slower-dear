@@ -56,7 +56,7 @@ export const TUNE = {
   cap: 60,             // the heap holds no more
   price: [0.15, 0.3, 0.5], // part of your pile that the first, second, third flick at one sister costs, at least one tangerine
   calm: 0.5,           // part of her doubt that is left after a flick
-  wrong: { eyes: 4 / 12, joy: 14 / 12, lost: 18 / 12, seconds: 2 }, // you pointed at an honest hand. First you see that it was one, then she looks at you, then she laughs, then your tangerines go. In seconds, so many drawings
+  wrong: { eyes: 4 / 12, joy: 14 / 12, lost: 18 / 12, seconds: 2, warned: 33 / 12 }, // you pointed at an honest hand. First you see that it was one, then she looks at you, then she laughs, then your tangerines go. In seconds, so many drawings. warned: all of it when it was the first hand you lost
   strikes: 2,          // lost hands until you are out
   // ---- seconds between the hands
   deal: 0.7, enter: 1.2, show: 1.4, ouch: 0,                     // the strike itself is a film of its own, and the rules wait for it
@@ -228,7 +228,7 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
     if (playing) { play(down, press, p); return face() }
     if (s.phase === 'deal' || s.phase === 'enter') { if (s.pt > T[s.phase]) { go('play'); eager = down && onCard(p) } } // you were quicker than the cards: your hand is on them already
     else if (s.phase === 'ouch') { if (s.pt > T.ouch) s.strikes >= T.strikes ? finish('out') : again() }
-    else if (s.phase === 'wrong') { if (s.act && s.pt > T.wrong.lost) { s.act = null; strike() } if (s.pt > T.wrong.seconds) s.strikes >= T.strikes ? finish('out') : again() }
+    else if (s.phase === 'wrong') { if (s.act && s.pt > T.wrong.lost) { s.act = null; strike() } if (s.pt > (s.strikes < T.strikes ? T.wrong.warned : T.wrong.seconds)) s.strikes >= T.strikes ? finish('out') : again() }
     else if (s.phase === 'show') { if (s.pt > (s.result === 'lose' && s.strikes < T.strikes ? T.warned : T.show)) s.beaten ? s.sis === Q4.length - 1 ? finish('all') : go('choice') : s.strikes >= T.strikes ? finish('out') : again() }
     else if (s.phase === 'choice') {
       if (s.pt > T.choice || (press && s.pt > T.ready && onButton(p, 'up'))) finish('up')

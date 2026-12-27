@@ -141,7 +141,7 @@ test('the champion always cheats before a round is over, unless you lose it firs
 })
 
 test('you point at an honest hand: she holds it out clean, looks at you, laughs, and then your tangerines go', () => {
-  const beat = s => Math.round(s * 12), { eyes, joy, lost, seconds } = TUNE.wrong; let seen = 0
+  const beat = s => Math.round(s * 12), { eyes, joy, lost, seconds, warned } = TUNE.wrong; let seen = 0
   for (let seed = 1; seed <= 60; seed++) { let film = null
     run({ ...kinds.sleeve, stand: never }, seed, { ...table, each: (p, s, v, guest) => {
       if (guest.film) return
@@ -149,7 +149,7 @@ test('you point at an honest hand: she holds it out clean, looks at you, laughs,
       (film ??= []).push({ name: p.name, draw: p.draw, word: p.word, moving: p.moving, pile: p.pile }) } }) }
   function check(film, book) {
     const at = n => film[Math.min(film.length - 1, n * BEAT + 2)], clean = book.cheat.rub.map(([n]) => n + '_clean'), back = [...book.back.map(([n]) => n), ...book.stops.map(s => s.at)]
-    seen++; assert.ok(Math.abs(film.length - beat(seconds) * BEAT) <= 2, `${film.length} steps`)
+    seen++; assert.ok(Math.abs(film.length - beat(film.some(({ word }) => word === 'LAST WARNING') ? warned : seconds) * BEAT) <= 2, `${film.length} steps`)
     for (let n = 1; n < beat(eyes); n++) assert.ok(clean.includes(at(n).draw), `${film[0].name}, drawing ${n}: ${at(n).draw}`)
     for (let n = beat(eyes) + 1; n < beat(joy); n++) { assert.ok(back.includes(at(n).draw), `${film[0].name}, drawing ${n}: ${at(n).draw}`); assert.equal(at(n).word, '') }
     assert.equal(at(beat(joy)).draw, book.joy[0][0]); assert.ok(['SHE WINS', 'LAST WARNING', 'OUT!'].includes(at(beat(joy)).word))

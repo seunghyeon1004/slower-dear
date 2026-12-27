@@ -120,7 +120,7 @@ test('who only does what the screen says, slowly, wins both lessons, and every w
     }
     assert.deepEqual(won, ['win', 'win'], `seed ${seed} hold ${hold}`)
     const told = spans.filter(({ text }) => text), at = text => told.find(span => span.text === text)
-    assert.deepEqual(told.map(({ text }) => text), ['HIGH CARD WINS', PULL, 'YOU WIN', 'NEVER WATCH YOUR OWN HAND.', 'WATCH HER MOUTH', 'hand', STILL, LET, 'SAFE', 'hand'], `seed ${seed} hold ${hold}`)
+    assert.deepEqual(told.map(({ text }) => text), ['HIGH CARD WINS', PULL, 'YOU WIN', 'NEVER WATCH YOUR OWN HAND.', 'WATCH HER MOUTH', 'IT STOPS? LET GO!', 'hand', STILL, LET, 'SAFE', 'hand'], `seed ${seed} hold ${hold}`)
     assert.ok(at(STILL).steps >= 14 * BEAT && at('SAFE').steps === 10 * BEAT, `seed ${seed}: ${JSON.stringify(told)}`)
     assert.ok(spans[spans.indexOf(at(STILL)) + 1] === at(LET) && shut === 6 * BEAT, `seed ${seed}: when her mouth stops, nothing else changes for six twelfths, not ${shut} steps`)
   }
@@ -154,7 +154,7 @@ test('her mouth stops before LET GO! comes, by six twelfths in the hand that tea
   assert.ok(counts.second > 300 && counts.later > 50, JSON.stringify(counts))
 })
 
-test('LAST WARNING stands for fourteen twelfths, after a hit and after a lower card, and OUT! for nine after a hit', () => {
+test('LAST WARNING stands for fourteen twelfths, after a hit, a lower card and an innocent hand, and OUT! for nine after a hit', () => {
   const seen = new Set()
   for (let seed = 1; seed <= 30; seed++) for (const from of [0, 1, 2, 3]) {
     let word = '', steps = 0
@@ -167,6 +167,10 @@ test('LAST WARNING stands for fourteen twelfths, after a hit and after a lower c
   for (let seed = 1; seed <= 60; seed++) { // who never cheats loses by the cards alone
     let steps = 0, all = 0; run({ ...kinds.honest, stand: never }, seed, { ...table, each: (p, s, v) => { if (v.phase === 'show' && p.word === 'LAST WARNING') steps++; else if (steps) { assert.ok(Math.abs(steps - 14 * BEAT) <= 1, `seed ${seed}: ${steps} steps`); steps = 0; all++ } } }); assert.equal(all, 1, `seed ${seed}`)
   }
+  let blamed = 0; for (let seed = 1; seed <= 60; seed++) { // and who points at every hand soon points at an innocent one
+    let steps = 0; run({ ...kinds.blind, stand: never }, seed, { ...table, from: 2, each: (p, s, v) => { if (v.phase === 'wrong' && p.word === 'LAST WARNING') steps++; else if (steps) { assert.ok(Math.abs(steps - 14 * BEAT) <= 1, `seed ${seed}: ${steps} steps`); steps = 0; blamed++ } } })
+  }
+  assert.ok(blamed > 20, `${blamed}`)
   for (const what of ['tiny LAST WARNING', ...['laugh', 'champion', 'queen'].flatMap(name => [`${name} LAST WARNING`, `${name} OUT!`])]) assert.ok(seen.has(what), what)   // tiny alone hardly ever throws anybody out
 })
 
@@ -178,19 +182,19 @@ test('before the second hand she shows what to watch: she looks at you, chews, a
     while (guest.run.hand < 1 || !guest.film) { i = person(); guest.step(i) }
     while (guest.film) { const { draw, say } = guest.scene, line = [draw, say.map(([text]) => text).join(' ')]; if (`${shots.at(-1)?.[0]}` !== `${line}`) shots.push([line, 0]); shots.at(-1)[1]++; guest.step({ ...i, down: false }) }
     const [first, ...rest] = shots.map(([[draw, say], steps]) => [draw, say, steps / BEAT]); assert.equal(first[1], 'NEVER WATCH YOUR OWN HAND.'); assert.ok(Math.abs(first[2] - 24) < 0.5)
-    const chews = rest.slice(1, -2), last = rest.at(-2)
-    assert.deepEqual([rest[0], rest.at(-1)], [[way, 'WATCH HER MOUTH', 2], [way, '', 2]])
+    const chews = rest.slice(1, -3), last = rest.at(-3)
+    assert.deepEqual([rest[0], ...rest.slice(-2)], [[way, 'WATCH HER MOUTH', 2], [at, 'IT STOPS? LET GO!', 14], [way, '', 2]])
     assert.ok(chews.every(([draw, say, long], n) => draw === (n % 2 ? at : chew) && say === 'WATCH HER MOUTH' && long === bite), JSON.stringify(chews))
-    assert.equal(last[0], at); assert.equal(last[2], calm ? 8 : 9); assert.equal([...chews, last].reduce((sum, [, , long]) => sum + long, 0), 22)
+    assert.equal(last[0], at); assert.equal(last[2], calm ? 4 : 5); assert.equal([...chews, last].reduce((sum, [, , long]) => sum + long, 0), 18)
   }
 })
 
 // Whoever presses at once and all the time: when does each sentence give way?
-test('the first sentence before the second hand can be pressed away after one second, the second only when her mouth has been still for half of its time', () => {
+test('the first sentence before the second hand can be pressed away after one second, the second only when one has had time to read what her still mouth means', () => {
   const guest = visit(5, table), person = pupil(5, () => guest.scene); let i = { x: 900, y: 700, down: false }, n = 0; guest.step(i); const said = {}
   while (guest.run.hand < 1 || !guest.film) { i = person(); guest.step(i) }
   while (guest.film) { const text = guest.scene.say.map(([line]) => line).join(' '); said[text] = (said[text] ?? 0) + 1; guest.step({ x: 900, y: 500, down: n++ % 2 === 0 }) }
-  assert.ok(Math.abs(said['NEVER WATCH YOUR OWN HAND.'] - 12 * BEAT) <= 2 && Math.abs(said['WATCH HER MOUTH'] - 20 * BEAT) <= 2 && said[''] <= 2 * BEAT, JSON.stringify(said))
+  assert.ok(Math.abs(said['NEVER WATCH YOUR OWN HAND.'] - 12 * BEAT) <= 2 && Math.abs(said['WATCH HER MOUTH'] - 20 * BEAT) <= 2 && Math.abs(said['IT STOPS? LET GO!'] - 4 * BEAT) <= 2 && said[''] <= 2 * BEAT, JSON.stringify(said))
 })
 
 test('one sentence before the first hand: two seconds, and a press is enough after one', () => {

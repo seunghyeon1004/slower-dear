@@ -194,3 +194,11 @@ The slow beginner of the bots still wins both lessons, 1,000 times out of 1,000,
 ## Pointing without looking
 
 The bot that points at the sisters all the time turned out to be a poor witness for one more question: does it pay to look what a hand holds before one accuses it? A better one is as quick as our best reader and points at every movement of a hand. On the whole road it beats all four in fewer than 1 of 100 visits, where the one who looks does so in 22, and it beats the queen in 2 against 25. With the champion the answer was less clear than we had thought. Played by the rules alone it beat her in 45 of 100 visits, but with the films in between, as a guest plays it, in 70, against 99. The film gives the hand time to come back to the card, and with two hands to lose, luck is enough. Counted by those who lose no hand to her, it is 46 against 90. The test now asks all of this, and it fails when her empty movements are taken out of the rules. Found with bots outside the IDE.
+
+## A second of nothing, and what a still mouth means
+
+Two more readers watched her mouth now, and did not know what was to happen there. So the second card goes on: four drawings after her last bite the words change to IT STOPS? LET GO!, and they can be pressed away only when they have stood for four drawings. LAST WARNING now stands for fourteen drawings in the third case too, when one has accused an innocent hand. Two tests had the old length in them and failed, as they should, and have the new one now.
+
+The sound director measured our film of the opening and heard nothing for a second after the title had fallen: the first of the two music files had an empty second at its end, so the tune came late and stayed late against the picture. The file was corrected and packed again, without a change in the code. `test/test_sounds.py` now decodes both files and looks at the place where they meet. It fails for the old file and passes for the new one. One drawing of the opening was repaired as well: our right hand had only four fingers in it.
+
+The slow beginner still wins both lessons, 1,000 times out of 1,000, now in 27 seconds. The new files were copied into the project and then checked by the IDE's lint, no warning.

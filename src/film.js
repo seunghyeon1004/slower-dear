@@ -7,8 +7,9 @@ import { finger } from './letters.js'
 const NAMES = TUNE.sisters.name, TWELFTH = BEAT * DT
 
 /**
- * @typedef {{ hold: number, act: string, who?: string, draw?: string, hit?: number, over: [string, number, number][], say?: [string, number, number][], firm?: boolean }} Shot
- *   hold: twelfths. act: what it is for. who, draw, hit: a sister at the table, her drawing (none: the one that is up), twelfths since her stick hit. over: pieces laid over it, and where. say: words, their middle and their top. firm: not to be pressed away
+ * @typedef {[string, number, number, boolean?]} Line   words, their middle and their top, and whether they are bright
+ * @typedef {{ hold: number, act: string, who?: string, draw?: string, hit?: number, over: [string, number, number][], say?: Line[], firm?: boolean }} Shot
+ *   hold: twelfths. act: what it is for. who, draw, hit: a sister at the table, her drawing (none: the one that is up), twelfths since her stick hit. over: pieces laid over it, and where. firm: not to be pressed away
  * @typedef {{ shots: Shot[], cues: Object[], beds: Object<string, number[][]>, free?: number, marks?: number[], final?: boolean, slow?: Shot[] }} Film
  *   cues, beds: as in play.json, seconds from the first drawing. A press from `free` on jumps to the next of `marks`, in twelfths. slow: its shots for reduced motion, where leaving some out would not do
  */
@@ -44,18 +45,18 @@ const linger = (film, more) => film && { ...film, shots: film.shots.map((shot, i
 /** @type {function(any, number, ...number): any} the film, and where a press leads */
 const press = (film, free, ...marks) => film && { ...film, free, marks: [...marks, long(film.shots)] }
 
-// Over the first table, before the first hand and before the second: two seconds for each sentence, and nobody presses it away unread.
-// The last one is shown as well: she looks at you, chews, and her mouth goes still, as it will in the hand. bite: twelfths that it stays open or shut
-const teach = (hold, /** @type {[string, number, number][]} */ say, draw, firm) => ({ hold, act: 'advice', who: NAMES[0], draw, over: [], say, firm })
-const CHEWS = 14, WATCH = /** @type {[string, number, number][]} */ ([['WATCH', 240, 66], ['HER MOUTH', 262, 86]])
+// Over the first table, before the first hand and before the second: time for each sentence, and nobody presses it away unread.
+// The last one is shown as well: she looks at you, chews, and her mouth goes still, as it will in the hand. Only then do the words say what that means. bite: twelfths that it stays open or shut
+const teach = (hold, /** @type {Line[]} */ say, draw, firm) => ({ hold, act: 'advice', who: NAMES[0], draw, over: [], say, firm })
+const CHEWS = 14, /** @type {Line[]} */ WATCH = [['WATCH', 240, 66], ['HER MOUTH', 262, 86]], /** @type {Line[]} */ STILL = [['IT STOPS?', 262, 66], ['LET GO!', 250, 86, true]]
 const mouth = bite => [
   teach(24, [['NEVER WATCH', 160, 8], ['YOUR OWN HAND.', 160, 28]]),
-  teach(2, WATCH, '13', true), ...Array.from({ length: CHEWS / bite }, (_, i) => teach(bite, WATCH, i % 2 ? '12' : '12_chew', true)), teach(4, WATCH, '12', true), teach(4, WATCH, '12'),
+  teach(2, WATCH, '13', true), ...Array.from({ length: CHEWS / bite }, (_, i) => teach(bite, WATCH, i % 2 ? '12' : '12_chew', true)), teach(4, WATCH, '12', true), teach(4, STILL, '12', true), teach(10, STILL, '12'),
   teach(2, [], '13'),
 ]
 const ADVICE = [
   press({ shots: [teach(24, [['HIGH CARD', 262, 86], ['WINS', 240, 106]])], cues: [], beds: { steam: [[0, 2]] } }, 12),
-  press({ shots: mouth(1), slow: mouth(2), cues: [], beds: { steam: [[0, 50 * TWELFTH]], chew: [[26 * TWELFTH, 40 * TWELFTH]] } }, 12, 24, 48),
+  press({ shots: mouth(1), slow: mouth(2), cues: [], beds: { steam: [[0, 60 * TWELFTH]], chew: [[26 * TWELFTH, 40 * TWELFTH]] } }, 12, 24, 58),
 ]
 
 /**
