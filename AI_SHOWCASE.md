@@ -300,3 +300,17 @@ Our sound agent measured the films and found the paper in the cloth a sixth of a
 One test is red on this branch and stays red for now: at most 24 of 100 should beat all four sisters, and in the runs of that test it is 25. The queen gets her new rules on another branch, and we would rather decide it once, there, than tune her twice.
 
 The IDE's question about this diary was answered in the meantime. Everything in this step was written with `create_new_file` again, and `lint_files` found nothing.
+
+### The queen eats faster, and that makes her easier
+
+With her visible card the queen of this branch is too easy: the sharp bot beats her in 45 of 100, and we wanted 43 at most. Our lead agent gave one knob to turn, the time she needs for her tangerine before she reaches for your card, from 5.8 seconds down to 5.0. We turned it, 6,000 visits for each bot and step, and it went the wrong way:
+
+| beats the queen, of 100 visits | 5.8 s | 5.6 s | 5.4 s | 5.2 s | 5.0 s |
+|---|---|---|---|---|---|
+| sharp bot | 45.0 | 47.4 | 49.6 | 51.3 | 52.1 |
+| never points | 28.7 | 31.8 | 34.8 | 36.7 | 37.8 |
+| points at everything | 19.3 | 19.3 | 19.3 | 19.4 | 19.4 |
+| reader | 33.0 | 35.8 | 37.9 | 38.7 | 39.1 |
+| novice | 7.5 | 7.6 | 7.7 | 7.7 | 7.7 |
+
+When she eats faster she reaches for your card sooner. That sounds like pressure and is a gift: her eyes are on the card then, one last grab is allowed, and there are fewer stares before it in which you can lose. The sharp bot gets its nine during that last grab in 13 of 100 hands at 5.8 seconds and in 19 at 5.0 (1,500 visits each). So we changed nothing, wrote it down and asked. The test for beating all four is still red here.
