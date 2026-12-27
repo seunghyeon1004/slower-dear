@@ -15,7 +15,7 @@
 //   freeze  { how }                  a stare has ended without a catch: held, let (you let go), flick
 //   flick   { n, seconds }           n tangerines leave your pile, her eyes follow for so long (0: she ignores it)
 //   landing { n, heap }              they are in the heap, at screen right, where her eyes have gone
-//   act     { hand, kind, real }     a hand of hers moves: a cheat of kind 1 or 2, or only a scratch (kind 0)
+//   act     { hand, kind, real, turn }  a hand of hers moves: a cheat of kind 1 or 2, or only a scratch (kind 0). turn: seconds until her head is turned away and her arm goes
 //   cheated { hand }                 she has done it, and nobody said a word
 //   found   { hand, won }            you have found her out     late: she has done it, but you pointed too late, and nothing happens
 //   wrong   { hand }                 you pointed at an honest hand: she shows it to you, and the hand of cards is lost
