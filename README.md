@@ -61,7 +61,7 @@ If a visitor walks off in the middle of a game, the table clears itself after tw
 
 The game is plain ES modules on one canvas of 320 x 180 pixels. It has no engine and no dependencies, and nothing leaves your browser. It runs from any web server, also in a sub-folder. In our test runs Chromium, Firefox and WebKit drew the same pixels. We have not tried it on a real iPhone or on Windows yet.
 
-We changed the source through the MCP server of IntelliJ IDEA and ran its lint after every step. The part that helped most is an inspection we wrote ourselves, `inspections/PureStaysPure.inspection.kts`. Our bots play thousands of games through the same rules and pictures as you do. Their results only count if those files stay pure, which means that they never touch the page, a clock or chance. The IDE now marks every line that does.
+We are one person and a small crew of AI agents. Claude Code wrote the code and worked through the MCP server of IntelliJ IDEA, with the IDE's lint after every step. The part that helped most is an inspection we wrote ourselves, `inspections/PureStaysPure.inspection.kts`. Our bots play thousands of games through the same rules and pictures as you do. Their results only count if those files stay pure, which means that they never touch the page, a clock or chance. The IDE now marks every line that does.
 
 Node's coverage showed us what no test had ever reached. The biggest hole was "hold to play", a whole way of playing whose words no test had seen.
 

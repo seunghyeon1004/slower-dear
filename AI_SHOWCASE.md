@@ -2,6 +2,8 @@
 
 **This diary gives away how the game ends. Play first, it takes two minutes.**
 
+Who "we" are: one person in Korea, who decides, and a small crew of AI agents. Claude Code wrote the code. One agent directs the animation, another one the sound. The readers and judges in this diary are language models that had never seen the game and were shown pictures from our films. The players, visitors and newcomers in it are bots. No human guest has played the game yet.
+
 A diary, kept while working. Newest entry last. It says what was done in the IDE and what was not.
 
 ## Before the IDE (26 December 2026)
@@ -30,7 +32,7 @@ Outside JetBrains tools: a grey prototype of the rules in a plain page, played b
 
 ## 26 December 2026, the booth
 - A second window shows today's ranking, and the people at the booth have keys for a clean table, sound, hold-to-play and reduced motion. The files were written with `create_new_file`, and `lint_files` found nothing in them. While writing the second window it turned out that it scaled its canvas and loaded its drawings with a copy of the code of the first, so both now use `src/screen.js`.
-- Two hundred visitors were played one after the other in the real page, three hours of play in half a minute: no error, and the memory stayed level. The count of page elements crept up, because every number that was ever written was kept as a small picture. That store now empties itself; a second round of six hundred visitors showed it doing so. Measured with a script, not with the IDE.
+- Two hundred visits were played by bots, one after the other in the real page, three hours of play in half a minute: no error, and the memory stayed level. The count of page elements crept up, because every number that was ever written was kept as a small picture. That store now empties itself; a second round of six hundred visits showed it doing so. Measured with a script, not with the IDE.
 - The sounds of the story scenes had been delivered and copied, but no film played them: the pack script read only one of two lists. A test that no film may be silent failed first and passes now. The files were changed with `create_new_file`; the mistake was found by looking at the list of new files before the commit, not by a tool of the IDE.
 
 ## 27 December 2026, a new place for every card
@@ -70,7 +72,7 @@ The rule alone was not enough: the bot that points blindly still won more often 
 
 All 88 drawings of our hands are in the game, chosen by `src/acting.js` from the table in `tools/acting.json`; the packer (`tools/hands.py`) puts them on one sheet and makes the shadows. The two large pictures of the blow and the one of standing up are built from three layers each. All files were written with `create_new_file` and checked with `lint_files`, which found one unresolved name in a test.
 
-Photographing every drawing the first time the real page shows it found four mistakes that no test had seen: at the blow the nine vanished one step too early, in a lost show it stuck out by one pixel, the hands were missing at the choice between staying and standing up, and the arrow of the first lesson was half hidden. The first two have a test now. 120 visitors one after the other: no message in the console, 2.7 MB of memory.
+Photographing every drawing the first time the real page shows it found four mistakes that no test had seen: at the blow the nine vanished one step too early, in a lost show it stuck out by one pixel, the hands were missing at the choice between staying and standing up, and the arrow of the first lesson was half hidden. The first two have a test now. 120 visits of bots, one after the other: no message in the console, 2.7 MB of memory.
 
 ## She smiles, and she reaches in behind our arms
 
@@ -78,14 +80,14 @@ The won ending closes with two new pictures of the queen in place of her portrai
 
 ## Her first trick breaks off a stare
 
-Most newcomers never saw the third sister cheat, because she was busy staring at them. So the first trick of a run no longer waits for the end of a stare. The hand that sat still keeps its card, its tangerines and its chance.
+Most of the bots that play like newcomers never saw the third sister cheat, because she was busy staring at them. So the first trick of a run no longer waits for the end of a stare. The hand that sat still keeps its card, its tangerines and its chance.
 
 The first note here said the idea had no effect. That was wrong: it had been read from the wrong column of the table, the one for all rounds and not the one for the first. Then the conditions for taking the idea were written down, and bots that see only the picture played with seeds nobody had used, without the rule and with it. In 100 runs:
 
 | | 1200 runs each | 6000 runs each |
 |---|---|---|
-| newcomers who see the trick in the first round with her | 47.6, then 60.8 | 46.7, then 61.2 |
-| newcomers who meet the last sister | 29.0, then 31.5 | 28.6, then 31.4 |
+| bots like newcomers who see the trick in the first round with her | 47.6, then 60.8 | 46.7, then 61.2 |
+| bots like newcomers who meet the last sister | 29.0, then 31.5 | 28.6, then 31.4 |
 | all four beaten, by who reads her | 12.5, then 12.2 | 15.1, then 14.7 |
 | all four beaten, by who reads her and flicks | 20.2, then 20.1 | 20.1, then 19.6 |
 | all four beaten, by who only points at hands | 10.8, then 10.1 | 9.7, then 10.1 |
@@ -115,11 +117,11 @@ A hand had once been packed without the lines that belong to it, and nobody noti
 
 ## The ending gets a question
 
-Three readers who knew nothing of the game all stumbled over the same place: a hand puts a nine under our deck, for less than a second, and nobody was sure why. Now four hands do it, one after the other, and before that she asks who gave you the nines. Only whoever reached her and has cheated is asked. The tests came first: the words for no cheat, one and more, how long each pair of lines stands, the holds of the new drawings, and the short ending as it was.
+Three AI readers who knew nothing of the game all stumbled over the same place: a hand puts a nine under our deck, for less than a second, and nobody was sure why. Now four hands do it, one after the other, and before that she asks who gave you the nines. Only whoever reached her and has cheated is asked. The tests came first: the words for no cheat, one and more, how long each pair of lines stands, the holds of the new drawings, and the short ending as it was.
 
 A film of it showed what no test had: the result was cut off after two thirds. The page clears the table when no hand has moved for twenty seconds, and the longer ending had grown past that. Nobody has to move a hand at the end, and the end does end by itself, so the clock now runs only while there is something to play. In the real page, with hands that do not move, the result stands its full six seconds, and a table left in the middle of a hand is still cleared after twenty.
 
-The question also had four and a half seconds of near silence around it, which could be taken for a fault. Now one hears the steam and the pot while she looks at you, until the film begins. A new test runs `src/sound.js` on a machine that makes no sound and only remembers what was started and stopped: it plays through every kind of ending and looks at which sounds are on. The sound director found that the steam had been far too quiet everywhere, because its file is recorded softer than all the others; the number lies in his `play.json`, so nothing in the code had to change for it. `lint_files` found one argument in the new test whose type did not fit; no warning is left.
+The question also had four and a half seconds of near silence around it, which could be taken for a fault. Now one hears the steam and the pot while she looks at you, until the film begins. A new test runs `src/sound.js` on a machine that makes no sound and only remembers what was started and stopped: it plays through every kind of ending and looks at which sounds are on. The sound director found that the steam had been far too quiet everywhere, because its file is recorded softer than all the others; the number lies in the director's `play.json`, so nothing in the code had to change for it. `lint_files` found one argument in the new test whose type did not fit; no warning is left.
 
 ## Whose shoes
 
@@ -147,7 +149,7 @@ The most useful find was that one can give the IDE a rule of one's own. Seven fi
 
 ## The first twenty seconds
 
-Three judges who had never seen the game looked at our film. All of them stumbled at the start: nobody says that the high card wins, and whoever is thrown out leaves with nothing. So the cord swings now and a small hand pulls at it, HIGH CARD WINS stands beside the open cards, the small hand shows the pull, and the second hand of cards teaches three words in order: DON'T MOVE, LET GO!, SAFE. Whoever loses everything is given as many tangerines as they have cheated times, and a place in the ranking.
+Three AI models in the part of a jury, who had never seen the game, looked at our film. All of them stumbled at the start: nobody says that the high card wins, and whoever is thrown out leaves with nothing. So the cord swings now and a small hand pulls at it, HIGH CARD WINS stands beside the open cards, the small hand shows the pull, and the second hand of cards teaches three words in order: DON'T MOVE, LET GO!, SAFE. Whoever loses everything is given as many tangerines as they have cheated times, and a place in the ranking.
 
 To see whether the lessons work we wrote a new player for our bots, a slow one who does what the screen says and nothing else. It won the first hand always and the second never: 0 of 300. Her look had become longer, and the time to pull again was gone. Now no clock runs in the two lessons before the card is in your hand, and she does not eat while she teaches. The slow one wins both hands in 1,000 of 1,000 runs. The next run of the other bots found the mistake in that rule: she also waited for a hand that already had the nine, and the visit never ended. All files were changed through the IDE. Its lint found one thing, the type of a function that had come to answer with more than a number.
 
@@ -179,13 +181,13 @@ This time the start was allowed. The case is only in the old version, so we chec
 
 `coverage_run_configuration` for our run configuration "test" answered at once: "Run configuration 'test' does not support coverage." It is an npm script on Node's own test runner. So the only coverage we have is Node's: of the twelve files in `src` that the tests load, every line is reached but two, 54 and 55 in `stage.js`. The files that only run in a browser are not in that number.
 
-Two people had measured flashing and come to different answers. The wider run had used a window of 114 by 85 of our pixels, which is right for a picture scaled by three; the other a window of 85 by 64, for one scaled by four, with a smaller limit. The smaller one is stricter, and it is the one in the test.
+Two of our agents had measured flashing and come to different answers. The wider run had used a window of 114 by 85 of our pixels, which is right for a picture scaled by three; the other a window of 85 by 64, for one scaled by four, with a smaller limit. The smaller one is stricter, and it is the one in the test.
 
-A question from a reader of our numbers found a check that had measured nothing. The bots that never look at the sisters pull by the clock, for 1.65 seconds, and a whole card takes 2.05; one of them never stopped pointing either. So three of the four that cheat had never won a single nine, in any version we ran again, and "who does not look never meets the queen" was true for the wrong reason. They now learn in the two lessons like everybody else, and after that they pull the whole card without looking. All who cheat beat the first sister, and fewer than one in a hundred meets the last. The best such a player can do is to stand up with ten tangerines, where a good reader takes home 47 on average.
+A question from the agent who leads the work found a check that had measured nothing. The bots that never look at the sisters pull by the clock, for 1.65 seconds, and a whole card takes 2.05; one of them never stopped pointing either. So three of the four that cheat had never won a single nine, in any version we ran again, and "who does not look never meets the queen" was true for the wrong reason. They now learn in the two lessons like everybody else, and after that they pull the whole card without looking. All who cheat beat the first sister, and fewer than one in a hundred meets the last. The best such a player can do is to stand up with ten tangerines, where a good reader takes home 47 on average.
 
-## Two readers who never saw her mouth
+## Two AI readers who never saw her mouth
 
-Two people who did not know the game understood it after fifteen seconds, both from the words alone. Neither had noticed that her mouth is what one has to watch. The animation director found out why: of the 114 pixels that move when the first sister chews, only 12 were at her lips. She has a new drawing with an open mouth, and before the second hand a second card shows what it is about. WATCH HER MOUTH stands beside her, she chews for fourteen drawings, one hears it, and then her mouth is still. With reduced motion she chews half as fast, since the usual way of leaving out short drawings would have left out the chewing altogether. In the hand itself her mouth is now still for half a second before LET GO! comes, where it was a quarter.
+Two AI readers who did not know the game understood it after fifteen seconds, both from the words alone. Neither had noticed that her mouth is what one has to watch. The animation director found out why: of the 114 pixels that move when the first sister chews, only 12 were at her lips. She has a new drawing with an open mouth, and before the second hand a second card shows what it is about. WATCH HER MOUTH stands beside her, she chews for fourteen drawings, one hears it, and then her mouth is still. With reduced motion she chews half as fast, since the usual way of leaving out short drawings would have left out the chewing altogether. In the hand itself her mouth is now still for half a second before LET GO! comes, where it was a quarter.
 
 STAND UP is called GO HOME. The number beside the tangerines on the right is not written while the first sister plays, because nothing can be done with them yet. LAST WARNING stands for fourteen drawings after a lower card too, where it had been six.
 
@@ -197,7 +199,7 @@ The bot that points at the sisters all the time turned out to be a poor witness 
 
 ## A second of nothing, and what a still mouth means
 
-Two more readers watched her mouth now, and did not know what was to happen there. So the second card goes on: four drawings after her last bite the words change to IT STOPS? LET GO!, and they can be pressed away only when they have stood for four drawings. LAST WARNING now stands for fourteen drawings in the third case too, when one has accused an innocent hand. Two tests had the old length in them and failed, as they should, and have the new one now.
+Two more AI readers watched her mouth now, and did not know what was to happen there. So the second card goes on: four drawings after her last bite the words change to IT STOPS? LET GO!, and they can be pressed away only when they have stood for four drawings. The last two readers, AI models as well, both said that they would let go when her mouth stops. One was sure, the other called it a guess. LAST WARNING now stands for fourteen drawings in the third case too, when one has accused an innocent hand. Two tests had the old length in them and failed, as they should, and have the new one now.
 
 The sound director measured our film of the opening and heard nothing for a second after the title had fallen: the first of the two music files had an empty second at its end, so the tune came late and stayed late against the picture. The file was corrected and packed again, without a change in the code. `test/test_sounds.py` now decodes both files and looks at the place where they meet. It fails for the old file and passes for the new one. One drawing of the opening was repaired as well: our right hand had only four fingers in it.
 
