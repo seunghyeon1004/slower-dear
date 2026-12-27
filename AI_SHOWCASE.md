@@ -209,6 +209,8 @@ Whoever plays by holding never reads LET GO! in the hand, but MOVE AWAY!, and th
 
 When you find one of the last two sisters out, a short film runs before you can go on. We wrote a test for a guest who puts a finger on the card while that film still runs and keeps it down. It failed: the card was in the hand in 0 of 40 tries, because the rules still remembered the click on her hand and waited for the button to go up first. One line in `src/rules.js` forgets that click, and now it is 40 of 40. The rules and the test were written into the project with the IDE's `create_new_file` and checked with `lint_files`, no warning.
 
+Our animation agent looked at what happens when one points at an innocent hand very early. She first played the rest of her turn, and that used up the third of a second in which she shows her empty sleeve. So a guest could lose everything without seeing why: with the champion the open hand stood for a single step. Now she drops the rest of the turn and shows the hand at once, for a quarter of a second at least. The new test points at both sisters after 0, 1, 2 and 3 drawings. It failed before the change. Changed through the IDE, no warning from its lint.
+
 ## She cannot look at you
 
 Pointing at the queen at the right moment was worth nothing: in 1,500 visits our sharp bot beat her in 26 of 100 when it pointed and in 28 when it never did. Now her eyes stay away for three seconds instead of 1.6, and she says I CAN'T LOOK AT YOU. The words stand for eight drawings before the table is free and for ten after. A whole card takes a little over two seconds, so whoever begins while they stand has the nine in time.

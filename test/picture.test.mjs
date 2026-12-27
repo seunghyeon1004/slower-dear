@@ -2,10 +2,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { TUNE } from '../src/rules.js'
+import { AT, TUNE } from '../src/rules.js'
 import { BEAT } from '../src/sister.js'
 import { kinds, never } from '../tools/bots.mjs'
 import { director, reel } from '../src/film.js'
+import { visit } from '../src/visit.js'
 import { packed, run } from '../tools/reader.mjs'
 
 const table = await packed(), { sheets, books, hands, from } = table
@@ -137,6 +138,25 @@ test('the champion always cheats before a round is over, unless you lose it firs
     } }) }
     const share = l => l.filter(r => r.seen).length / l.length, late = rounds.filter(r => r.long >= 3), whole = late.filter(r => !r.own)
     assert.ok(whole.length > 100 && share(whole) >= 0.9, `${kind}: ${share(whole)} of ${whole.length}`); if (kind === 'saver') assert.ok(share(late) >= 0.9, `${share(late)} of ${late.length}`)
+  }
+})
+
+test('however early you point at an honest hand, you see it empty before you pay: hers in the sleeve, the champion\'s in the lap', () => {
+  const away = { x: 900, y: 700, down: false }
+  for (const from of [2, 3]) for (const late of [0, 1, 2, 3]) { let seen = 0                                           // twelfths into the movement
+    for (let seed = 1; seed <= 60; seed++) {
+      const guest = visit(seed, { ...table, from }), drawn = []; let i = away, last = ''
+      for (let n = 0; n < 60 * 12 && guest.run.hand === 0 && guest.run.phase !== 'show'; n++) {
+        if (guest.run.phase === 'play') last = guest.scene?.draw
+        guest.step(i); const { act, phase } = guest.run; i = phase === 'play' && act && !act.real && act.t > late / 12 - 0.01 ? { ...AT.hers[act.hand], down: true } : away
+        if (phase === 'wrong') drawn.push(guest.scene.draw)
+      }
+      if (!drawn.length) continue
+      const clean = drawn.filter(name => name.endsWith('_clean')).length; seen++
+      assert.ok(clean >= 3 * BEAT, `${guest.scene.name}, seed ${seed}, ${late} twelfths in: ${clean} steps, ${[...new Set(drawn)].join(' ')}`)
+      if (last === '06') assert.ok(drawn[0] === '07' && drawn[BEAT - 1] === '07' && drawn[BEAT].endsWith('_clean'), `${last} and then ${[...new Set(drawn)].join(' ')}`)   // or her head would jump
+    }
+    assert.ok(seen > 15, `${seen}`)
   }
 })
 

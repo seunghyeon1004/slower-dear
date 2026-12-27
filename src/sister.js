@@ -50,7 +50,7 @@ const around = (line, beat) => { let n = beat % line.reduce((sum, d) => sum + d[
 export function sister(book) {
   const { stops, between } = book
   let at = FRONT, from = FRONT, line = [], long = 0, now = null, left = 0
-  let since = 0, dish = 0, peels = 0, stared = -1, began = 0, floor = 0
+  let phase = '', since = 0, dish = 0, peels = 0, stared = -1, began = 0, floor = 0
 
   function level(v) {
     if (began - v.doubt > FALL) floor = 0
@@ -129,6 +129,10 @@ export function sister(book) {
   function step(v) {
     if (!v.stare) stared = -1
     else if (stared++ < 0) { began = v.doubt; floor = at === FRONT ? 1 : 0 }                 // from her work she looks up with her whole face
+    if (v.phase === 'wrong' && phase !== 'wrong' && at === CHEAT) {                          // accused on the way: she drops the rest of it, for you pay when her clean hand has been seen
+      at = from = [book.toAway, ...book.off].some(way => way.slice(0, -1).some(([name]) => name === now)) ? FRONT : TURNED; line = []
+    }
+    phase = v.phase
     const to = goal(v)
     if (to !== at) {
       const here = line.length && line.length >= long / 2 ? from : at                       // caught on the way: start from the nearer end
