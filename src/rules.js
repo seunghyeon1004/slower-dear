@@ -30,7 +30,7 @@ export const TUNE = {
   sisters: {
     name:   ['tiny', 'laugh', 'champion', 'queen'],
     hands:  [2, 1, 1, 1],                                   // hands you must win from her
-    play:   [10, 9.5, 7, 5.8],                                   // seconds until her tangerine is eaten and she reaches for your card
+    play:   [10, 9.5, 7, 6.05],                                  // seconds until her tangerine is eaten and she reaches for your card. More makes her harder: while she reaches she does not look at you, and a pull still counts
     cards:  [[1, 7], [1, 7], [1, 7], [6, 8]],               // her card, from and to
     tau:    [0.2, 0.08, 0.11, 0.14],                        // how lazily her eyes move, seconds
     blink:  [0.32, 0.25, 0.2, 0.2],                         // warning before her eyes come back, seconds. Laugh: she stops dead, and her lids are still shut for so long

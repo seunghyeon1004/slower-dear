@@ -314,3 +314,22 @@ With her visible card the queen of this branch is too easy: the sharp bot beats 
 | novice | 7.5 | 7.6 | 7.7 | 7.7 | 7.7 |
 
 When she eats faster she reaches for your card sooner. That sounds like pressure and is a gift: her eyes are on the card then, one last grab is allowed, and there are fewer stares before it in which you can lose. The sharp bot gets its nine during that last grab in 13 of 100 hands at 5.8 seconds and in 19 at 5.0 (1,500 visits each). So we changed nothing, wrote it down and asked. The test for beating all four is still red here.
+
+### Why, and the other way round
+
+Before turning the knob the other way we wanted to know the reason. We took away the moment in which she reaches for your card, 1.7 seconds long, and played the same 3,000 visits again. Now her meal could last 5.0, 5.8 or 6.4 seconds, and the sharp bot beat her in 26.1, 26.0 and 25.9 of 100. With that moment it was 53.1, 46.0 and 39.5. So it is the last grab and nothing else. While she reaches, her eyes are on the card and not on you, and a pull still counts: that rule is meant as it is. The bot that never points lives on it almost alone, 29.8 of 100 with it and 2.9 without. The stares we named above hardly matter, 112 or 117 in 100 hands.
+
+Upwards then, 6,000 visits again. The last line is the whole road, all four sisters, by the good reader who also flicks, and it may be 26 at most:
+
+| beats the queen, of 100 visits | 5.8 s | 6.0 s | 6.05 s | 6.2 s | 6.4 s | 6.6 s |
+|---|---|---|---|---|---|---|
+| sharp bot | 45.0 | 42.5 | 41.8 | 40.5 | 38.4 | 36.4 |
+| never points | 28.7 | 25.5 | 24.6 | 22.7 | 19.9 | 17.2 |
+| points at everything | 19.3 | 19.2 | 19.2 | 19.2 | 19.2 | 19.2 |
+| reader | 33.0 | 30.4 | 29.6 | 28.0 | 26.3 | 24.5 |
+| novice | 7.5 | 7.0 | 6.8 | 6.5 | 5.7 | 5.1 |
+| all four, reads and flicks | 27.3 | 26.2 | 25.9 | 25.3 | 24.0 | not measured |
+
+Pointing at everything has to stay 5 of 100 worse than never pointing, and from 6.2 seconds on it is not. At 6.0 the whole road is a hair too easy. Between them lies 6.05, and that is what she takes now. Because it is so close we played 24,000 other visits with it: 41.5 for the sharp bot, 24.8 and 18.6 for never pointing and pointing at everything, 25.5 for the whole road. Every bound holds and none was moved, and the test that was red is green. A visit is as long as before, 69 to 82 seconds in the middle, depending on the bot, and the longest was under two minutes.
+
+The number and this text were written with the IDE's `create_new_file`, and `lint_files` found nothing.
