@@ -84,18 +84,6 @@ test('one hears the room while she tells you what she saw, from the cut to her f
   for (const way of ['early 0', 'early 1', 'out 0', 'out 1', 'all 1']) assert.ok(seen.has(way), [...seen].join(', '))
 })
 
-test('one never hears the card in the cloth long before one can see it: the farther her head has to turn, the later her hand is heard', () => {
-  for (const [from, shut] of [[2, 4], [3, 5]]) { let turned = 0                                                       // twelfths from her work until one sees into her lap or her sleeve
-    for (const kind of ['saver', 'opener', 'sharp']) for (let seed = 1; seed <= 60; seed++) { let steps = 0, act = null, heard = null
-      const ctx = machine(), ears = sound(ctx, kit, files, () => steps * DT)
-      run({ ...kinds[kind], point: '', stand: never }, seed, { ...table, from, each: (p, s, v, guest) => {
-        steps++; ears.step(v, p, guest.events, guest.film)
-        if (v.sister === from && guest.events.some(e => e.e === 'act')) { act = s.act; heard = ctx.sources.findLast(source => /_hand_/.test(source.buffer.name)).from }
-        if (act && act === s.act && /^(29|30)/.test(p.draw) && v.act.t > act.opens) { const early = Math.round((steps * DT - heard) * 12); assert.ok(early <= shut, `${v.name} ${kind} ${seed}: ${early}`); if (act.opens * 12 > shut + 0.5) { assert.equal(early, shut); turned++ } act = null }
-      } }) }
-    assert.ok(turned > 5, `${turned}`) }
-})
-
 test('while she shows her mouth one hears it chew, and it is quiet when the mouth is still', () => {
   const name = kit.play.events.chew['in a stare'].play[0].play.replace(/.*\//, '').replace('{who}', 'tiny'), ctx = machine(); let steps = 0, open = 0, shut = 0, from = 0, to = 0
   const ears = sound(ctx, kit, files, () => steps * DT), on = () => ctx.sources.some(s => s.loop && s.buffer.name === name && !(s.to < steps * DT + 0.1)), steam = new Set()

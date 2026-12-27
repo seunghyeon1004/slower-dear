@@ -4,10 +4,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { AT, TUNE } from '../src/rules.js'
 import { BEAT } from '../src/sister.js'
-import { kinds, never } from '../tools/bots.mjs'
+import { kinds, never, player } from '../tools/bots.mjs'
 import { director, reel } from '../src/film.js'
 import { visit } from '../src/visit.js'
-import { packed, run } from '../tools/reader.mjs'
+import { eyes, packed, run } from '../tools/reader.mjs'
 
 const table = await packed(), { sheets, books, hands, from } = table
 const plain = draw => draw.replace(/_.*/, '')
@@ -142,39 +142,42 @@ test('the champion always cheats before a round is over, unless you lose it firs
 })
 
 test('whatever she was doing when her hand goes, you can see into her sleeve or her lap for three drawings at least, with the card if there is one, and from the moment that the rules name', () => {
-  for (const from of [2, 3]) { const met = [new Set(), new Set()], { cheat, toAway, off, away } = books[TUNE.sisters.name[from]], beats = line => line.reduce((sum, [, n]) => sum + n, 0)
-    for (const kind of ['saver', 'opener', 'panicker', 'sharp', 'statue']) for (let seed = 1; seed <= 250; seed++) { let act = null, steps = 0, seen = 0, first = -1
+  for (const from of [2, 3]) { const met = [new Set(), new Set()], { cheat, toAway } = books[TUNE.sisters.name[from]]
+    for (const kind of ['saver', 'opener', 'panicker', 'sharp', 'statue']) for (let seed = 1; seed <= 250; seed++) { let act = null, steps = 0, seen = 0, first = -1, start = ''
       run({ ...kinds[kind], point: '', stand: never }, seed, { ...table, from, each: (p, s, v, guest) => {
         const { act: now, phase } = s, where = `${v.name}, ${kind} ${seed} at ${v.t.toFixed(2)}`
         if (act && now !== act && phase === 'play' && !guest.film) {                     // it ran to its end: you did nothing about it
           assert.ok(seen >= 3 * BEAT, `${where}: ${act.real ? 'the card' : 'an empty hand'} for ${seen / BEAT} drawings`)
-          assert.ok(Math.abs(first - act.opens * 60) < 0.01, `${where}: to be seen after ${first} steps, and the rules say ${act.opens * 60}`); met[+act.real].add(Math.round(act.opens * 12) - beats(cheat.in))
+          assert.ok(Math.abs(first - act.opens * 60) < 0.01, `${where}: to be seen after ${first} steps, and the rules say ${act.opens * 60}`); met[+act.real].add(start)
+          if (act.real) assert.equal(act.time, TUNE.herTime[act.kind], `${where}: its length would give it away`)
         }
-        if (now !== act) { act = phase === 'play' && s.sis === from ? now : null; steps = seen = 0; first = -1 }
+        if (now !== act) { act = phase === 'play' && s.sis === from ? now : null; steps = seen = 0; first = -1; start = p.draw }
         if (act && !guest.film) { if (cheat.rub.some(([name]) => p.draw === (act.real ? name : `${name}_clean`))) { seen++; if (first < 0) first = steps } steps++ }
       } })
     }
-    const ways = [...new Set([0, beats(toAway), ...off.map(beats)])].sort((a, b) => a - b)                              // her head is away already, she looks up from her work, or from each of the three stops of a stare
-    for (const real of [0, 1]) assert.deepEqual([...met[real]].sort((a, b) => a - b), ways, `${away} ${real}`)
+    const ways = [cheat.in, toAway, ...cheat.off].map(([[name]]) => name)                                               // her head is away already, she looks up from her work, or from each of the three stops of a stare
+    for (const real of [0, 1]) assert.deepEqual([...met[real]].sort(), [...new Set(ways)].sort(), `${real}`)
   }
 })
 
 test('however early you point at an honest hand, you see it empty before you pay: hers in the sleeve, the champion\'s in the lap', () => {
   const away = { x: 900, y: 700, down: false }
-  for (const from of [2, 3]) for (const late of [0, 1, 2, 3]) { let seen = 0                                           // twelfths into the movement
-    for (let seed = 1; seed <= 60; seed++) {
-      const guest = visit(seed, { ...table, from }), drawn = []; let i = away, last = ''
+  for (const from of [2, 3]) for (const late of [0, 1, 2, 3]) { let seen = 0; const cut = new Set(), { cheat, toAway } = books[TUNE.sisters.name[from]]                    // twelfths into the movement. cut: the drawings on her way in which she was accused
+    for (const pulls of ['', 'saver', 'panicker', 'statue']) for (let seed = 1; seed <= (pulls ? 250 : 60); seed++) {                         // who pulls is stared at, and then she comes from farther
+      const guest = visit(seed, { ...table, from }), drawn = [], see = eyes(books, hands); let i = away, last = '', /** @type {any} */ now = null; const bot = player({ ...kinds[pulls || 'saver'], point: '', stand: never }, seed, () => now)
       for (let n = 0; n < 60 * 12 && guest.run.hand === 0 && guest.run.phase !== 'show'; n++) {
         if (guest.run.phase === 'play') last = guest.scene?.draw
-        guest.step(i); const { act, phase } = guest.run; i = phase === 'play' && act && !act.real && act.t > late / 12 - 0.01 ? { ...AT.hers[act.hand], down: true } : away
+        guest.step(i); now = see(guest.scene); const { act, phase } = guest.run; i = phase === 'play' && act && !act.real && act.t > late / 12 - 0.01 ? { ...AT.hers[act.hand], down: !i.down || i.accuses, accuses: true } : pulls ? bot(guest.run) : away
         if (phase === 'wrong') drawn.push(guest.scene.draw)
       }
       if (!drawn.length) continue
       const clean = drawn.filter(name => name.endsWith('_clean')).length; seen++
-      assert.ok(clean >= 3 * BEAT, `${guest.scene.name}, seed ${seed}, ${late} twelfths in: ${clean} steps, ${[...new Set(drawn)].join(' ')}`)
-      if (last === '06') assert.ok(drawn[0] === '07' && drawn[BEAT - 1] === '07' && drawn[BEAT].endsWith('_clean'), `${last} and then ${[...new Set(drawn)].join(' ')}`)   // or her head would jump
+      assert.ok(clean >= 7 * BEAT, `${guest.scene.name}, seed ${seed}, ${late} twelfths in: ${clean} steps, ${[...new Set(drawn)].join(' ')}`)
+      const way = [toAway, ...cheat.off].find(line => line.some(([name]) => name === last)); if (!way) continue
+      cut.add(last); const [turned] = toAway.at(-1), half = last !== way.at(-1)[0]                                      // or her head would jump
+      assert.ok(half ? drawn[0] === turned && drawn[BEAT - 1] === turned && drawn[BEAT].endsWith('_clean') : drawn[0].endsWith('_clean'), `${last} and then ${[...new Set(drawn)].join(' ')}`)
     }
-    assert.ok(seen > 15, `${seen}`)
+    assert.ok(seen > 15, `${seen}`); if (!late) assert.deepEqual([...cut].sort(), [...new Set([toAway, ...cheat.off].map(([[name]]) => name))].sort())
   }
 })
 

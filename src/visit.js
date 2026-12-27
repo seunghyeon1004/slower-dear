@@ -15,7 +15,7 @@ const nth = n => `${n}${n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND',
  *   enter: writes the result down and says which guest of today this was, and in which place
  */
 export function visit(seed, { books, hands, films, cards, from = 0, hold = false, turn = 0, calm = false, enter = () => ({ guest: 1, place: 1 }) }) {
-  const show = picture(books, hands, cards, { hold, calm, turn }), run = create(seed, { from, hold, turning: show.turning }), direct = director(films, turn, hold)
+  const show = picture(books, hands, cards, { hold, calm, turn }), run = create(seed, { from, hold, opening: show.opening }), direct = director(films, turn, hold)
   let film = null, table = null, scene = null, seen = view(run), events = [], was = false, steps = 0, up = ''
   let left = null, since = 0, sum = null, today = null, given = false                         // left: what is still to come after the last hand. given: you had nothing any more, and she gave you something
 
