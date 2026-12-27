@@ -26,9 +26,9 @@ The higher card wins.
 | Flick a tangerine, her eyes go after it | click your pile, or the other button | tap your pile, or a second finger | space |
 | Point at a sister who cheats | click her | tap her | up arrow |
 
-When she looks at you, watch her mouth. As long as she chews, she is only passing the time. When it stops, let go. The card slips back under the deck and you can try again. The first two hands teach you this, and they wait until your hand is on the card.
+When she looks at you, watch her mouth. As long as she chews, she is only passing the time. When it stops, let go. The card slips back under the deck and you can try again. The first two hands teach you this, and in both she gives you twenty seconds to find the card.
 
-After each sister you choose. Go home and your tangerines are yours. Stay, and the next sister plays you for twice as many. If you lose a hand, your whole pile is gone, whether she caught you or simply had the higher card. Lose a second one and you are out. She won't send you home with nothing, though. You get a tangerine for every time you cheated (and one if you never did).
+After each of the first three sisters you choose. Go home and your tangerines are yours. Stay, and the next sister plays you for twice as many. (On the keyboard, left is stay, right is go home, and Enter confirms.) If you lose a hand, your whole pile is gone, whether she caught you or simply had the higher card. Lose a second one and you are out. She won't send you home with nothing, though. You get a tangerine for every time you cheated (and one if you never did).
 
 The last two sisters hide a card in the lap or up a sleeve. Every second time the hand is empty, so look for the card before you point. Accuse a clean hand and she shows it to you, and the round is hers.
 
@@ -42,9 +42,9 @@ It runs on one machine and needs no Wi-Fi. Start the server and open the game on
 
 You can also open the game itself with `?at=NAME`, and Alt+T passes the name on. Keep both windows in the same browser, because the ranking lives there. It shows the five best of the day and, below them, the guest who kept still under her eyes for longest. At midnight it starts again.
 
-    chrome --kiosk --autoplay-policy=no-user-gesture-required http://127.0.0.1:5180/
+    chrome --kiosk http://127.0.0.1:5180/
 
-Without the flag there is no sound before the first press, and again after every reload. That press pulls the lamp cord, so the sound comes on with the light.
+The game waits in the dark, without a sound. The first press pulls the lamp cord, and the sound comes on with the light.
 
 | Key | |
 |---|---|
@@ -70,7 +70,6 @@ The [diary](AI_SHOWCASE.md) says what each tool found, and which ones we did not
     npm test                                 the rules, the picture, and whether the numbers still do what they are for
     npm run reader                           bots that see only the picture, beside the same bots who are told the rules
     node tools/replay.mjs 76 statue 2        one visit again, line by line: seed, player, hand
-    npm run pack                             drawings and sounds into assets/ (Python 3 with Pillow and numpy, and ffmpeg)
 
 ## Licence
 
