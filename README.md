@@ -2,9 +2,13 @@
 
 ![The second sister laughs with her eyes shut, and our hand pulls a nine out from under the deck](docs/table.png)
 
+**Play it here: https://seunghyeon1004.github.io/slower-dear/** (press anywhere, and turn the sound on)
+
+Or run it on your own machine. You need Node 22 or newer, and there is nothing to install:
+
     node tools/serve.mjs
 
-Open http://127.0.0.1:5180/ and press anywhere. You need Node 22 or newer, and there is nothing to install.
+Then open http://127.0.0.1:5180/.
 
 Four sisters play the same card game every holiday, and nobody beats them. You play them one at a time. Your cards are bad, but there is a nine under your deck. Pull it out while she looks away. If her eyes come back when the card is half out, don't move.
 
@@ -70,6 +74,8 @@ The [diary](AI_SHOWCASE.md) says what each tool found, and which ones we did not
     npm test                                 the rules, the picture, and whether the numbers still do what they are for
     npm run reader                           bots that see only the picture, beside the same bots who are told the rules
     node tools/replay.mjs 76 statue 2        one visit again, line by line: seed, player, hand
+
+`tools/pack.py` puts the drawings and sounds together into the files in `assets/`. The originals are not in this repository (more than 400 MB), so it cannot run here, and 15 checks of the drawings are skipped.
 
 ## Licence
 
