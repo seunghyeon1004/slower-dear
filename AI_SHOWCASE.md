@@ -380,7 +380,7 @@ The agent who leads the work looked at our own film frame by frame and saw the s
 
 ## The first person at the table
 
-Until now only bots had played. Then the person in our team sat down, and two things came out in a few minutes that no bot could have told us.
+Until now only bots had played. Then the person in our team sat down with a phone, and two things came out in a few minutes that no bot could have told us.
 
 "Only the first grandmother ever comes." After a sister is beaten the screen asks whether you stay or go home. Who did not answer for seven seconds was sent home, and nothing on the screen said so. The bots always answer. Now the seconds are counted on the screen, and who waits stays: the next sister sits down. While the question stands or a film runs, the table is not cleared either.
 
