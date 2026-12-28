@@ -417,3 +417,7 @@ We played the same visit again and got its picture to the tangerine: nothing on 
 The result was our fault too. It could be pressed away after half a second, so whoever still pressed to get through the film before it never saw how far they had come. It holds for two seconds now, and for nine if nobody presses. And a key that is held counts as one press, also where a remote desktop sends it again and again as if it were new. We don't know if that browser does, but the game no longer depends on it.
 
 The bots win as often as before (700 visits each of three of them, before and after), because nobody plays differently, they only see more.
+
+On its fifth visit it got as far as the fourth sister. It flicked a tangerine, saw its number go from 10 to 8 and asked whether that was meant. It is: the first flick at a sister costs 15 % of what you have, the second 30 %, the third 50 %. But we said FLICK ONE!, and one is what flies. Now the hint ends with COSTS 2., and every flick puts its price over your bowl for a second.
+
+It also wrote that the open cards and the question whether to stay had gone by while it was pressing the right arrow. We measured that with the key up, held, and pressed again and again. The question stands for 7.0 seconds every time, and no arrow key answers it. The agent only sees the screen when its press is over, and it had pressed for longer than that, so we changed nothing there.

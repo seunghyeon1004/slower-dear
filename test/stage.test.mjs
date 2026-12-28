@@ -167,12 +167,17 @@ test('what one has to know is said: why to pull, what a tangerine is good for, t
       if (v.phase !== 'play' || guest.film) return
       const text = p.say.map(([line]) => line).join(' '); if (text) said.add(text.replace(/\d/g, 'N')); if (p.word) said.add(p.word)
       if (/^CARDS UP/.test(text)) { assert.notEqual(p.tap?.at, 'flick', 'nobody is sent to the tangerines when it is too late for them'); assert.ok(!v.waits, 'no clock runs, and none is counted') }
-      if (/^TAP/.test(text)) { assert.ok(!used && v.sister === 1 && !v.got, 'told again'); for (const [line, x] of p.say) assert.ok(x === 62 && x + width(line) / 2 + 6 <= 124, `${line}: beside her, and her eyes begin at 137`) }
+      if (/^TAP/.test(text)) { assert.ok(!used && v.sister === 1 && !v.got, 'told again'); assert.equal(p.say.at(-1)[0], `COSTS ${v.price}.`); for (const [line, x] of p.say) assert.ok(x === 61 && x + width(line) / 2 + 6 <= 124, `${line}: beside her, and her eyes begin at 137`) }
       if (/^\d BEATS/.test(text)) assert.ok(v.hers > v.mine && text.startsWith(`${v.hers} BEATS YOUR ${v.mine}.`))
       if (p.word === 'PULL NOW!') assert.ok(v.ashamed && !v.got)
     } })
   }
-  for (const text of ['N BEATS YOUR N. SWAP IT FOR THE N!', 'TAP YOUR FRUIT! SHE LOOKS AWAY.', 'CARDS UP IN N', 'PULL NOW!', 'SHE CHEATS!']) assert.ok(said.has(text), `${text} is never said: ${[...said].join(' | ')}`)
+  for (const text of ['N BEATS YOUR N. SWAP IT FOR THE N!', 'TAP FRUIT! SHE LOOKS AWAY. COSTS N.', 'CARDS UP IN N', 'PULL NOW!', 'SHE CHEATS!']) assert.ok(said.has(text), `${text} is never said: ${[...said].join(' | ')}`)
+  const payer = visit(5, { ...table, from: 1 }), still = { x: 900, y: 700, down: false }; while (payer.seen.phase !== 'play' || payer.film) payer.step(still); payer.run.pile = 30; payer.step(still)
+  for (const n of [5, 8]) { // the second one costs more, and every time the picture says how much, for as long as one needs to read it
+    const { pile, price } = payer.seen; assert.equal(price, n); payer.step({ ...still, flick: true }); draw(payer.scene); assert.deepEqual([payer.scene.say.at(-1)[0], payer.seen.pile], [`-${n}`, pile - n])
+    let stands = 0; while (payer.scene.say.at(-1)?.[0] === `-${n}`) { payer.step(still); stands++ } assert.ok(stands / 60 > 1 && stands / 60 < 1.3, `${stands / 60} s`); while (payer.seen.flick) payer.step(still)
+  }
   const guest = visit(5, table); guest.step({ x: 900, y: 700, down: false }); while (guest.film) guest.step({ x: 900, y: 700, down: false })
   guest.step({ x: 900, y: 700, down: false, flick: true }); draw(guest.scene); assert.equal(guest.scene.say[0][0], 'WIN SOME TANGERINES FIRST.', 'the key does nothing yet, and says so')
   const late = visit(5, { ...table, from: 1 }), idle = { x: 900, y: 700, down: false }; for (let n = 0; n < 60 * 60 && !(late.seen.phase === 'play' && !late.film && late.seen.reach > 0); n++) late.step(idle)
