@@ -7,7 +7,7 @@ import { opening } from './film.js'
 import { input } from './input.js'
 import { sound } from './sound.js'
 import { stamp } from './letters.js'
-import { bytes, json, sheet, fit } from './screen.js'
+import { bring, json, sheet, fit } from './screen.js'
 import { board } from './board.js'
 import { staff } from './staff.js'
 import { awake } from './awake.js'
@@ -29,10 +29,9 @@ const laid = (async () => {
 const rate = 48000, ctx = manual ? new OfflineAudioContext(2, manual * rate, rate) : new AudioContext({ latencyHint: 'interactive' })
 let ears = null, steps = 0
 const load = laid.then(async () => {
-  const kit = await json('sounds'), files = new Map(), [first, ...others] = kit.files, line = others.values()
+  const kit = await json('sounds'), files = new Map()
   ears = sound(ctx, kit, files, manual ? () => steps * DT : undefined); ears.mute(set.mute); listen()
-  const bring = async names => { for (const name of names) try { files.set(name, await ctx.decodeAudioData(await bytes(`sounds/${name}.flac`))); ears.more() } catch { console.info(`${name} did not come`) } }
-  await bring([first]); await Promise.all([line, line, line, line].map(bring))                            // the music of the opening has the line for itself, the others come four abreast
+  await bring(kit.files, async (name, data) => { try { files.set(name, await ctx.decodeAudioData(data)); ears.more() } catch { console.info(`${name} cannot be played`) } })
 })
 const listen = () => { if (!guest && !reel.waiting && (manual || ctx.state === 'running')) ears?.opening(reel.seconds) }
 if (!manual) {

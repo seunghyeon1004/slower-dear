@@ -1,6 +1,6 @@
 // Today's ranking. It lives in this browser and nowhere else: no network, no names, only the number of the guest. At midnight it starts anew.
 import { ranking } from './rules.js'
-import { openShelf } from './shelf.js'
+import { kept, openShelf } from './shelf.js'
 
 const KEY = 'slower-dear today', CHANNEL = 'slower-dear'
 
@@ -15,11 +15,8 @@ export function board(store = openShelf(), now = () => new Date()) {
 
   /** @returns {{ day: string, guests: number, runs: Entry[] }} */
   function read() {
-    try {
-      const page = JSON.parse(store.getItem(KEY) ?? 'null')
-      if (page?.day === day() && Array.isArray(page.runs)) return page
-    } catch { /* somebody has scribbled on it: a new page */ }
-    return { day: day(), guests: 0, runs: [] }
+    const page = kept(store, KEY)
+    return page?.day === day() && Array.isArray(page.runs) ? page : { day: day(), guests: 0, runs: [] }
   }
   function write(page) {
     store.setItem(KEY, JSON.stringify(page))

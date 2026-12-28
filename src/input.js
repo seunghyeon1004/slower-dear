@@ -53,7 +53,7 @@ export function input(canvas) {
     if (e.button > 0 && e.buttons & ~1) flick = true
     place(e, e.pointerType !== 'touch'); if (e.pointerType === 'mouse') down = !!(e.buttons & 1)
   })
-  const up = e => { if (e.pointerId === finger) { finger = null; down = false } }
+  const up = e => { if (finger === null || e.pointerId === finger) { finger = null; down = false } }   // null: a mouse whose button we know from its moves alone, after a lost focus or a flick
   addEventListener('pointerup', up); addEventListener('pointercancel', up)
   addEventListener('blur', () => { down = false; finger = null; keys = null; held.clear() })
   addEventListener('contextmenu', e => e.preventDefault())

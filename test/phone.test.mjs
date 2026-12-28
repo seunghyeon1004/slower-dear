@@ -161,3 +161,12 @@ test('a hand that was laid down while a film ran takes the card as soon as the t
     assert.ok(s.got, `${way}, ${early} steps early: no nine`)
   }
 })
+
+test('a mouse button that comes up lets go of the card at once, also when the window has lost its focus meanwhile, or when the other button was still down as it went down', () => {
+  const start = () => { const heard = browser(1280, 720), canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) }, own = input(/** @type {any} */ (canvas))
+    return { heard, down: () => own.read(null).down, mouse: (sign, button, buttons) => heard[sign]({ pointerType: 'mouse', pointerId: 1, button, buttons, clientX: 640, clientY: 620, target: canvas }) } }
+  const a = start(); a.mouse('pointerdown', 0, 1); assert.equal(a.down(), true); a.heard.blur(); assert.equal(a.down(), false)
+  a.mouse('pointermove', -1, 1); assert.equal(a.down(), true); a.mouse('pointerup', 0, 0); assert.equal(a.down(), false, 'after a lost focus')
+  const b = start(); b.mouse('pointerdown', 2, 2); b.mouse('pointermove', 0, 3); b.mouse('pointermove', 2, 1); assert.equal(b.down(), true)   // a flick, and the card before the flicking finger is up. A second button sends no pointerdown
+  b.mouse('pointerup', 0, 0); assert.equal(b.down(), false, 'after a flick')
+})
