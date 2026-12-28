@@ -65,7 +65,7 @@ If a visitor walks off in the middle of a game, the table clears itself after tw
 
 ## How we made it
 
-The game is plain ES modules on one canvas of 320 x 180 pixels. It has no engine and no dependencies, and nothing leaves your browser. It runs from any web server, also in a sub-folder. In our test runs Chromium, Firefox and WebKit drew the same pixels. We have not tried it on a real iPhone or on Windows yet.
+The game is plain ES modules on one canvas of 320 x 180 pixels. It has no engine and no dependencies, and nothing leaves your browser. It runs from any web server, also in a sub-folder. In our test runs Chromium, Firefox and WebKit drew the same pixels. The person in our team has played it on an Android phone and on a Windows computer. We have not tried it on a real iPhone, and on Windows we have not started the local server yet.
 
 We are one person and a small crew of AI agents. Claude Code wrote the code and worked through the MCP server of IntelliJ IDEA, with the IDE's lint after every step. The part that helped most is an inspection we wrote ourselves, `inspections/PureStaysPure.inspection.kts`. Our bots play thousands of games through the same rules and pictures as you do. Their results only count if those files stay pure, which means that they never touch the page, a clock or chance. The IDE now marks every line that does.
 
