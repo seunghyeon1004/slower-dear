@@ -81,7 +81,7 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
   function tell(v, beat, keys) {
     if (v.phase !== 'play' || v.got) return why(v, beat)
     if (poor > 0) return [[late ? 'TOO LATE TO FLICK.' : 'WIN SOME TANGERINES FIRST.', 160, 8]]
-    if (left(v) <= SOON) return [[`CARDS UP IN ${Math.max(1, Math.ceil(left(v)))}`, 160, 8, true]]
+    if (left(v) <= SOON && !v.waits && !(v.lesson && v.stare)) return [[`CARDS UP IN ${Math.max(1, Math.ceil(left(v)))}`, 160, 8, true]]
     if (v.lesson === 'first') return [[`${v.hers} BEATS YOUR ${v.mine}.`, 160, 8], ['SWAP IT FOR THE 9!', 160, 28, true]]
     return flicks(v) ? [...(keys ? [['FLICK ONE!', 62, 8, true]] : [['TAP YOUR', 62, 8, true], ['FRUIT!', 62, 28, true]]), ...[['SHE LOOKS'], ['AWAY.']].map(([line], i) => [line, 62, (keys ? 28 : 48) + 20 * i])] : []
   }

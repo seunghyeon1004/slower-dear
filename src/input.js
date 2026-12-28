@@ -16,7 +16,7 @@ export function input(canvas) {
   let down = false, tap = false, flick = false, press = false, finger = null, keys = null, touch = false
 
   const at = { x: 0, y: 0 }, middle = { x: 0, y: 0 }, calm = { n: 0, x: 0, y: 0, gone: 0 }     // where the finger is, the middle of its circle, and what it did since it last went on
-  let slack = 0, phase = ''; const aside = { x: 0, y: 0 }                                    // aside: from the finger to the card, for a finger that pulls from an empty place on the table
+  let slack = 0, phase = '', took = false, lately = false; const aside = { x: 0, y: 0 }                                    // aside: from the finger to the card, for a finger that pulls from an empty place on the table
   const anew = () => Object.assign(calm, { n: 0, x: 0, y: 0, gone: 0 })
 
   function place(e, exact = true) {
@@ -45,7 +45,7 @@ export function input(canvas) {
     press = true
     if (e.button > 0 || finger !== null && e.pointerId !== finger) { flick = true; return }
     if (e.pointerType === 'touch' && e.target !== canvas) return
-    finger = e.pointerId; touch = e.pointerType === 'touch'; Object.assign(aside, { x: 0, y: 0 }); place(e); if (e.pointerType === 'touch' && bare()) { aside.x = AT.card.x - at.x; aside.y = AT.card.y - at.y; place(e) } down = tap = true; canvas.setPointerCapture?.(e.pointerId)
+    finger = e.pointerId; touch = e.pointerType === 'touch'; Object.assign(aside, { x: 0, y: 0 }); place(e); took = !!phase && (onCard(at) || touch && bare()); if (touch && bare()) { aside.x = AT.card.x - at.x; aside.y = AT.card.y - at.y; place(e) } down = tap = true; canvas.setPointerCapture?.(e.pointerId)
   })
   addEventListener('pointermove', e => {
     if (e.pointerId !== finger && (finger !== null || e.pointerType === 'touch')) return
@@ -87,7 +87,13 @@ export function input(canvas) {
     return true
   }
 
+  // Who lays the hand on the card while a film runs has hold of nothing when the table is free again, and could pull for ever. So the hand lets go for one step and takes the card anew
+  function grip(i, v, hold) {
+    if (i.down && !hold && phase === 'play' && !v.got && !v.held && (keys ? keys.on : took)) { if (lately) i.down = false; else if (!onCard(i)) Object.assign(i, AT.card) }
+    lately = i.down; return i
+  }
+
   return {
-    read(v, hold = false) { phase = v?.phase ?? ''; rest(); const on = keys ? typed(v, hold) : down || tap, i = { x: p.x, y: p.y, down: on, flick, press, keys: !!keys, touch: touch && !keys }; tap = flick = press = false; struck.clear(); return i },
+    read(v, hold = false) { phase = v?.phase ?? ''; rest(); const on = keys ? typed(v, hold) : down || tap, i = { x: p.x, y: p.y, down: on, flick, press, keys: !!keys, touch: touch && !keys }; tap = flick = press = false; struck.clear(); return grip(i, v, hold) },
   }
 }

@@ -115,7 +115,7 @@ test('a pull with a finger takes about as long as with a mouse, also back and fo
 
 test('a key that is still down when the question comes answers nothing: STAY is lit, and only a new key and ENTER choose', () => {
   const heard = browser(1280, 720), canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), addEventListener: () => {} }, hand = input(/** @type {any} */ (canvas))
-  const key = (sign, code) => heard[sign]({ code, repeat: false, preventDefault: () => {} }), play = { phase: 'play', got: false }, choice = { phase: 'choice' }
+  const key = (sign, code) => heard[sign]({ code, repeat: false, preventDefault: () => {} }), play = { phase: 'play', got: false, held: true }, choice = { phase: 'choice' }
   key('keydown', 'ArrowRight'); let i = hand.read(play); for (let n = 0; n < 200; n++) i = hand.read(play)
   assert.ok(i.down && i.x > AT.card.x)
   for (let n = 0; n < 60; n++) { i = hand.read(choice); assert.deepEqual([i.x, i.y, i.down], [AT.stay.x, AT.stay.y, false]) }
@@ -136,4 +136,19 @@ test('a finger need not lie over the cards: it pulls from anywhere on the table 
   const s = create(1); let n = 0; own.read(s); while (s.phase !== 'play') s.step(own.read(s)); send('pointerdown', 1150, 650)
   while (!s.got && n++ < 400) { send('pointermove', 1150 + 80 * Math.sin(n / 12), 650); s.step(own.read(s)) }
   assert.ok(s.got && n < 200, `${n} steps`)
+})
+
+test('a hand that was laid down while a film ran takes the card as soon as the table is free: with a key, a mouse and a thumb', () => {
+  for (const way of ['key', 'mouse', 'touch']) for (let early = 1; early <= 90; early += 11) {
+    const heard = browser(1280, 720), canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), addEventListener: () => {} }, own = input(/** @type {any} */ (canvas)), s = create(1)
+    const key = sign => heard[sign]({ code: 'ArrowRight', repeat: false, preventDefault: () => {} }), send = (sign, x) => heard[sign]({ pointerType: way, pointerId: 1, button: sign === 'pointermove' ? -1 : 0, buttons: 1, clientX: x, clientY: 620, target: canvas })
+    while (s.phase !== 'play') s.step(own.read(s))
+    const seen = { phase: 'play', got: false, held: false }; own.read(seen); if (way === 'key') key('keydown'); else send('pointerdown', 700)
+    const go = n => way === 'key' || send('pointermove', 700 + 90 * Math.sin(n / 12))
+    for (let n = 0; n < early; n++) { go(n); own.read(seen) }                                      // the film: the rules stand still
+    let n = 0; while (!s.held && n++ < 9) { go(early + n); s.step(own.read(s)) }
+    assert.ok(s.held && n <= 2, `${way}, ${early} steps early: ${n}`)
+    while (!s.got && n++ < 400) { go(early + n); s.step(own.read(s)) }
+    assert.ok(s.got, `${way}, ${early} steps early: no nine`)
+  }
 })
