@@ -27,7 +27,8 @@ export function visit(seed, { books, hands, films, cards, from = 0, hold = false
   function result() {
     const guest = `GUEST ${today.guest}`, many = `${sum.score} TANGERINE${sum.score > 1 ? 'S' : ''}`, place = today.place === 1 ? 'BEST TODAY!' : `${nth(today.place)} ${today.tied ? 'BY TIME' : 'TODAY'}`   // with the same number the shorter run comes first, and that has to be said
     if (whole()) return { say: [], lines: [given ? gift() : many, `${guest} - ${place}`, 'DON\'T TELL THE NEXT ONE.'] }
-    return { say: [[guest, 72, 96], [many, 78, 117], [today.place < 100 ? place : nth(today.place), 64, 138, true]], lines: [] }
+    // How far you came, and what for. The number of the guest stands apart: beside the others it was read as the second sister
+    return { say: [[`BEAT ${sum.beat} OF ${TUNE.sisters.name.length}`, 78, 96], [guest, 270, 160], [many, 78, 117], [today.place < 100 ? place : nth(today.place), 64, 138, true]], lines: [] }
   }
 
   function end(press) {

@@ -166,6 +166,7 @@ test('what one has to know is said: why to pull, what a tangerine is good for, t
       if (guest.events.some(e => e.e === 'flick')) used = true
       if (v.phase !== 'play' || guest.film) return
       const text = p.say.map(([line]) => line).join(' '); if (text) said.add(text.replace(/\d/g, 'N')); if (p.word) said.add(p.word)
+      if (/^CARDS UP/.test(text)) assert.notEqual(p.tap?.at, 'flick', 'nobody is sent to the tangerines when it is too late for them')
       if (/^TAP/.test(text)) { assert.ok(!used && v.sister === 1 && !v.got, 'told again'); for (const [line, x] of p.say) assert.ok(x === 62 && x + width(line) / 2 + 6 <= 124, `${line}: beside her, and her eyes begin at 137`) }
       if (/^\d BEATS/.test(text)) assert.ok(v.hers > v.mine && text.startsWith(`${v.hers} BEATS YOUR ${v.mine}.`))
       if (p.word === 'PULL NOW!') assert.ok(v.ashamed && !v.got)
@@ -174,6 +175,8 @@ test('what one has to know is said: why to pull, what a tangerine is good for, t
   for (const text of ['N BEATS YOUR N. SWAP IT FOR THE N!', 'TAP YOUR FRUIT! SHE LOOKS AWAY.', 'CARDS UP IN N', 'PULL NOW!', 'SHE CHEATS!']) assert.ok(said.has(text), `${text} is never said: ${[...said].join(' | ')}`)
   const guest = visit(5, table); guest.step({ x: 900, y: 700, down: false }); while (guest.film) guest.step({ x: 900, y: 700, down: false })
   guest.step({ x: 900, y: 700, down: false, flick: true }); draw(guest.scene); assert.equal(guest.scene.say[0][0], 'WIN SOME TANGERINES FIRST.', 'the key does nothing yet, and says so')
+  const late = visit(5, { ...table, from: 1 }), idle = { x: 900, y: 700, down: false }; for (let n = 0; n < 60 * 60 && !(late.seen.phase === 'play' && !late.film && late.seen.reach > 0); n++) late.step(idle)
+  const { pile } = late.seen; late.step({ ...idle, flick: true }); draw(late.scene); assert.deepEqual([late.scene.say[0][0], late.seen.pile], ['TOO LATE TO FLICK.', pile], 'and it costs nothing')
 })
 
 test('every character that we write has a letter, or a word would lose it without a sound', () => {

@@ -18,7 +18,7 @@
 //   act     { hand, kind, real, turn }  a hand of hers moves: a cheat of kind 1 or 2, or only a scratch (kind 0). turn: seconds until her head is turned away and her arm goes
 //   cheated { hand }                 she has done it, and nobody said a word
 //   found   { hand, won }            you have found her out     late: she has done it, but you pointed too late, and nothing happens
-//   poor    {}                       you wanted to flick a tangerine and have none to spare
+//   poor    { late }                 you wanted to flick a tangerine and have none to spare, or late: she is reaching for the cards already. It costs nothing
 //   wrong   { hand }                 you pointed at an honest hand: she shows it to you, and the hand of cards is lost
 //   reach                            her tangerine is eaten, she reaches for your card
 //   caught  { by, lost }             by: moved, doubt, grab     strike { n } a lost hand, for whatever reason
@@ -191,8 +191,8 @@ export function create(seed, { hold = false, tune: T = TUNE, from = 0, heap = T.
   function aside() { waited = 0; s.waits = !!s.lesson && !s.held && !s.got; see('away', 'right', s.lesson ? T.lesson.away : span(s.her.away)) }
   function flick() { // one of your own. Her eyes go with it, less every time, and it costs more every time. Never the last one
     const n = price(s), seconds = s.her.follow[s.flicks] ?? 0
-    if (s.flick || s.got || s.reach) return
-    if (s.pile <= n) return say('poor')
+    if (s.flick || s.got) return
+    if (s.reach || s.pile <= n) return say('poor', { late: !!s.reach })
     s.pile -= n; s.flicks++; s.n.flicks++; s.n.paid += n; s.flick = { n, t: 0, flight: T.flight, arc: T.arc }; say('flick', { n, seconds })
     if (!seconds) { s.n.ignored++; return }
     if (s.look.kind === 'act' || s.look.kind === 'shame') return                                        // she is not looking at you anyway

@@ -35,15 +35,15 @@ function shown(n, { hold, calm }) {
  */
 export function picture(books, hands, cards = {}, { hold = false, calm = false, turn = 0 } = {}) {
   const mine = acting(hands, turn), known = new Set(), words = SAY[hold ? 'hold' : 'move']
-  let her = null, name = '', own = 0, told = { pile: 0, heap: 0 }, due = 0, bitten = false, warning = '', under = false, silent = 0, safe = 0, again = false, demo = 0, lesson = '', vow = 0, opening = false, poor = 0
+  let her = null, name = '', own = 0, told = { pile: 0, heap: 0 }, due = 0, bitten = false, warning = '', under = false, silent = 0, safe = 0, again = false, demo = 0, lesson = '', vow = 0, opening = false, poor = 0, late = false
 
   // What you have done once, you are never told again
   function learn(v, events) {
-    for (const { e, how, seconds, state } of events) {
+    for (const { e, how, seconds, state, late: gone } of events) {
       if (e === 'got') { known.add('pull'); if (opening) known.add('now') }
       if (e === 'found') opening = true
       if (e === 'got' || e === 'show' || e === 'caught') opening = false
-      if (e === 'poor') poor = POOR * BEAT
+      if (e === 'poor') { poor = POOR * BEAT; late = !!gone }
       if (e === 'freeze' && how !== 'let') known.add(how === 'held' ? 'still' : how)
       if (e === 'drop' && under && !known.has('let')) {                                      // it counts as learnt when her mouth has told you to, and is praised then, and the first time of all
         if (silent) known.add('let')
@@ -75,12 +75,13 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
   const why = (v, beat) => v.phase === 'show' && beat > 5 && v.result !== 'tie' ? [[`${Math.max(v.mine, v.hers)} BEATS ${Math.min(v.mine, v.hers)}`, 160, 8, v.result === 'win']] : []
   // What one has to know before one can want anything: why to pull at all, what tangerines are good for, and that the hand will not wait
   // Beside her and never over her: her eyes are what one has to see
-  const flicks = v => v.sister === 1 && v.phase === 'play' && !v.got && !v.flick && !known.has('flick') && v.pile > v.price
+  // And not in the last seconds: whoever flicks then pays for nothing
+  const left = v => (1 - v.eaten) * TUNE.sisters.play[v.sister] + (1 - v.reach) * TUNE.reach
+  const flicks = v => v.sister === 1 && v.phase === 'play' && !v.got && !v.flick && !known.has('flick') && v.pile > v.price && left(v) > SOON
   function tell(v, beat, keys) {
     if (v.phase !== 'play' || v.got) return why(v, beat)
-    if (poor > 0) return [['WIN SOME TANGERINES FIRST.', 160, 8]]
-    const left = (1 - v.eaten) * TUNE.sisters.play[v.sister] + (1 - v.reach) * TUNE.reach
-    if (left <= SOON) return [[`CARDS UP IN ${Math.max(1, Math.ceil(left))}`, 160, 8, true]]
+    if (poor > 0) return [[late ? 'TOO LATE TO FLICK.' : 'WIN SOME TANGERINES FIRST.', 160, 8]]
+    if (left(v) <= SOON) return [[`CARDS UP IN ${Math.max(1, Math.ceil(left(v)))}`, 160, 8, true]]
     if (v.lesson === 'first') return [[`${v.hers} BEATS YOUR ${v.mine}.`, 160, 8], ['SWAP IT FOR THE 9!', 160, 28, true]]
     return flicks(v) ? [...(keys ? [['FLICK ONE!', 62, 8, true]] : [['TAP YOUR', 62, 8, true], ['FRUIT!', 62, 28, true]]), ...[['SHE LOOKS'], ['AWAY.']].map(([line], i) => [line, 62, (keys ? 28 : 48) + 20 * i])] : []
   }

@@ -40,7 +40,7 @@ test('what she says at the end is true, nobody leaves with nothing, and every ru
     assert.ok(said.has(r.cheats === 1 ? 'WE SAW IT.' : r.cheats ? `WE SAW ${r.cheats}.` : 'ARE YOU ILL, DEAR?')); 
     const has = text => assert.ok(said.has(text), `${kind} ${seed}: no ${text} in ${[...said].join(', ')}`), long = r.met === 4, kept = r.score || Math.max(1, r.cheats), gift = r.cheats ? r.cheats > 1 ? `TAKE ${r.cheats}, DEAR.` : 'TAKE ONE, DEAR.' : 'TAKE ONE.'
     assert.deepEqual(entered, [kept]); assert.equal([...said].some(text => text.startsWith('TAKE')), !r.score); if (!r.score) has(gift)
-    if (long) has(`GUEST 17 - ${nth} TODAY`); else { has('GUEST 17'); has(place < 100 ? `${nth} TODAY` : nth) }
+    if (long) has(`GUEST 17 - ${nth} TODAY`); else { has('GUEST 17'); has(`BEAT ${r.beat} OF 4`); has(place < 100 ? `${nth} TODAY` : nth) }
     if (r.score || !long) has(`${kept} TANGERINE${kept > 1 ? 'S' : ''}`)
   }
   assert.deepEqual([...ends].sort(), ['all', 'out', 'up'])
