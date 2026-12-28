@@ -166,7 +166,7 @@ test('what one has to know is said: why to pull, what a tangerine is good for, t
       if (guest.events.some(e => e.e === 'flick')) used = true
       if (v.phase !== 'play' || guest.film) return
       const text = p.say.map(([line]) => line).join(' '); if (text) said.add(text.replace(/\d/g, 'N')); if (p.word) said.add(p.word)
-      if (/^CARDS UP/.test(text)) { assert.notEqual(p.tap?.at, 'flick', 'nobody is sent to the tangerines when it is too late for them'); assert.ok(!v.waits, 'no clock runs, and none is counted') }
+      if (/^CARDS UP/.test(text)) { assert.notEqual(p.tap?.at, 'flick', 'nobody is sent to the tangerines when it is too late for them'); assert.ok(!v.waits, 'no clock runs, and none is counted'); assert.notEqual(p.word, 'SHE CHEATS!', 'the two plates touch') }
       if (/^TAP/.test(text)) { assert.ok(!used && v.sister === 1 && !v.got, 'told again'); assert.equal(p.say.at(-1)[0], `COSTS ${v.price}.`); for (const [line, x] of p.say) assert.ok(x === 61 && x + width(line) / 2 + 6 <= 124, `${line}: beside her, and her eyes begin at 137`) }
       if (/^\d BEATS/.test(text)) assert.ok(v.hers > v.mine && text.startsWith(`${v.hers} BEATS YOUR ${v.mine}.`))
       if (p.word === 'PULL NOW!') assert.ok(v.ashamed && !v.got)

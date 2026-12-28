@@ -76,12 +76,13 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
   // What one has to know before one can want anything: why to pull at all, what tangerines are good for, and that the hand will not wait
   // Beside her and never over her: her eyes are what one has to see
   // And not in the last seconds: whoever flicks then pays for nothing
+  // Her trick is over in half a second, so while SHE CHEATS! stands beside it the count gives way, or the two read as one sentence
   const left = v => (1 - v.eaten) * TUNE.sisters.play[v.sister] + (1 - v.reach) * TUNE.reach
   const flicks = v => v.sister === 1 && v.phase === 'play' && !v.got && !v.flick && !known.has('flick') && v.pile > v.price && left(v) > SOON
   function tell(v, beat, keys) {
     if (v.phase !== 'play' || v.got) return why(v, beat)
     if (poor > 0) return [[late ? 'TOO LATE TO FLICK.' : 'WIN SOME TANGERINES FIRST.', 160, 8]]
-    if (left(v) <= SOON && !v.waits && !(v.lesson && v.stare)) return [[`CARDS UP IN ${Math.max(1, Math.ceil(left(v)))}`, 160, 8, true]]
+    if (left(v) <= SOON && !v.waits && !(v.lesson && v.stare) && lesson !== 'accuse') return [[`CARDS UP IN ${Math.max(1, Math.ceil(left(v)))}`, 160, 8, true]]
     if (v.lesson === 'first') return [[`${v.hers} BEATS YOUR ${v.mine}.`, 160, 8], ['SWAP IT FOR THE 9!', 160, 28, true]]
     return flicks(v) ? [keys ? 'FLICK ONE!' : 'TAP FRUIT!', 'SHE LOOKS', 'AWAY.', `COSTS ${v.price}.`].map((line, i) => [line, 61, 8 + 20 * i, !i]) : []
   }
