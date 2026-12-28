@@ -423,3 +423,20 @@ On its fifth visit it got as far as the fourth sister. It flicked a tangerine, s
 It also wrote that the open cards and the question whether to stay had gone by while it was pressing the right arrow. We measured that with the key up, held, and pressed again and again. The question stands for 7.0 seconds every time, and no arrow key answers it. The agent only sees the screen when its press is over, and it had pressed for longer than that, so we changed nothing there.
 
 While we filmed the third sister again for the video, two of our own signs stood side by side and read as one sentence: CARDS UP IN 3 SHE CHEATS! We counted. In 205 of 640 visits by the bots they had touched, for 0.7 seconds each time, and those are the 0.6 seconds in which one can catch her. Now the count steps back while she cheats, and in the same 640 visits it does not happen any more.
+
+## A last look, in JetBrains Air
+
+28 December 2026. The game was submitted, all 139 tests in Node and 18 in Python were green, and we still had two weeks. So we asked what could break on a machine we have never seen, and gave that question to a fresh session: Claude Code in JetBrains Air, which comes with IntelliJ IDEA 2026.3. Air runs the Claude Code that is installed here, in a terminal inside the IDE. It was not allowed to touch the rules, the numbers, the drawings, the sounds or the words.
+
+After ten minutes it had found and repaired six faults, and written a test for each that failed before:
+
+- If the line was gone for a second while the drawings were loading, the opening ran, but nobody could ever sit down. We had asked three times within 0.8 seconds and then given up. Now we ask until the drawing is here.
+- On Windows, `node tools/serve.mjs` answered the first page with "not found", because a path has other slashes there. We tried this with Node's Windows paths, not on a real Windows machine.
+- A mouse button that came up did not always let go of the card. It happened when you flicked with the right button and took the card before that button was up, or when the window lost its focus in between.
+- One nonsense address (`//` or `/%`) stopped the server of the booth.
+- If the browser's storage was full, the game stood still at the end of the visit.
+- If the saved switches were broken, the game did not start, however often one loaded the page again.
+
+The lead agent read all of it in Air's Code Review, file by file, and let the six repairs stand. But the first one was only half done. A sound was still given up after 1.2 seconds. The lead agent put a note on that line and sent it back, and Air handed it over with the file and the line. The session was told to prove it first. It cut off only the sounds for three seconds in a real browser, and 5 of 188 never came. One was the music of the opening, and without it there was no music at all. Now a lost sound steps aside and is asked for again, the music first, and one that does not exist holds up nobody.
+
+What did not work: inside Air the agent could start our run configurations, but it did not find the lint. We ran that afterwards, over the MCP server as always, and it marked three small things in the new code. We also played the page with the whole line cut for three seconds. The visitor could sit down after six, and all 188 sounds came. There are 146 tests in Node now.

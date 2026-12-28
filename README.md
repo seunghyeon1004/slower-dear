@@ -71,6 +71,8 @@ We are one person and a small crew of AI agents. Claude Code wrote the code and 
 
 Node's coverage showed us what no test had ever reached. The biggest hole was "hold to play", a whole way of playing whose words no test had seen.
 
+At the end a fresh Claude Code session in JetBrains Air looked for what could break on machines we have never seen. It found six things, and we found a seventh when we read its changes in the Code Review there.
+
 [Eleven bots that sat still](CASE_STUDY.md) is the short story of one question and how we answered it. The [diary](AI_SHOWCASE.md) says what each tool found, and which ones we did not use and why. It gives away the ending, so play first.
 
     npm test                                 the rules, the picture, and whether the numbers still do what they are for

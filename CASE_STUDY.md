@@ -38,13 +38,22 @@ All of this only counts if the bots play the same game as you. Six files must th
 
 So we gave the IDE an inspection of our own, `inspections/PureStaysPure.inspection.kts`. It marks every line that breaks the promise, and Claude Code gets the warning in the same lint as all the others.
 
+## A last look, in JetBrains Air
+
+On 28 December the game was submitted and every test was green. Then we opened JetBrains Air, which comes with IntelliJ IDEA 2026.3, and gave a fresh Claude Code session one question: what could break on a machine we have never seen?
+
+It came back after ten minutes with six faults, and a test for each that failed before the repair. If the line was gone for a second while the drawings were loading, nobody could sit down. On Windows the command from our own README opened an empty page. (We tried that with Node's Windows paths, not on a real Windows machine.) And sometimes a card stayed in your hand after you had let go of the button.
+
+Our lead agent read the changes in Air's Code Review, file by file, and saw that one repair was only half done. A lost drawing was asked for until it came, but a sound was given up after 1.2 seconds. It put a note on that line, and Air handed the note to the session together with the file and the line. The session cut the sounds off for three seconds in a real browser. Five of 188 never came, and one of them was the music of the opening. Now they all come.
+
 ## What the tools did not do
 
 - Starting the debugger from outside makes the IDE ask on the screen whether that is allowed. That question is for a person, so the work waited until the person had said yes.
 - `xdebug_get_frame_values` came back empty for us. We asked for each value with `xdebug_evaluate_expression`.
 - The IDE's coverage does not support our kind of test run. We used Node's.
 - We found the worst fault by looking. In a film of the last sister a drawing was missing: in 63 of her 142 real tricks nobody could have seen the card. Every test was green, and the bots that see only the picture had been playing against that all along. Now a test checks it.
-- We didn't use Junie or JetBrains Air.
+- In Air the agent could not reach the IDE's lint. We ran it afterwards over the MCP server, and it marked three small things in the new code.
+- We didn't use Junie.
 
 ## What we would do again
 
