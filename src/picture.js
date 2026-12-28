@@ -13,7 +13,7 @@ export const SAY = { move: { pull: 'PULL', still: 'DON\'T MOVE', let: 'LET GO!',
 // What she says when she has been found out, if she says anything, and for how many twelfths it stands when the table is free again: who has begun to pull by then still gets the whole card
 /** @type {Object<string, [string, number, number][]>} */ export const SHAME = { queen: [['I CAN\'T', 56, 8], ['LOOK', 56, 28], ['AT YOU.', 56, 48]] }
 const ASHAMED = 10
-const POOR = 16, SOON = 3                                                       // twelfths that one is told to win some first. Seconds before the cards are turned from which one is told
+const TAKES = 11, POOR = 16, SOON = 3                                                       // twelfths that one reads what a lost hand has cost, and that one is told to win some first. Seconds before the cards are turned from which one is told
 const HIT = ['strike', 'dent', 'release', 'follow-through', 'edge', 'sleeve']    // from the hit until she speaks
 const MOUTH = 3, FIRST = 6, SAFE = 10, HALF = 0.5                              // twelfths: only her mouth speaks, before the word, and for how long in the hand that teaches it. That the good news stays. Until so much of the card is out one is told to pull
 
@@ -35,7 +35,7 @@ function shown(n, { hold, calm }) {
  */
 export function picture(books, hands, cards = {}, { hold = false, calm = false, turn = 0 } = {}) {
   const mine = acting(hands, turn), known = new Set(), words = SAY[hold ? 'hold' : 'move']
-  let her = null, name = '', own = 0, told = { pile: 0, heap: 0 }, due = 0, bitten = false, warning = '', under = false, silent = 0, safe = 0, again = false, demo = 0, lesson = '', vow = 0, opening = false, poor = 0, late = false
+  let her = null, name = '', own = 0, told = { pile: 0, heap: 0 }, due = 0, bitten = false, warning = '', under = false, silent = 0, safe = 0, again = false, demo = 0, lesson = '', vow = 0, opening = false, poor = 0, late = false, taken = 0
 
   // What you have done once, you are never told again
   function learn(v, events) {
@@ -90,7 +90,7 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
     if (v.phase !== 'show' && v.phase !== 'wrong') return words[lesson] ?? ''
     const beat = beats(v.pt) - (v.phase === 'wrong' ? beats(TUNE.wrong.joy) - 6 : 0)
     if (beat < 6) return ''
-    if (v.result === 'lose' || v.phase === 'wrong') return beat < 11 ? 'SHE WINS' : lost(v)
+    if (v.result === 'lose' || v.phase === 'wrong') return beat < 6 + TAKES ? taken ? `SHE TAKES ${taken}` : 'SHE WINS' : lost(v)
     return v.result === 'tie' ? 'SAME AGAIN' : v.sister < 2 ? 'YOU WIN' : ''
   }
 
@@ -107,10 +107,11 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
     if (v.name !== name) { name = v.name; her = sister(books[name]) }
     if (!v.got && v.phase !== 'show') own = v.mine
     if (vow > 0) vow--
-    for (const { e, beaten, result } of events) {
+    for (const { e, beaten, result, lost: gone } of events) {
       const wait = e === 'show' ? beaten ? 'beaten' : result : e
       if (LATER[wait]) due = LATER[wait]
       if (e === 'caught') warning = lost(v)
+      if (e === 'strike' || e === 'wrong') taken = gone ?? v.pile                           // at an honest hand she says it before she reaches over
       if (e === 'found') vow = ASHAMED * BEAT + 1                                            // this step still lies before her film
     }
     if (safe > 0) safe--

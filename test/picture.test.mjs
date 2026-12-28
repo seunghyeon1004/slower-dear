@@ -207,7 +207,7 @@ test('you point at an honest hand: she holds it out clean, looks at you, laughs,
     seen++; assert.ok(Math.abs(film.length - beat(film.some(({ word }) => word === 'LAST WARNING') ? warned : seconds) * BEAT) <= 2, `${film.length} steps`)
     for (let n = 1; n < beat(eyes); n++) assert.ok(clean.includes(at(n).draw), `${film[0].name}, drawing ${n}: ${at(n).draw}`)
     for (let n = beat(eyes) + 1; n < beat(joy); n++) { assert.ok(back.includes(at(n).draw), `${film[0].name}, drawing ${n}: ${at(n).draw}`); assert.equal(at(n).word, '') }
-    assert.equal(at(beat(joy)).draw, book.joy[0][0]); assert.ok(['SHE WINS', 'LAST WARNING', 'OUT!'].includes(at(beat(joy)).word))
+    assert.equal(at(beat(joy)).draw, book.joy[0][0]); assert.equal(at(beat(joy)).word, film[0].pile ? `SHE TAKES ${film[0].pile}` : 'SHE WINS')
     assert.equal(at(beat(lost) - 1).moving, null); if (film[0].pile) { assert.equal(at(beat(lost) + 1).moving.from, 'pile'); assert.equal(at(beat(lost) + 1).pile, film[0].pile) }
   }
   assert.ok(seen > 10, `${seen}`)

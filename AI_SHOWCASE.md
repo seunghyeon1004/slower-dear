@@ -409,3 +409,11 @@ If you press the right arrow while HIGH CARD WINS is still on the screen, the ha
 The other fault was two hours old. In the lessons no clock runs until you have the card, but our new CARDS UP IN 3 did not know that and stood there for up to 21 seconds. It is only said now while the clock runs.
 
 We also let a guest with the keyboard play who does everything right and sees it 1.3 seconds late. It gets through both lessons in 300 of 300 visits, so we left the lessons as they are.
+
+On its fourth visit it won the first hand with one long press and reached the third sister, and it wrote that three things were wrong. "I never saw how the second hand ended." "The stakes were the same as before, 20 or 0." "The game went back to the start without a result."
+
+We played the same visit again and got its picture to the tangerine: nothing on our side, 20 on hers. It had lost a hand to the second sister, won the next one, and started again from 10, as the rules say. But SHE WINS had stood there for less than half a second, and when your last tangerine was gone its number went away with it, so nobody who looked up later could see that there had been a loss. Now it says SHE TAKES 10 for almost a second, and a 0 stays on the table where your tangerines were.
+
+The result was our fault too. It could be pressed away after half a second, so whoever still pressed to get through the film before it never saw how far they had come. It holds for two seconds now, and for nine if nobody presses. And a key that is held counts as one press, also where a remote desktop sends it again and again as if it were new. We don't know if that browser does, but the game no longer depends on it.
+
+The bots win as often as before (700 visits each of three of them, before and after), because nobody plays differently, they only see more.

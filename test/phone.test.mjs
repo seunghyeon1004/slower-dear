@@ -123,6 +123,15 @@ test('a key that is still down when the question comes answers nothing: STAY is 
   key('keydown', 'Enter'); i = hand.read(choice); assert.deepEqual([i.x, i.down], [AT.up.x, true])
 })
 
+test('a key that is held is one press, even where it is sent again and again as if it were a new one', () => {
+  const heard = browser(1280, 720), canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), addEventListener: () => {} }, hand = input(/** @type {any} */ (canvas))
+  const key = (sign, code, more) => heard[sign]({ code, repeat: false, preventDefault: () => {}, ...more }), press = v => hand.read(v).press
+  key('keydown', 'ArrowRight'); assert.equal(press({ phase: 'play' }), true)
+  for (let n = 0; n < 20; n++) { key('keydown', 'ArrowRight'); const i = hand.read({ phase: 'choice' }); assert.deepEqual([i.press, i.x], [false, AT.stay.x]) }
+  key('keyup', 'ArrowRight'); key('keydown', 'ArrowRight'); assert.equal(press({ phase: 'over' }), true)
+  key('keydown', 'MetaLeft', { metaKey: true }); key('keydown', 'ArrowRight'); assert.equal(press({ phase: 'over' }), true, 'after a shortcut the key counts as let go')
+})
+
 test('a finger need not lie over the cards: it pulls from anywhere on the table right of the tangerines, but not from her, the pile or the two doors', () => {
   const heard = browser(658, 320, 4.5), wide = WIDE, canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: wide, height: wide * 9 / 16 }) }, own = input(/** @type {any} */ (canvas))
   const send = (sign, x, y, pointerType = 'touch') => heard[sign]({ pointerType, pointerId: 1, button: 0, buttons: 1, clientX: x * wide / 1280, clientY: y * wide / 1280, target: canvas })

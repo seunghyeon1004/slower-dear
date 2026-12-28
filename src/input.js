@@ -59,9 +59,9 @@ export function input(canvas) {
   addEventListener('contextmenu', e => e.preventDefault())
   addEventListener('keyup', e => held.delete(e.code))
   addEventListener('keydown', e => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.metaKey || e.ctrlKey || e.altKey) { held.clear(); return }                         // a shortcut, and after it no key is reported to have come up
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault()
-    if (e.repeat) return
+    if (e.repeat || held.has(e.code)) return                                                  // some remote desktops send a held key as one press after the other
     held.add(e.code); struck.add(e.code); press = true
     keys ??= { on: false, right: 1, asked: false }
     if (e.code === 'Space') flick = true

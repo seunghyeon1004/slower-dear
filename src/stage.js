@@ -136,8 +136,9 @@ export function stage(g, art) {
     shadows(p); if (over && column) her(over)                                               // the shade is that of the table, not of her skin
     cards(p); table(p)
     if (over && front) her(over); else if (over && column) beyond(over, column)
-    if (p.pile && !p.choice) write(g, String(p.pile), PILE.x, 126)
-    if (p.name !== TUNE.sisters.name[0]) write(g, String(p.heap), HEAP.x - 4, 114, '#ffdb96') // with the first sister nothing can be done about it yet, and a number nobody explains is only one more thing to read
+    const first = p.name === TUNE.sisters.name[0]
+    if ((p.pile || !first) && !p.choice) write(g, String(p.pile), PILE.x, 126)               // she has taken them all: that has to be seen by whoever looked away for a moment
+    if (!first) write(g, String(p.heap), HEAP.x - 4, 114, '#ffdb96') // with the first sister nothing can be done about it yet, and a number nobody explains is only one more thing to read
   }
 
   function plaque(at, title, under, hot) {

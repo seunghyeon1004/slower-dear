@@ -48,7 +48,7 @@ test('fear has three shapes, in thirds of her doubt. Each stays four twelfths, a
 
 test('you point at an honest hand: the finger curls, the hand turns up empty and stays so to the end of the phase', () => {
   const mine = acting(book), long = Math.round(TUNE.wrong.seconds * 12); mine.step(at(3), far, [])
-  assert.deepEqual(film(mine, long + 1, at(3, { phase: 'wrong' }), far, [{ e: 'wrong', hand: 0 }]), [[81, 6], [82, 8], [72, 2], [73, 2], [74, 7]])
+  assert.deepEqual(film(mine, long + 1, at(3, { phase: 'wrong' }), far, [{ e: 'wrong', hand: 0 }]), [[81, 6], [82, 8], [72, 2], [73, 2], [74, long - 17]])
 })
 test('you have found her out: from the champion the hand collects what it has won, with the queen it is free as soon as her film is over', () => {
   const [champion, queen] = [2, 3].map(sister => { const mine = acting(book); mine.step(at(sister), far, []); return film(mine, 9, at(sister, { ashamed: true }), far, [{ e: 'found', hand: 0 }]) })

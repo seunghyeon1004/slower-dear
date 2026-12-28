@@ -4,7 +4,7 @@ import { picture } from './picture.js'
 import { director, ending, reel } from './film.js'
 import { BEAT } from './sister.js'
 
-const LAST = { stand: 20, said: 40, told: 34, asked: 20, given: 24, place: 72 }, SOON = 6, PAUSE = 15 // twelfths: standing up, what she says, the same before a question or a gift, the question, the gift, your place today. Not to be pressed away sooner. Before her second sentence
+const LAST = { stand: 20, said: 40, told: 34, asked: 20, given: 24, place: 108 }, SOON = 6, READ = 24, PAUSE = 15 // twelfths: standing up, what she says, the same before a question or a gift, the question, the gift, your place today. Not to be pressed away sooner, and the result not before it has been read: whoever presses on through the film would never see it. Before her second sentence
 
 const times = n => n === 0 ? 'YOU NEVER CHEATED.' : n === 1 ? 'YOU CHEATED ONCE.' : `YOU CHEATED ${n} TIMES.`
 const nth = n => `${n}${n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] ?? 'TH'}`
@@ -36,7 +36,7 @@ export function visit(seed, { books, hands, films, cards, from = 0, hold = false
       sum = run.summary(); given = !sum.score; if (given) sum.score = Math.max(1, sum.cheats)
       today = enter(sum)
       left = [...(sum.end === 'up' ? ['stand'] : []), ...(whole() && sum.cheats ? ['told', 'asked'] : given && !whole() ? ['told', 'given'] : ['said']), 'film', 'place']
-    } else if (++since >= LAST[left[0]] * BEAT || press && since > SOON * BEAT) { left.shift(); since = 0 }
+    } else if (++since >= LAST[left[0]] * BEAT || press && since > (left[0] === 'place' ? READ : SOON) * BEAT) { left.shift(); since = 0 }
     if (left[0] === 'film') {
       left.shift(); const next = ending(films, sum)
       if (next) { film = reel(next, calm); scene = show.cut(table, film, up); return }

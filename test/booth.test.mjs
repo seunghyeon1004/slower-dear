@@ -227,6 +227,21 @@ test('the card before the second hand says the very word that comes in the hand,
   }
 })
 
+test('a lost hand says what it has cost for eleven twelfths, and whoever lost nothing is only told who has won', () => {
+  let paid = 0, free = 0
+  for (let seed = 1; seed <= 60; seed++) for (const from of [0, 1, 2]) { let words = [], pile = 0, spent = 0
+    const check = () => { if (!words.length) return
+      const [first] = words, steps = words.filter(word => word === first).length; assert.equal(first, spent ? `SHE TAKES ${spent}` : 'SHE WINS', `seed ${seed}`); assert.ok(Math.abs(steps - 11 * BEAT) <= 1, `seed ${seed}: ${steps} steps`); spent ? paid++ : free++; words = [] }
+    run({ ...kinds.honest, stand: never }, seed, { ...table, from, each: (p, s, v) => { if (v.phase === 'play') pile = v.pile; if (v.phase === 'show' && v.result === 'lose') { spent = pile; if (p.word) words.push(p.word) } else check() } }); check() }
+  assert.ok(paid > 40 && free > 40, `${paid} ${free}`)
+})
+test('whoever goes on pressing through the end still sees how far they came, for two seconds, and nobody who waits is hurried', () => {
+  for (const [every, least, most] of [[6, 24, 26], [1e9, 107, 109]]) {
+    const guest = visit(3, { ...table }), still = { x: 0, y: 0, down: false }; let shown = 0, n = 0
+    while (!guest.done && n++ < 60 * 200) { guest.step({ ...still, press: guest.run.phase === 'over' && n % every === 0 }); if (guest.scene.say?.some(([line]) => /^BEAT \d OF 4$/.test(line))) shown++ }
+    assert.ok(guest.done); assert.ok(shown >= least * BEAT && shown <= most * BEAT + every % 1e9, `${shown} steps`)
+  }
+})
 test('LAST WARNING stands for fourteen twelfths, after a hit, a lower card and an innocent hand, and OUT! for nine after a hit', () => {
   const seen = new Set()
   for (let seed = 1; seed <= 30; seed++) for (const from of [0, 1, 2, 3]) {
