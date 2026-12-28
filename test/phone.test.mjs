@@ -122,3 +122,18 @@ test('a key that is still down when the question comes answers nothing: STAY is 
   key('keyup', 'ArrowRight'); key('keydown', 'ArrowRight'); i = hand.read(choice); assert.deepEqual([i.x, i.down], [AT.up.x, false])
   key('keydown', 'Enter'); i = hand.read(choice); assert.deepEqual([i.x, i.down], [AT.up.x, true])
 })
+
+test('a finger need not lie over the cards: it pulls from anywhere on the table right of the tangerines, but not from her, the pile or the two doors', () => {
+  const heard = browser(658, 320, 4.5), wide = WIDE, canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: wide, height: wide * 9 / 16 }) }, own = input(/** @type {any} */ (canvas))
+  const send = (sign, x, y, pointerType = 'touch') => heard[sign]({ pointerType, pointerId: 1, button: 0, buttons: 1, clientX: x * wide / 1280, clientY: y * wide / 1280, target: canvas })
+  const at = (phase, x, y, type) => { own.read({ phase }); send('pointerdown', x, y, type); const i = own.read({ phase }); send('pointerup', x, y, type); return [Math.round(i.x), Math.round(i.y)] }
+  for (const phase of ['play', 'deal']) for (const [x, y] of [[1240, 700], [1000, 640], [860, 470], [500, 710]]) assert.deepEqual(at(phase, x, y), [AT.card.x, AT.card.y], `${phase} ${x} ${y}`)
+  for (const [x, y] of [[AT.card.x + 40, AT.card.y - 30], [AT.pile.x, AT.pile.y], [AT.bowl.x, AT.bowl.y], [AT.hers[0].x, AT.hers[0].y], [AT.hers[1].x, AT.hers[1].y], [AT.face.x, AT.face.y]]) assert.deepEqual(at('play', x, y), [x, y])
+  for (const door of [AT.stay, AT.up, { x: 1000, y: 640 }]) assert.deepEqual(at('choice', door.x, door.y), [door.x, door.y])
+  assert.deepEqual(at('play', 1000, 640, 'mouse'), [1000, 640], 'a mouse covers nothing')
+  send('pointerdown', 1000, 640); assert.equal(own.read({ phase: 'play' }).touch, true); send('pointerup', 1000, 640); send('pointerdown', 1000, 640, 'mouse'); assert.equal(own.read({ phase: 'play' }).touch, false, 'the small hand of the lesson goes aside for a finger only'); send('pointerup', 1000, 640, 'mouse')
+  // and it pulls there as it does on the deck
+  const s = create(1); let n = 0; own.read(s); while (s.phase !== 'play') s.step(own.read(s)); send('pointerdown', 1150, 650)
+  while (!s.got && n++ < 400) { send('pointermove', 1150 + 80 * Math.sin(n / 12), 650); s.step(own.read(s)) }
+  assert.ok(s.got && n < 200, `${n} steps`)
+})

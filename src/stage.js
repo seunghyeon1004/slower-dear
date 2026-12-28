@@ -114,10 +114,10 @@ export function stage(g, art) {
   }
 
   // What to touch: a small hand that taps it, or the key that does it
-  const TAPS = { flick: { x: PILE.x, y: PILE.y - 12, key: 'SPACE' }, accuse: { ...grid(AT.hers[0]), key: 'UP' }, pull: { ...EDGE, key: '>' } }
+  const TAPS = { flick: { x: PILE.x, y: PILE.y - 12, key: 'SPACE' }, accuse: { ...grid(AT.hers[0]), key: 'UP' }, pull: { ...EDGE, key: '>' }, aside: { x: 280, y: 146, key: '' } }   // aside: where a thumb lies that holds a phone, and it covers no card there
   function tap({ at, keys, down: pressed, x: along = 0, y: below = 0 }) {
     const down = pressed ? 3 : 0, { x, y, key } = TAPS[at], w = width(key) + 8
-    if (!keys) return finger(g, x + along, y + 12 + (at === 'pull' ? below : -down))
+    if (!keys) return finger(g, x + along, y + 12 + (at === 'pull' || at === 'aside' ? below : -down))
     g.fillStyle = INK; g.fillRect(x - w / 2, y - 8, w, 22); g.fillStyle = '#633849'; g.fillRect(x - w / 2 + 1, y - 7, w - 2, 17 + down); write(g, key, x, y - 7 + down, HOT)
   }
 
@@ -131,7 +131,7 @@ export function stage(g, art) {
     if (p.peels) her('peels' + p.peels, 146, 98)
     her(sheet.steam[Math.floor(steam / 20) % sheet.steam.length], 247, 69)
     if (over && !front && !column) her(over)
-    heap(HEAP, p.heap); heap(PILE, p.pile - 1)
+    heap(HEAP, p.heap); heap(p.tap?.at === 'flick' && p.tap.down ? { ...PILE, y: PILE.y - 3 } : PILE, p.pile - 1)   // they hop under the small hand
     if (p.moving) for (let i = 0; i < 3; i++) if (p.moving.beat - i >= 0) rolling(p.moving.beat - i, p.moving.from === 'heap')
     shadows(p); if (over && column) her(over)                                               // the shade is that of the table, not of her skin
     cards(p); table(p)

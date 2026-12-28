@@ -166,12 +166,12 @@ test('what one has to know is said: why to pull, what a tangerine is good for, t
       if (guest.events.some(e => e.e === 'flick')) used = true
       if (v.phase !== 'play' || guest.film) return
       const text = p.say.map(([line]) => line).join(' '); if (text) said.add(text.replace(/\d/g, 'N')); if (p.word) said.add(p.word)
-      if (/^FLICK/.test(text)) { assert.ok(!used && v.sister === 1 && !v.got, 'told again'); assert.deepEqual(p.say.map(([, x]) => x), [62, 62, 62], 'beside her') }
+      if (/^TAP/.test(text)) { assert.ok(!used && v.sister === 1 && !v.got, 'told again'); for (const [line, x] of p.say) assert.ok(x === 62 && x + width(line) / 2 + 6 <= 124, `${line}: beside her, and her eyes begin at 137`) }
       if (/^\d BEATS/.test(text)) assert.ok(v.hers > v.mine && text.startsWith(`${v.hers} BEATS YOUR ${v.mine}.`))
       if (p.word === 'PULL NOW!') assert.ok(v.ashamed && !v.got)
     } })
   }
-  for (const text of ['N BEATS YOUR N. SWAP IT FOR THE N!', 'FLICK ONE! SHE LOOKS AWAY.', 'CARDS UP IN N', 'PULL NOW!', 'SHE CHEATS!']) assert.ok(said.has(text), `${text} is never said: ${[...said].join(' | ')}`)
+  for (const text of ['N BEATS YOUR N. SWAP IT FOR THE N!', 'TAP YOUR FRUIT! SHE LOOKS AWAY.', 'CARDS UP IN N', 'PULL NOW!', 'SHE CHEATS!']) assert.ok(said.has(text), `${text} is never said: ${[...said].join(' | ')}`)
   const guest = visit(5, table); guest.step({ x: 900, y: 700, down: false }); while (guest.film) guest.step({ x: 900, y: 700, down: false })
   guest.step({ x: 900, y: 700, down: false, flick: true }); draw(guest.scene); assert.equal(guest.scene.say[0][0], 'WIN SOME TANGERINES FIRST.', 'the key does nothing yet, and says so')
 })

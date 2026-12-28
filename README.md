@@ -24,7 +24,7 @@ The higher card wins.
 
 | | Mouse | Touch | Keyboard |
 |---|---|---|---|
-| Pull the nine | press on the deck and move | one finger | right arrow, held |
+| Pull the nine | press on the deck and move | one finger on the deck, or on the empty table right of it | right arrow, held |
 | Hold still | stop moving | stop moving | let go of the key |
 | Let go | release the button | lift the finger | left arrow |
 | Flick a tangerine, her eyes go after it | click your pile, or the other button | tap your pile, or a second finger | space |

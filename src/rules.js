@@ -112,9 +112,9 @@ export const TUNE = {
   flight: 0.58, arc: 0, // seconds from your finger to the tea, and how high, px: it rolls along the table
   // ---- places, px. Her gaze is a point in this space: the deck, or screen right, never you and never the left
   at: { deck: { x: 580, y: 612 }, card: { x: 640, y: 620 }, face: { x: 604, y: 165 }, hers: [{ x: 440, y: 370 }, { x: 790, y: 360 }],
-    right: { x: 1272, y: 430 }, heap: { x: 1168, y: 484 }, pile: { x: 250, y: 520 }, mine: { x: 848, y: 616 },
+    right: { x: 1272, y: 430 }, heap: { x: 1168, y: 484 }, pile: { x: 250, y: 520 }, bowl: { x: 190, y: 385 }, mine: { x: 848, y: 616 },
     stay: { x: 236, y: 100 }, up: { x: 1044, y: 100 } },
-  size: { card: 104, hand: 80, body: [240, 440], pile: [230, 78], button: [204, 84] }, // how far from those places a click still counts
+  size: { card: 104, hand: 80, body: [240, 440], pile: [230, 78], bowl: [170, 65], button: [204, 84] }, // how far from those places a click still counts
 }
 export const AT = TUNE.at
 export const sisters = T => T.sisters.name.map((_, i) => Object.fromEntries(Object.entries(T.sisters).map(([k, col]) => [k, col[i]])))
@@ -124,7 +124,7 @@ export function rng(seed) { let a = seed >>> 0
 // the daily ranking: more tangerines first, and with the same number the shorter run
 export const ranking = (a, b) => b.score - a.score || a.time - b.time
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), within = (p, c, [w, h]) => Math.abs(p.x - c.x) < w && Math.abs(p.y - c.y) < h
-export const onCard = p => far(p, AT.card) < TUNE.size.card, onPile = p => within(p, AT.pile, TUNE.size.pile), onButton = (p, b) => within(p, AT[b], TUNE.size.button)
+export const onCard = p => far(p, AT.card) < TUNE.size.card, onPile = p => within(p, AT.pile, TUNE.size.pile) || within(p, AT.bowl, TUNE.size.bowl), onButton = (p, b) => within(p, AT[b], TUNE.size.button)
 const onHer = p => AT.hers.some(h => far(p, h) < TUNE.size.hand) || (Math.abs(p.x - AT.face.x) < TUNE.size.body[0] && p.y < TUNE.size.body[1])
 export const price = s => Math.max(1, Math.round(s.pile * s.tune.price[Math.min(s.flicks, s.tune.price.length - 1)]))   // what the next flick costs
 const tangerine = ({ t, flight, arc }) => { const u = Math.min(1, t / flight); return { x: AT.pile.x + (AT.heap.x - AT.pile.x) * u, y: AT.pile.y + (AT.heap.y - AT.pile.y) * u - Math.sin(u * Math.PI) * arc } }

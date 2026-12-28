@@ -1,28 +1,31 @@
 // Mouse, touch, pen and keyboard become the one input of the rules: { x, y, down, flick } in the 1280 x 720 space of TUNE.at,
-// and with it, for the picture and the films: press, anything went down since the last look, and keys, the keyboard was used last.
+// and with it, for the picture and the films: press, anything went down since the last look, keys, the keyboard was used last, and touch, it was a finger.
 //   mouse, pen   press and move; the other button flicks
 //   touch        one finger pulls, a second one flicks. A fingertip never lies as still as a mouse: it rolls in a circle, and the point only goes as the circle goes.
 //                What goes down beside the picture only holds the phone: that is a press, but not the hand at the table
 //   keyboard     right: pull, let go of the key: hold still, left: let go of the card, up: point at her, space: flick, enter: sit down, choose
-import { AT, DT, TUNE } from './rules.js'
+import { AT, DT, TUNE, onCard } from './rules.js'
 
 const LEASH = 6  // CSS px, about a millimetre: so far a fingertip rolls from the middle of its circle before the circle and the point come along
+const TABLE = { x: 480, y: 452 } // from here to the right and down there is nothing to touch but the deck
 const REST = 9   // steps of the rules, 0.15 s: a finger that has lain so long has the slack all round it. The middle is the mean of where it lay,
 const MEAN = 60  // for a second at most: one moment says little about a finger that wanders
 
 export function input(canvas) {
   const p = { x: AT.card.x, y: 716 }, held = new Set(), struck = new Set()                    // struck: gone down since the last look, however short
-  let down = false, tap = false, flick = false, press = false, finger = null, keys = null
+  let down = false, tap = false, flick = false, press = false, finger = null, keys = null, touch = false
 
   const at = { x: 0, y: 0 }, middle = { x: 0, y: 0 }, calm = { n: 0, x: 0, y: 0, gone: 0 }     // where the finger is, the middle of its circle, and what it did since it last went on
-  let slack = 0
+  let slack = 0, phase = ''; const aside = { x: 0, y: 0 }                                    // aside: from the finger to the card, for a finger that pulls from an empty place on the table
   const anew = () => Object.assign(calm, { n: 0, x: 0, y: 0, gone: 0 })
 
   function place(e, exact = true) {
     const box = canvas.getBoundingClientRect(); at.x = (e.clientX - box.left) * 1280 / box.width; at.y = (e.clientY - box.top) * 720 / box.height
-    slack = LEASH * 1280 / box.width; keys = null
+    at.x += aside.x; at.y += aside.y; slack = LEASH * 1280 / box.width; keys = null
     if (exact) { Object.assign(p, at); Object.assign(middle, at); anew() } else roll()
   }
+  // A finger lies over what it touches. So it need not touch the deck: the whole table right of your tangerines will do, and the cards stay in sight
+  const bare = () => phase && !['choice', 'over'].includes(phase) && at.y > TABLE.y && at.x > TABLE.x && !onCard(at)
   function roll() {
     const way = Math.hypot(at.x - middle.x, at.y - middle.y), far = way - slack; if (far <= 0) return
     const x = (at.x - middle.x) / way, y = (at.y - middle.y) / way, behind = (middle.x - p.x) * x + (middle.y - p.y) * y
@@ -42,7 +45,7 @@ export function input(canvas) {
     press = true
     if (e.button > 0 || finger !== null && e.pointerId !== finger) { flick = true; return }
     if (e.pointerType === 'touch' && e.target !== canvas) return
-    finger = e.pointerId; place(e); down = tap = true; canvas.setPointerCapture?.(e.pointerId)
+    finger = e.pointerId; touch = e.pointerType === 'touch'; Object.assign(aside, { x: 0, y: 0 }); place(e); if (e.pointerType === 'touch' && bare()) { aside.x = AT.card.x - at.x; aside.y = AT.card.y - at.y; place(e) } down = tap = true; canvas.setPointerCapture?.(e.pointerId)
   })
   addEventListener('pointermove', e => {
     if (e.pointerId !== finger && (finger !== null || e.pointerType === 'touch')) return
@@ -85,6 +88,6 @@ export function input(canvas) {
   }
 
   return {
-    read(v, hold = false) { rest(); const on = keys ? typed(v, hold) : down || tap, i = { x: p.x, y: p.y, down: on, flick, press, keys: !!keys }; tap = flick = press = false; struck.clear(); return i },
+    read(v, hold = false) { phase = v?.phase ?? ''; rest(); const on = keys ? typed(v, hold) : down || tap, i = { x: p.x, y: p.y, down: on, flick, press, keys: !!keys, touch: touch && !keys }; tap = flick = press = false; struck.clear(); return i },
   }
 }

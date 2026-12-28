@@ -76,13 +76,13 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
   // What one has to know before one can want anything: why to pull at all, what tangerines are good for, and that the hand will not wait
   // Beside her and never over her: her eyes are what one has to see
   const flicks = v => v.sister === 1 && v.phase === 'play' && !v.got && !v.flick && !known.has('flick') && v.pile > v.price
-  function tell(v, beat) {
+  function tell(v, beat, keys) {
     if (v.phase !== 'play' || v.got) return why(v, beat)
     if (poor > 0) return [['WIN SOME TANGERINES FIRST.', 160, 8]]
     const left = (1 - v.eaten) * TUNE.sisters.play[v.sister] + (1 - v.reach) * TUNE.reach
     if (left <= SOON) return [[`CARDS UP IN ${Math.max(1, Math.ceil(left))}`, 160, 8, true]]
     if (v.lesson === 'first') return [[`${v.hers} BEATS YOUR ${v.mine}.`, 160, 8], ['SWAP IT FOR THE 9!', 160, 28, true]]
-    return flicks(v) ? [['FLICK ONE!', 62, 8, true], ['SHE LOOKS', 62, 28], ['AWAY.', 62, 48]] : []
+    return flicks(v) ? [...(keys ? [['FLICK ONE!', 62, 8, true]] : [['TAP YOUR', 62, 8, true], ['FRUIT!', 62, 28, true]]), ...[['SHE LOOKS'], ['AWAY.']].map(([line], i) => [line, 62, (keys ? 28 : 48) + 20 * i])] : []
   }
   const lost = v => v.strikes > 1 ? 'OUT!' : 'LAST WARNING'
   function word(v, lesson) {
@@ -120,13 +120,13 @@ export function picture(books, hands, cards = {}, { hold = false, calm = false, 
     const { draw, peels } = her.step(v), beat = beats(v.pt), open = v.phase === 'show' || v.phase === 'choice', ours = mine.step(v, pointer, events); lesson = hint(v, draw)
     const lead = ['pull', 'again', 'now'].includes(lesson) && !v.held ? shown(Math.floor(demo++ / BEAT), { hold, calm }) : null; if (!lead) demo = 0
     return {
-      ...face(name, draw), peels, hit: -1, over: [], bare: false, film: '', lines: [], say: vow && v.ashamed && v.phase === 'play' && SHAME[name] || tell(v, beat), phase: v.phase, beat,
+      ...face(name, draw), peels, hit: -1, over: [], bare: false, film: '', lines: [], say: vow && v.ashamed && v.phase === 'play' && SHAME[name] || tell(v, beat, pointer.keys), phase: v.phase, beat,
       ...ours,
       pile: told.pile, heap: told.heap, moving: due > 0 && due < 0.5 && v.pile !== told.pile ? { from: v.pile < told.pile ? 'pile' : 'heap', beat: 6 - beats(due) } : null,
       own: open && (v.phase === 'choice' || beat > 5) ? v.mine : own, hers: v.hers, slap: v.phase === 'show' && (beat < 1 || beat === 5),
       word: word(v, lesson), lesson, shows: !!lead,
       lead: lead && !hands.feel.right.some(([n]) => n === ours.right) ? lead.out : -1,         // under our own hand the nine never moves by itself, or one learns to wait for it
-      tap: lead ? lead.gone ? null : { at: 'pull', keys: !!pointer.keys, down: lead.down, x: lead.x, y: lead.y } : flicks(v) || lesson === 'accuse' ? { at: lesson === 'accuse' ? lesson : 'flick', keys: !!pointer.keys, down: !calm && beats(v.t) % 6 < 2 } : null,
+      tap: lead ? lead.gone ? null : { at: pointer.touch ? 'aside' : 'pull', keys: !!pointer.keys, down: lead.down, x: lead.x, y: lead.y } : flicks(v) || lesson === 'accuse' ? { at: lesson === 'accuse' ? lesson : 'flick', keys: !!pointer.keys, down: !calm && beats(v.t) % 6 < 2 } : null,
       choice: v.phase === 'choice' ? pointer : null, leaves: Math.max(1, Math.ceil(TUNE.choice - v.pt)), ...card(v, pointer),   // leaves: seconds until no answer is an answer too
     }
   }
