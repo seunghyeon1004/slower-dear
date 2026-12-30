@@ -38,13 +38,33 @@ All of this only counts if the bots play the same game as you. Six files must th
 
 So we gave the IDE an inspection of our own, `inspections/PureStaysPure.inspection.kts`. It marks every line that breaks the promise, and Claude Code gets the warning in the same lint as all the others.
 
+![Line 188 of src/rules.js in the editor of IntelliJ IDEA. The word random is underlined.](docs/lint.png)
+
+(For this picture we broke the rule once on purpose.) The warning says: "This file calls itself pure, but 'random' belongs to the page, a clock or chance".
+
+## The change we turned down
+
+The person in our team played on a phone and came back with a complaint. "I was struck once, then I caught her cheating, got my tangerines back, and then the time was up and I was out."
+
+The rules had done what they say. Whoever catches a sister cheating gets the tangerines back, and she looks away for a moment. But the moment was 1.6 seconds long, and pulling a nine takes 2.05.
+
+Claude Code offered the easy way: whoever catches her wins the hand. The person said no. For the difficulty of the game they found more time the better answer. So she looks away for three seconds now, and the screen says PULL NOW!. No bot had complained about this.
+
 ## A last look, in JetBrains Air
 
 On 28 December the game was submitted and every test was green. Then we opened JetBrains Air, which comes with IntelliJ IDEA 2026.3, and gave a fresh Claude Code session one question: what could break on a machine we have never seen?
 
+This is the part of the brief that we would use again, word for word:
+
+> You succeed if you find a real fault that a judge, a visitor or a booth worker could meet, prove it, and repair it without changing how the game plays. You fail if you hand back style opinions, unproven suspicions, or a repair that breaks something. "I found nothing serious, and this is what I checked" is a good answer if it is true.
+
 It came back after ten minutes with six faults, and a test for each that failed before the repair. If the line was gone for a second while the drawings were loading, nobody could sit down. On Windows the command from our own README opened an empty page. (We tried that with Node's Windows paths, not on a real Windows machine.) And sometimes a card stayed in your hand after you had let go of the button.
 
-Our lead agent read the changes in Air's Code Review, file by file, and saw that one repair was only half done. A lost drawing was asked for until it came, but a sound was given up after 1.2 seconds. It put a note on that line, and Air handed the note to the session together with the file and the line. The session cut the sounds off for three seconds in a real browser. Five of 188 never came, and one of them was the music of the opening. Now they all come.
+Our lead agent read the changes in Air's Code Review, file by file, and saw that one repair was only half done. A lost drawing was asked for until it came, but a sound was given up after 1.2 seconds. It put a note on that line, and Air handed the note to the session together with the file and the line. The note ended like this:
+
+> Prove it first: cut only the sounds for 3 s in a real browser and list what never came. If it is true, let a lost sound come later too, without one missing file holding up the others for good, and keep the pictures first.
+
+The session did that. Five of 188 never came, and one of them was the music of the opening. Now they all come.
 
 ## What the tools did not do
 

@@ -442,3 +442,5 @@ The lead agent read all of it in Air's Code Review, file by file, and let the si
 What did not work: inside Air the agent could start our run configurations, but it did not find the lint. We ran that afterwards, over the MCP server as always, and it marked three small things in the new code. We also played the page with the whole line cut for three seconds. The visitor could sit down after six, and all 188 sounds came. There are 146 tests in Node now.
 
 After that the person in our team played the public page on a Windows computer, and it works there. The local server has still not run on one.
+
+On 30 December the case study got three things from our records: a part of that brief, the note from the Code Review, and the change that the person turned down. It also got a picture of the editor. For that we put `Math.random()` into line 188 of `src/rules.js`, the lint gave the warning, and a small script (`idea ideScript`) let the IDE paint its own editor into a file. Then the line went back to what it was.
